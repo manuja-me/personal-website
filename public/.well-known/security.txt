@@ -1,4 +1,4 @@
-Contact: mailto:manuja.public@gmail.com
+Contact: mailto:contact@manuja.dev
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
 Canonical: https://manuja.dev/.well-known/security.txt

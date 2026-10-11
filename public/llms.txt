@@ -1,6 +1,6 @@
 # Manuja Medhankara
 
-> Cybersecurity Specialist & Systems Engineer based in Colombo, Sri Lanka (UTC+05:30).
+> Cybersecurity Specialist & Systems Engineer based in Kegalle, Sri Lanka (UTC+05:30).
 
 Manuja Medhankara engineers resilient defensive architectures, conducts offensive web application penetration testing, and builds high-performance open-source security utilities in Rust, Tauri, Python, and Bash.
 
@@ -14,8 +14,8 @@ Manuja Medhankara engineers resilient defensive architectures, conducts offensiv
 ## Selected Open Source Projects
 
 - **[VulnRadar](https://github.com/manuja-me/vuln-radar)**: Desktop security workstation and non-intrusive vulnerability auditor built with Rust, Tauri v2, and Svelte 5. Features passive audits for SSL/TLS, DMARC/SPF, HTTP headers, RCE parameter heuristics, AI-assisted remediation prompts, and async TCP port discovery.
+- **[VPN Gate Relay Client](https://github.com/manuja-me)**: High-performance lightweight Windows desktop client in Rust and WebView2 for Tsukuba University's global public VPN Gate relays.
 - **[Linux Hardening Suite](https://github.com/manuja-me)**: Automated compliance evaluation and system hardening framework for Linux systems (Arch, Debian, Ubuntu) adhering to CIS Benchmarks and NIST 800-53.
-- **[Network Recon Pro](https://github.com/manuja-me)**: Asset discovery and protocol analysis framework featuring service fingerprinting and CVE catalog correlation.
 
 ## Key Technical Specifications
 
@@ -30,6 +30,6 @@ Manuja Medhankara engineers resilient defensive architectures, conducts offensiv
 - **GitHub**: https://github.com/manuja-me
 - **LinkedIn**: https://www.linkedin.com/in/manuja-medhankara-rc96
 - **X / Twitter**: https://x.com/manuja_me
-- **Email**: manuja.public@gmail.com
+- **Email**: contact@manuja.dev
 - **PGP Fingerprint**: 0x4E5AB5C
 - **Security Policy**: https://manuja.dev/.well-known/security.txt

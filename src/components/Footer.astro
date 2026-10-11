@@ -48,7 +48,7 @@ const currentYear = new Date().getFullYear();
           <span>SYSTEM DOSSIER</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-foreground font-semibold">COLOMBO, LK</span>
+          <span class="text-foreground font-semibold">{siteConfig.location.toUpperCase()}</span>
           <span>&bull;</span>
           <span>CYBERSECURITY &amp; SYSTEMS ENGINEERING</span>
         </div>
@@ -100,7 +100,7 @@ const currentYear = new Date().getFullYear();
           Offensive penetration testing, Linux kernel hardening, zero-trust infrastructure, and high-performance security utilities.
         </p>
         <div class="font-mono text-xs text-muted-foreground pt-1">
-          Colombo, LK &bull; UTC+05:30
+          {siteConfig.location} &bull; {siteConfig.timezone}
         </div>
       </div>
 

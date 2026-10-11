@@ -82,7 +82,7 @@ const schemaGraph = {
       ],
       "address": {
         "@type": "PostalAddress",
-        "addressLocality": "Colombo",
+        "addressLocality": "Kegalle",
         "addressCountry": "LK"
       },
       "knowsAbout": [
@@ -189,11 +189,11 @@ const schemaGraph = {
     <!-- Canonical URL -->
     <link rel="canonical" href={canonicalURL} />
 
-    <!-- Local & Geographic Grounding (LK / Colombo) -->
-    <meta name="geo.region" content="LK-1" />
-    <meta name="geo.placename" content="Colombo" />
-    <meta name="geo.position" content="6.9271;79.8612" />
-    <meta name="ICBM" content="6.9271, 79.8612" />
+    <!-- Local & Geographic Grounding (LK / Kegalle) -->
+    <meta name="geo.region" content={siteConfig.region} />
+    <meta name="geo.placename" content="Kegalle" />
+    <meta name="geo.position" content={siteConfig.geoPosition} />
+    <meta name="ICBM" content={siteConfig.geoPosition.replace(';', ', ')} />
 
     <!-- Mobile & PWA Theme Metadata -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA" />
