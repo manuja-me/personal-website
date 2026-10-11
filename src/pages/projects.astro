@@ -14,105 +14,86 @@ const counts = {
 ---
 
 <Layout
-  title="Projects Archive | Manuja Medhankara — Linux, Web & Security"
-  description="Complete portfolio of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
+  title="Projects | Manuja Medhankara"
+  description="Portfolio of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
 >
   <main class="min-h-screen bg-background text-foreground relative font-sans">
     <Navbar />
 
-    <section class="relative pt-24 pb-16 sm:pt-32 sm:pb-24 border-b border-border bg-background">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
-        <!-- Top Breadcrumb & Return Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-border font-mono text-xs text-muted-foreground uppercase tracking-wider">
+    <section class="pt-24 pb-20 sm:pt-32 sm:pb-28 border-b border-border bg-background">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
+        <!-- Minimal Header -->
+        <div class="space-y-4 pb-6 border-b border-border">
           <a
             href="/#projects"
-            class="inline-flex items-center gap-2 text-foreground hover:text-primary font-bold transition-colors"
+            class="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground hover:text-primary uppercase tracking-wider transition-colors"
           >
             <ArrowLeft class="w-3.5 h-3.5 text-primary" />
-            <span>Return to Main Page</span>
+            <span>Back to Home</span>
           </a>
 
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 bg-primary inline-block"></span>
-            <span>DIRECTORY // 03 — FULL PORTFOLIO ({String(projects.length).padStart(2, '0')} ITEMS)</span>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
+            <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight leading-none text-foreground">
+              All Projects
+            </h1>
+
+            <!-- Minimal Filter Tabs -->
+            <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs" role="tablist" aria-label="Filter projects">
+              <button
+                type="button"
+                data-filter="all"
+                class="project-filter-btn px-3 py-1.5 border border-primary bg-primary text-primary-foreground font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                All ({counts.all})
+              </button>
+              <button
+                type="button"
+                data-filter="linux"
+                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Linux ({counts.linux})
+              </button>
+              <button
+                type="button"
+                data-filter="web"
+                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Web ({counts.web})
+              </button>
+              <button
+                type="button"
+                data-filter="security"
+                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Security ({counts.security})
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Page Poster Header -->
-        <div class="space-y-4">
-          <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
-            // LINUX SYSTEMS &bull; WEB DEVELOPMENT &bull; CYBERSECURITY
-          </div>
-          <h1 class="text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tighter leading-[0.95] text-foreground">
-            PROJECT ARCHIVE
-          </h1>
-          <p class="text-sm sm:text-lg text-muted-foreground max-w-3xl leading-relaxed">
-            Complete index of open-source Linux configurations, full-stack web platforms, native Rust desktop clients, and security auditing utilities.
-          </p>
-        </div>
-
-        <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap items-center gap-2 pt-2 font-mono text-xs" role="tablist" aria-label="Filter projects by category">
-          <button
-            type="button"
-            data-filter="all"
-            class="project-filter-btn px-3.5 py-2 border border-primary bg-primary text-primary-foreground font-bold uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            All ({String(counts.all).padStart(2, '0')})
-          </button>
-          <button
-            type="button"
-            data-filter="linux"
-            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Linux &amp; Systems ({String(counts.linux).padStart(2, '0')})
-          </button>
-          <button
-            type="button"
-            data-filter="web"
-            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Web Development ({String(counts.web).padStart(2, '0')})
-          </button>
-          <button
-            type="button"
-            data-filter="security"
-            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
-          >
-            Cybersecurity ({String(counts.security).padStart(2, '0')})
-          </button>
-        </div>
-
-        <!-- All Projects List -->
-        <div class="border-t border-border divide-y divide-border" id="projects-archive-list">
+        <!-- Clearly Divided Project Cards -->
+        <div class="space-y-4 sm:space-y-5" id="projects-archive-list">
           {projects.map((project) => (
             <article
               data-category={project.category}
-              class="project-archive-item py-8 sm:py-10 space-y-6"
+              class="project-archive-item border border-border bg-card hover:border-primary/50 transition-colors p-6 sm:p-8 space-y-4"
               itemscope
               itemtype="https://schema.org/SoftwareApplication"
             >
-              <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-3">
-                <div class="flex flex-wrap items-baseline gap-3 sm:gap-4">
-                  <span class="font-mono font-bold text-base text-primary">
+              <!-- Card Top Row: Number + Title + Action -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/60">
+                <div class="flex items-baseline gap-3">
+                  <span class="font-mono text-sm font-bold text-primary">
                     {project.index}
                   </span>
-                  <h2 class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
+                  <h2 class="text-lg sm:text-xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
                     {project.title}
                   </h2>
-                  <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground">
-                    {project.categoryLabel}
-                  </span>
-                  {project.featured && (
-                    <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-primary/40 bg-primary/10 text-primary">
-                      FEATURED
-                    </span>
-                  )}
                 </div>
 
-                <div class="flex items-center gap-3 font-mono text-xs">
-                  <span class={`px-2 py-0.5 border text-[11px] font-semibold uppercase ${project.statusColor}`}>
-                    {project.status}
+                <div class="flex items-center gap-2.5 font-mono text-xs shrink-0">
+                  <span class="px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
+                    {project.categoryLabel}
                   </span>
 
                   {project.privateRepo ? (
@@ -125,7 +106,7 @@ const counts = {
                       href={project.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-card hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
+                      class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-background hover:border-primary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
                       aria-label={`Open ${project.title}`}
                       itemprop="url"
                     >
@@ -136,7 +117,7 @@ const counts = {
                         </>
                       ) : (
                         <>
-                          <span>Live Site</span>
+                          <span>Live ↗</span>
                           <ArrowUpRight class="w-3.5 h-3.5" />
                         </>
                       )}
@@ -145,22 +126,15 @@ const counts = {
                 </div>
               </div>
 
-              <p class="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed" itemprop="description">
+              <!-- Concise Description -->
+              <p class="text-sm sm:text-base text-muted-foreground leading-relaxed" itemprop="description">
                 {project.description}
               </p>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 text-xs font-mono text-muted-foreground">
-                {project.highlights.map((highlight) => (
-                  <div class="flex items-start gap-2">
-                    <span class="text-primary font-bold">―</span>
-                    <span>{highlight}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div class="flex flex-wrap gap-1.5 pt-2 font-mono text-[10px]">
+              <!-- Tech Stack Footer -->
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-[11px]">
                 {project.tags.map((tag) => (
-                  <span class="px-2 py-0.5 border border-border bg-secondary/30 text-muted-foreground">
+                  <span class="px-2.5 py-0.5 border border-border bg-background text-muted-foreground">
                     {tag}
                   </span>
                 ))}
@@ -191,7 +165,7 @@ const counts = {
         b.classList.toggle('font-bold', active);
         b.classList.toggle('border-border', !active);
         b.classList.toggle('bg-card', !active);
-        b.classList.toggle('text-foreground', !active);
+        b.classList.toggle('text-muted-foreground', !active);
       });
 
       items.forEach((item) => {
