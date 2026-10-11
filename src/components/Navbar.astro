@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-astro';
 <header class="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b border-border transition-colors">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
     <!-- Brand / Identifier -->
-    <a href="#hero" class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+    <a href="/#hero" class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus-visible:ring-1 focus-visible:ring-primary">
       <div class="w-6 h-6 bg-primary flex items-center justify-center text-white font-bold select-none shrink-0 shadow-sm">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-full h-full" fill="none">
           <text x="32" y="32" dominant-baseline="central" text-anchor="middle" font-size="62" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', 'Sinhala Sangam MN', sans-serif" fill="#FFFFFF">&#x0db8;</text>
@@ -18,21 +18,25 @@ import { Menu, X } from 'lucide-astro';
     </a>
 
     <!-- Desktop Nav Links (Numbered Swiss Index) -->
-    <nav class="hidden md:flex items-center gap-8 font-mono text-xs font-semibold tracking-wider text-muted-foreground">
-      <a href="#about" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
+    <nav class="hidden md:flex items-center gap-7 font-mono text-xs font-semibold tracking-wider text-muted-foreground">
+      <a href="/#about" data-section="about" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
         <span class="text-primary font-bold">01</span>
         <span>About</span>
       </a>
-      <a href="#skills" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
+      <a href="/#skills" data-section="skills" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
         <span class="text-primary font-bold">02</span>
         <span>Capabilities</span>
       </a>
-      <a href="#projects" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
+      <a href="/#projects" data-section="projects" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
         <span class="text-primary font-bold">03</span>
-        <span>Projects</span>
+        <span>Featured</span>
       </a>
-      <a href="#contact" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
+      <a href="/projects" class="hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
         <span class="text-primary font-bold">04</span>
+        <span>All Projects</span>
+      </a>
+      <a href="/#contact" data-section="contact" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
+        <span class="text-primary font-bold">05</span>
         <span>Contact</span>
       </a>
     </nav>
@@ -80,32 +84,39 @@ import { Menu, X } from 'lucide-astro';
     <div class="min-h-0 overflow-hidden px-4 py-5 space-y-3 font-mono text-xs shadow-xl">
       <div class="grid grid-cols-1 divide-y divide-border border border-border bg-card">
         <a
-          href="#about"
+          href="/#about"
           class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
         >
           <span>About</span>
           <span class="text-primary font-bold">01</span>
         </a>
         <a
-          href="#skills"
+          href="/#skills"
           class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
         >
           <span>Capabilities</span>
           <span class="text-primary font-bold">02</span>
         </a>
         <a
-          href="#projects"
+          href="/#projects"
           class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
         >
-          <span>Projects</span>
+          <span>Featured Projects</span>
           <span class="text-primary font-bold">03</span>
         </a>
         <a
-          href="#contact"
+          href="/projects"
+          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
+        >
+          <span>All Projects Archive</span>
+          <span class="text-primary font-bold">04</span>
+        </a>
+        <a
+          href="/#contact"
           class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
         >
           <span>Contact</span>
-          <span class="text-primary font-bold">04</span>
+          <span class="text-primary font-bold">05</span>
         </a>
         <a
           href="/resume.pdf"
@@ -192,7 +203,7 @@ import { Menu, X } from 'lucide-astro';
             const currentId = entry.target.getAttribute('id');
             desktopLinks.forEach((link) => {
               const href = link.getAttribute('href');
-              if (href === `#${currentId}`) {
+              if (href === `#${currentId}` || href === `/#${currentId}`) {
                 link.classList.add('text-foreground', '!border-primary');
                 link.classList.remove('text-muted-foreground', 'border-transparent');
               } else {

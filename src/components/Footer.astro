@@ -50,7 +50,7 @@ const currentYear = new Date().getFullYear();
         <div class="flex items-center gap-2">
           <span class="text-foreground font-semibold">{siteConfig.location.toUpperCase()}</span>
           <span>&bull;</span>
-          <span>CYBERSECURITY &amp; SYSTEMS ENGINEERING</span>
+          <span>LINUX SYSTEMS &amp; FULL-STACK ENGINEERING</span>
         </div>
       </div>
 
@@ -76,13 +76,13 @@ const currentYear = new Date().getFullYear();
       <!-- Bottom Domain Capabilities Strip -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border/50 font-mono text-[11px] text-muted-foreground uppercase">
         <span class="text-foreground font-bold tracking-wider">DOMAINS:</span>
-        <span class="hover:text-primary transition-colors">PENETRATION TESTING</span>
+        <span class="hover:text-primary transition-colors">LINUX SYSTEMS</span>
         <span class="text-border">/</span>
-        <span class="hover:text-primary transition-colors">LINUX HARDENING</span>
+        <span class="hover:text-primary transition-colors">FULL-STACK WEB DEV</span>
         <span class="text-border">/</span>
-        <span class="hover:text-primary transition-colors">OFFENSIVE RESEARCH</span>
+        <span class="hover:text-primary transition-colors">RUST &amp; TAURI APPS</span>
         <span class="text-border">/</span>
-        <span class="hover:text-primary transition-colors">RUST &amp; TAURI SYSTEMS</span>
+        <span class="hover:text-primary transition-colors">SECURITY &amp; HARDENING</span>
       </div>
     </div>
   </div>
@@ -97,7 +97,7 @@ const currentYear = new Date().getFullYear();
           <span>Focus &amp; Discipline</span>
         </div>
         <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm">
-          Offensive penetration testing, Linux kernel hardening, zero-trust infrastructure, and high-performance security utilities.
+          Linux systems administration, modern full-stack web applications, low-overhead Rust desktop tooling, and infrastructure hardening.
         </p>
         <div class="font-mono text-xs text-muted-foreground pt-1">
           {siteConfig.location} &bull; {siteConfig.timezone}
@@ -111,27 +111,27 @@ const currentYear = new Date().getFullYear();
         </h3>
         <ul class="space-y-1.5 text-muted-foreground">
           <li>
-            <a href="#hero" class="hover:text-primary transition-colors flex items-center gap-1.5">
+            <a href="/#hero" class="hover:text-primary transition-colors flex items-center gap-1.5">
               <span class="text-primary font-bold">00</span> Home
             </a>
           </li>
           <li>
-            <a href="#about" class="hover:text-primary transition-colors flex items-center gap-1.5">
+            <a href="/#about" class="hover:text-primary transition-colors flex items-center gap-1.5">
               <span class="text-primary font-bold">01</span> About
             </a>
           </li>
           <li>
-            <a href="#skills" class="hover:text-primary transition-colors flex items-center gap-1.5">
+            <a href="/#skills" class="hover:text-primary transition-colors flex items-center gap-1.5">
               <span class="text-primary font-bold">02</span> Capabilities
             </a>
           </li>
           <li>
-            <a href="#projects" class="hover:text-primary transition-colors flex items-center gap-1.5">
-              <span class="text-primary font-bold">03</span> Projects
+            <a href="/projects" class="hover:text-primary transition-colors flex items-center gap-1.5">
+              <span class="text-primary font-bold">03</span> All Projects
             </a>
           </li>
           <li>
-            <a href="#contact" class="hover:text-primary transition-colors flex items-center gap-1.5">
+            <a href="/#contact" class="hover:text-primary transition-colors flex items-center gap-1.5">
               <span class="text-primary font-bold">04</span> Contact
             </a>
           </li>
@@ -146,6 +146,28 @@ const currentYear = new Date().getFullYear();
         <ul class="space-y-1.5 text-muted-foreground">
           <li>
             <a
+              href="https://github.com/manuja-me/Linux-Configs"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-primary transition-colors inline-flex items-center gap-1"
+              aria-label="View Linux Configs & Hardening Suite repository on GitHub"
+            >
+              <span>Linux Configs Suite</span>
+              <ArrowUpRight class="w-3 h-3 opacity-60" />
+            </a>
+          </li>
+          <li>
+            <a
+              href="/projects"
+              class="hover:text-primary transition-colors inline-flex items-center gap-1"
+              aria-label="View Zenith Habit Tracker details in Projects Archive"
+            >
+              <span>Zenith Habit Tracker (Private)</span>
+              <ArrowUpRight class="w-3 h-3 opacity-60" />
+            </a>
+          </li>
+          <li>
+            <a
               href="https://github.com/manuja-me/vuln-radar"
               target="_blank"
               rel="noopener noreferrer"
@@ -158,18 +180,6 @@ const currentYear = new Date().getFullYear();
           </li>
           <li>
             <a
-              href="https://github.com/manuja-me"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hover:text-primary transition-colors inline-flex items-center gap-1"
-              aria-label="View Linux Hardening Suite repository on GitHub"
-            >
-              <span>Linux Hardening Suite</span>
-              <ArrowUpRight class="w-3 h-3 opacity-60" />
-            </a>
-          </li>
-          <li>
-            <a
               href={siteConfig.socials.github}
               target="_blank"
               rel="noopener noreferrer"
@@ -177,18 +187,6 @@ const currentYear = new Date().getFullYear();
               aria-label={`View ${siteConfig.author}'s profile on GitHub`}
             >
               <span>GitHub Profile</span>
-              <ArrowUpRight class="w-3 h-3 opacity-60" />
-            </a>
-          </li>
-          <li>
-            <a
-              href={siteConfig.socials.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hover:text-primary transition-colors inline-flex items-center gap-1"
-              aria-label={`Connect with ${siteConfig.author} on LinkedIn`}
-            >
-              <span>LinkedIn Network</span>
               <ArrowUpRight class="w-3 h-3 opacity-60" />
             </a>
           </li>

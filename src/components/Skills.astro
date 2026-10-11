@@ -3,46 +3,46 @@ import { Shield, Terminal, Code, Globe, Server, Database } from 'lucide-astro';
 
 const expertise = [
   {
-    code: "SEC.01",
-    icon: Shield,
-    title: "Penetration Testing",
-    description: "Offensive web application security assessments, vulnerability chaining, and comprehensive blackbox auditing.",
-    scope: "OWASP Top 10 · REST/GraphQL APIs · Business Logic"
-  },
-  {
-    code: "SYS.02",
+    code: "SYS.01",
     icon: Terminal,
-    title: "Linux Hardening",
-    description: "System administration, kernel sysctl tuning, strict user permission models, and automated compliance auditing.",
-    scope: "CIS Benchmarks · AppArmor · iptables/nftables · systemd"
+    title: "Linux Systems Engineering",
+    description: "System administration, kernel sysctl tuning, service orchestration, custom workstation environments, and automated shell workflows.",
+    scope: "Arch / Debian / Ubuntu · systemd · Bash · Kernel Tuning"
   },
   {
-    code: "DEV.03",
-    icon: Code,
-    title: "Security Tooling",
-    description: "Engineering high-speed custom vulnerability scanners, automation daemons, and defensive auditing utilities.",
-    scope: "Rust · Tauri v2 · Python · Bash Scripting"
-  },
-  {
-    code: "NET.04",
-    icon: Globe,
-    title: "Network Recon",
-    description: "Packet inspection, service fingerprinting, protocol analysis, and external attack surface discovery.",
-    scope: "Nmap · Wireshark · Scapy · Zeek"
-  },
-  {
-    code: "CLD.05",
+    code: "INF.02",
     icon: Server,
-    title: "Cloud & Container Sec",
-    description: "Container isolation, minimal base images, CI/CD secret scanning pipelines, and cloud posture evaluation.",
-    scope: "Docker · AWS IAM · Trivy · GitHub Actions"
+    title: "Server Infrastructure & Ops",
+    description: "Linux server provisioning, containerization, reverse proxy routing, networking, and automated CI/CD deployment pipelines.",
+    scope: "Docker · Nginx · OpenVPN · GitHub Actions · Linux Net"
   },
   {
-    code: "FOR.06",
+    code: "WEB.03",
+    icon: Globe,
+    title: "Full-Stack Web Development",
+    description: "Architecting high-performance static and dynamic web applications, responsive interfaces, and clean backend APIs.",
+    scope: "Next.js · Astro · React · Svelte · TypeScript · Supabase"
+  },
+  {
+    code: "DEV.04",
+    icon: Code,
+    title: "Rust & Desktop Tooling",
+    description: "Engineering ultra-low-RAM cross-platform desktop applications, native system daemons, and embedded database utilities.",
+    scope: "Rust · Tauri v2 · WebView2 · SQLite WAL · Python"
+  },
+  {
+    code: "SEC.05",
+    icon: Shield,
+    title: "Linux Hardening & Baselines",
+    description: "Defensive infrastructure posture, strict privilege models, firewall configuration, and automated compliance scripts.",
+    scope: "CIS Benchmarks · nftables/iptables · SSH · AppArmor"
+  },
+  {
+    code: "SEC.06",
     icon: Database,
-    title: "Incident Forensics",
-    description: "Digital forensics, payload inspection, endpoint artifact parsing, log analysis, and threat hunting.",
-    scope: "Ghidra · GDB · Volatility · YARA"
+    title: "Web Application Security",
+    description: "Practical web security auditing, HTTP security header hygiene, SSL/TLS posture evaluation, and OWASP Top 10 mitigation.",
+    scope: "OWASP Top 10 · CSP & Headers · SSL/TLS · API Hygiene"
   }
 ];
 ---
@@ -53,7 +53,7 @@ const expertise = [
     <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-border mb-8 sm:mb-12">
       <span class="swiss-number">02</span>
       <h2 class="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-        // CAPABILITIES &amp; AUDIT DOMAINS
+        // CAPABILITIES &amp; ENGINEERING DOMAINS
       </h2>
     </div>
 

@@ -18,7 +18,7 @@ const {
   description = siteConfig.description,
   keywords = siteConfig.keywords,
   image = "/og-image.png",
-  imageAlt = "Manuja Medhankara — Cybersecurity Specialist & Systems Engineer",
+  imageAlt = "Manuja Medhankara — Linux Systems Engineer & Full-Stack Developer",
   ogType = "profile",
   canonical,
   noindex = false,
@@ -40,7 +40,7 @@ const schemaGraph = {
       "@id": `${siteUrl}/#website`,
       "url": siteUrl,
       "name": siteConfig.author,
-      "description": "Cybersecurity Specialist & Systems Engineer Portfolio",
+      "description": "Linux Systems Engineer & Full-Stack Web Developer Portfolio",
       "publisher": { "@id": `${siteUrl}/#person` },
       "inLanguage": "en-US"
     },
@@ -70,7 +70,7 @@ const schemaGraph = {
       "givenName": "Manuja",
       "familyName": "Medhankara",
       "gender": "Male",
-      "jobTitle": "Cybersecurity Specialist & Systems Engineer",
+      "jobTitle": "Linux Systems Engineer & Full-Stack Developer",
       "description": description,
       "url": siteUrl,
       "image": imageURL,
@@ -86,46 +86,45 @@ const schemaGraph = {
         "addressCountry": "LK"
       },
       "knowsAbout": [
-        "Cybersecurity",
-        "Offensive Security",
-        "Penetration Testing",
-        "Vulnerability Assessment",
-        "Linux Kernel Hardening",
-        "CIS Benchmarks",
-        "NIST SP 800-53",
-        "Zero Trust Architecture",
-        "Web Application Security",
+        "Linux Systems Administration",
+        "Arch Linux",
+        "Debian & Ubuntu Infrastructure",
+        "Full-Stack Web Development",
+        "TypeScript",
+        "Astro Framework",
+        "Svelte",
+        "Tailwind CSS",
         "Rust Systems Programming",
         "Tauri Framework",
-        "Network Protocol Analysis",
-        "Digital Forensics"
+        "Linux Hardening",
+        "Web Application Security"
       ],
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
-        "name": "Cybersecurity & Systems Engineering Services",
+        "name": "Linux Systems, Web Development & Security Services",
         "itemListElement": [
           {
             "@type": "Offer",
             "itemOffered": {
               "@type": "Service",
-              "name": "Web Application Penetration Testing",
-              "description": "Comprehensive offensive security assessments, vulnerability chaining, OWASP Top 10 mitigation, and REST/GraphQL API inspection."
+              "name": "Linux Systems Engineering & Infrastructure",
+              "description": "Linux server administration, kernel tuning, containerization, automated provisioning, and systemd service orchestration."
             }
           },
           {
             "@type": "Offer",
             "itemOffered": {
               "@type": "Service",
-              "name": "Linux Infrastructure Hardening",
-              "description": "Enterprise Linux hardening, kernel sysctl tuning, AppArmor/SELinux configuration, and automated compliance auditing aligned with CIS Benchmarks."
+              "name": "Full-Stack Web & Desktop Application Development",
+              "description": "Building high-speed web applications in Astro, Svelte, and TypeScript, alongside low-overhead desktop software in Rust and Tauri."
             }
           },
           {
             "@type": "Offer",
             "itemOffered": {
               "@type": "Service",
-              "name": "Custom Security Tooling Development",
-              "description": "Engineering high-speed vulnerability scanners, automation daemons, and desktop defensive tooling in Rust, Tauri v2, and Python."
+              "name": "Infrastructure Hardening & Web Security",
+              "description": "Linux compliance hardening aligned with CIS Benchmarks and practical OWASP web application security assessments."
             }
           }
         ]
@@ -134,7 +133,7 @@ const schemaGraph = {
     {
       "@type": "ItemList",
       "@id": `${siteUrl}/#projects-list`,
-      "name": "Featured Cybersecurity Tools & Projects",
+      "name": "Portfolio Projects",
       "itemListElement": projects.map((p, idx) => ({
         "@type": "ListItem",
         "position": idx + 1,

@@ -24,7 +24,7 @@ import { siteConfig } from '../data/site';
     <!-- Main Typographic Poster Block -->
     <div class="space-y-4 sm:space-y-6">
       <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
-        // CYBERSECURITY SPECIALIST &amp; SYSTEMS BUILDER
+        // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
       </div>
 
       <h1 
@@ -46,12 +46,21 @@ import { siteConfig } from '../data/site';
       <!-- Direct Actions -->
       <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <a
-          href={`mailto:${siteConfig.email}?subject=Security%20Inquiry%20from%20Portfolio`}
+          href={`mailto:${siteConfig.email}?subject=Engineering%20Inquiry%20from%20Portfolio`}
           class="inline-flex items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors shadow-sm"
-          aria-label={`Send security inquiry email to ${siteConfig.author}`}
+          aria-label={`Send inquiry email to ${siteConfig.author}`}
         >
           <span>Initiate Contact</span>
           <ArrowUpRight class="w-4 h-4" />
+        </a>
+
+        <a
+          href="/projects"
+          class="inline-flex items-center gap-2 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+          aria-label="View full portfolio project archive"
+        >
+          <span>All Projects</span>
+          <ArrowUpRight class="w-3.5 h-3.5 text-primary" />
         </a>
 
         <a
@@ -106,13 +115,13 @@ import { siteConfig } from '../data/site';
     <!-- Inline Domains Indicator -->
     <div class="pt-4 border-t border-border/60 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-muted-foreground">
       <span class="font-bold text-foreground">DOMAINS:</span>
-      <a href="#skill-sec-01" class="hover:text-primary transition-colors">Penetration Testing</a>
+      <a href="#skill-sys-01" class="hover:text-primary transition-colors">Linux Systems</a>
       <span class="text-border">/</span>
-      <a href="#skill-sys-02" class="hover:text-primary transition-colors">Linux Hardening</a>
+      <a href="#skill-inf-02" class="hover:text-primary transition-colors">Server Infrastructure</a>
       <span class="text-border">/</span>
-      <a href="#skill-dev-03" class="hover:text-primary transition-colors">Security Tooling</a>
+      <a href="#skill-web-03" class="hover:text-primary transition-colors">Full-Stack Web Dev</a>
       <span class="text-border">/</span>
-      <span class="text-muted-foreground">Zero-Trust Baseline</span>
+      <a href="#skill-sec-05" class="hover:text-primary transition-colors">Security &amp; Hardening</a>
     </div>
   </div>
 </section>

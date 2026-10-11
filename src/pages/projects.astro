@@ -1,0 +1,203 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { Github, ArrowLeft, ArrowUpRight } from 'lucide-astro';
+import { projects } from '../data/site';
+
+const counts = {
+  all: projects.length,
+  linux: projects.filter((p) => p.category === 'linux').length,
+  web: projects.filter((p) => p.category === 'web').length,
+  security: projects.filter((p) => p.category === 'security').length,
+};
+---
+
+<Layout
+  title="Projects Archive | Manuja Medhankara — Linux, Web & Security"
+  description="Complete portfolio of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
+>
+  <main class="min-h-screen bg-background text-foreground relative font-sans">
+    <Navbar />
+
+    <section class="relative pt-24 pb-16 sm:pt-32 sm:pb-24 border-b border-border bg-background">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+        <!-- Top Breadcrumb & Return Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-border font-mono text-xs text-muted-foreground uppercase tracking-wider">
+          <a
+            href="/#projects"
+            class="inline-flex items-center gap-2 text-foreground hover:text-primary font-bold transition-colors"
+          >
+            <ArrowLeft class="w-3.5 h-3.5 text-primary" />
+            <span>Return to Main Page</span>
+          </a>
+
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 bg-primary inline-block"></span>
+            <span>DIRECTORY // 03 — FULL PORTFOLIO ({String(projects.length).padStart(2, '0')} ITEMS)</span>
+          </div>
+        </div>
+
+        <!-- Page Poster Header -->
+        <div class="space-y-4">
+          <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
+            // LINUX SYSTEMS &bull; WEB DEVELOPMENT &bull; CYBERSECURITY
+          </div>
+          <h1 class="text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tighter leading-[0.95] text-foreground">
+            PROJECT ARCHIVE
+          </h1>
+          <p class="text-sm sm:text-lg text-muted-foreground max-w-3xl leading-relaxed">
+            Complete index of open-source Linux configurations, full-stack web platforms, native Rust desktop clients, and security auditing utilities.
+          </p>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 font-mono text-xs" role="tablist" aria-label="Filter projects by category">
+          <button
+            type="button"
+            data-filter="all"
+            class="project-filter-btn px-3.5 py-2 border border-primary bg-primary text-primary-foreground font-bold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            All ({String(counts.all).padStart(2, '0')})
+          </button>
+          <button
+            type="button"
+            data-filter="linux"
+            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            Linux &amp; Systems ({String(counts.linux).padStart(2, '0')})
+          </button>
+          <button
+            type="button"
+            data-filter="web"
+            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            Web Development ({String(counts.web).padStart(2, '0')})
+          </button>
+          <button
+            type="button"
+            data-filter="security"
+            class="project-filter-btn px-3.5 py-2 border border-border bg-card hover:bg-secondary text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            Cybersecurity ({String(counts.security).padStart(2, '0')})
+          </button>
+        </div>
+
+        <!-- All Projects List -->
+        <div class="border-t border-border divide-y divide-border" id="projects-archive-list">
+          {projects.map((project) => (
+            <article
+              data-category={project.category}
+              class="project-archive-item py-8 sm:py-10 space-y-6"
+              itemscope
+              itemtype="https://schema.org/SoftwareApplication"
+            >
+              <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-3">
+                <div class="flex flex-wrap items-baseline gap-3 sm:gap-4">
+                  <span class="font-mono font-bold text-base text-primary">
+                    {project.index}
+                  </span>
+                  <h2 class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
+                    {project.title}
+                  </h2>
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground">
+                    {project.categoryLabel}
+                  </span>
+                  {project.featured && (
+                    <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-primary/40 bg-primary/10 text-primary">
+                      FEATURED
+                    </span>
+                  )}
+                </div>
+
+                <div class="flex items-center gap-3 font-mono text-xs">
+                  <span class={`px-2 py-0.5 border text-[11px] font-semibold uppercase ${project.statusColor}`}>
+                    {project.status}
+                  </span>
+
+                  {project.privateRepo ? (
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 border border-amber-500/40 bg-amber-500/10 text-amber-500 font-semibold uppercase text-[11px]">
+                      <Github class="w-3.5 h-3.5" />
+                      <span>Private Repo</span>
+                    </span>
+                  ) : (
+                    <a
+                      href={project.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-card hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
+                      aria-label={`Open ${project.title}`}
+                      itemprop="url"
+                    >
+                      {project.url.includes('github.com') ? (
+                        <>
+                          <Github class="w-3.5 h-3.5" />
+                          <span>Source ↗</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Live Site</span>
+                          <ArrowUpRight class="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <p class="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed" itemprop="description">
+                {project.description}
+              </p>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 text-xs font-mono text-muted-foreground">
+                {project.highlights.map((highlight) => (
+                  <div class="flex items-start gap-2">
+                    <span class="text-primary font-bold">―</span>
+                    <span>{highlight}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-2 font-mono text-[10px]">
+                {project.tags.map((tag) => (
+                  <span class="px-2 py-0.5 border border-border bg-secondary/30 text-muted-foreground">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <Footer />
+  </main>
+</Layout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.project-filter-btn');
+  const items = document.querySelectorAll<HTMLElement>('.project-archive-item');
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.filter || 'all';
+
+      buttons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('border-primary', active);
+        b.classList.toggle('bg-primary', active);
+        b.classList.toggle('text-primary-foreground', active);
+        b.classList.toggle('font-bold', active);
+        b.classList.toggle('border-border', !active);
+        b.classList.toggle('bg-card', !active);
+        b.classList.toggle('text-foreground', !active);
+      });
+
+      items.forEach((item) => {
+        const match = filter === 'all' || item.dataset.category === filter;
+        item.classList.toggle('hidden', !match);
+      });
+    });
+  });
+</script>
