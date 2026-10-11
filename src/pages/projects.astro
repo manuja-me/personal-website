@@ -10,6 +10,7 @@ const counts = {
   linux: projects.filter((p) => p.category === 'linux').length,
   web: projects.filter((p) => p.category === 'web').length,
   security: projects.filter((p) => p.category === 'security').length,
+  ai: projects.filter((p) => p.category === 'ai').length,
 };
 ---
 
@@ -66,6 +67,13 @@ const counts = {
                 class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Security ({counts.security})
+              </button>
+              <button
+                type="button"
+                data-filter="ai"
+                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                AI ({counts.ai})
               </button>
             </div>
           </div>

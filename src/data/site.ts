@@ -1,4 +1,4 @@
-export type ProjectCategory = 'linux' | 'web' | 'security';
+export type ProjectCategory = 'linux' | 'web' | 'security' | 'ai';
 
 export interface ProjectItem {
   index: string;
@@ -157,8 +157,8 @@ export const projects: ProjectItem[] = [
     index: '06',
     title: 'Sinhala Explainer AI Suite',
     url: 'https://github.com/manuja-me/sinhala-explainer',
-    category: 'web',
-    categoryLabel: 'WEB & APPS',
+    category: 'ai',
+    categoryLabel: 'AI',
     featured: false,
     status: 'ACTIVE',
     statusColor: 'text-emerald-500 border-emerald-500/30',
