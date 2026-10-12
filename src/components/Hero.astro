@@ -3,53 +3,50 @@ import { ArrowUpRight, Github, Linkedin, FileText, Copy } from 'lucide-astro';
 import { siteConfig } from '../data/site';
 ---
 
-<section id="hero" class="relative pt-20 pb-12 sm:pt-28 sm:pb-16 md:pt-36 md:pb-20 border-b border-border bg-background">
+<section id="hero" class="relative pt-20 pb-12 sm:pt-28 sm:pb-16 md:pt-36 md:pb-20 border-b border-border bg-background overflow-hidden">
   <!-- Subtle Swiss Grid Pattern -->
   <div class="absolute inset-0 swiss-grid-pattern opacity-40 dark:opacity-20 pointer-events-none"></div>
 
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-8 sm:space-y-12">
+    <!-- Full-Height ASCII Art Element (Positioned right, full height, layered behind name) -->
+    <div class="absolute right-0 sm:right-2 md:right-4 lg:right-6 top-1/2 -translate-y-1/2 h-[95%] sm:h-full max-h-[500px] sm:max-h-[620px] md:max-h-[720px] lg:max-h-[820px] aspect-square pointer-events-none select-none z-0 flex items-center justify-end overflow-hidden opacity-40 sm:opacity-55 md:opacity-75 lg:opacity-90">
+      <picture class="w-full h-full flex items-center justify-center">
+        <source srcset="/profile.svg" type="image/svg+xml" />
+        <source srcset="/profile.webp" type="image/webp" />
+        <img
+          src="/profile.jpg"
+          alt="Manuja Medhankara portrait in digital ASCII art"
+          width="1024"
+          height="1024"
+          class="w-full h-full object-contain mix-blend-multiply dark:mix-blend-screen"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </picture>
+    </div>
+
     <!-- Main Typographic Poster Block -->
-    <div class="space-y-4 sm:space-y-6">
+    <div class="relative z-10 space-y-4 sm:space-y-6 max-w-4xl">
       <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
         // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
       </div>
 
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8 lg:gap-12">
-        <h1 
-          id="hero-main-title"
-          class="text-4xl sm:text-6xl md:text-6xl lg:text-7xl xl:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text"
-          title="Click to scramble typography"
-        >
-          <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
-          <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
-        </h1>
+      <h1 
+        id="hero-main-title"
+        class="text-4xl sm:text-6xl md:text-8xl lg:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text relative z-20"
+        title="Click to scramble typography"
+      >
+        <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
+        <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
+      </h1>
 
-        <div class="shrink-0 self-start md:self-center select-none pointer-events-none">
-          <div class="relative w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 xl:w-72 xl:h-72 [mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_90%)] [-webkit-mask-image:radial-gradient(ellipse_at_center,black_50%,transparent_90%)]">
-            <picture>
-              <source srcset="/profile.svg" type="image/svg+xml" />
-              <source srcset="/profile.webp" type="image/webp" />
-              <img
-                src="/profile.jpg"
-                alt="Manuja Medhankara portrait in digital ASCII art"
-                width="1024"
-                height="1024"
-                class="w-full h-full object-contain mix-blend-multiply dark:mix-blend-screen opacity-90 dark:opacity-85"
-                loading="eager"
-                fetchpriority="high"
-              />
-            </picture>
-          </div>
-        </div>
-      </div>
-
-      <p class="text-base sm:text-xl text-muted-foreground font-normal max-w-3xl leading-relaxed pt-2">
+      <p class="text-base sm:text-xl text-muted-foreground font-normal max-w-2xl lg:max-w-3xl leading-relaxed pt-2 relative z-10">
         {siteConfig.description}
       </p>
     </div>
 
     <!-- Action & Connection Bar -->
-    <div class="pt-6 sm:pt-8 border-t border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="relative z-10 pt-6 sm:pt-8 border-t border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
       <!-- Direct Actions -->
       <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <a
