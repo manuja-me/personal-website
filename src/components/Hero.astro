@@ -14,14 +14,35 @@ import { siteConfig } from '../data/site';
         // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
       </div>
 
-      <h1 
-        id="hero-main-title"
-        class="text-4xl sm:text-6xl md:text-8xl lg:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text"
-        title="Click to scramble typography"
-      >
-        <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
-        <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
-      </h1>
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8 lg:gap-12">
+        <h1 
+          id="hero-main-title"
+          class="text-4xl sm:text-6xl md:text-6xl lg:text-7xl xl:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text"
+          title="Click to scramble typography"
+        >
+          <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
+          <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
+        </h1>
+
+        <div class="shrink-0 self-start md:self-center">
+          <div class="border border-border bg-card p-1 shadow-sm">
+            <div class="w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 lg:w-56 lg:h-56 xl:w-64 xl:h-64 overflow-hidden bg-black">
+              <picture>
+                <source srcset="/profile.webp" type="image/webp" />
+                <img
+                  src="/profile.jpg"
+                  alt="Manuja Medhankara portrait in digital matrix code"
+                  width="1024"
+                  height="1024"
+                  class="w-full h-full object-cover"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+              </picture>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <p class="text-base sm:text-xl text-muted-foreground font-normal max-w-3xl leading-relaxed pt-2">
         {siteConfig.description}
