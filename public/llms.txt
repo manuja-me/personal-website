@@ -12,9 +12,10 @@ Manuja Medhankara engineers resilient Linux infrastructure, builds high-speed we
 
 ## Portfolio Projects (https://manuja.dev/projects)
 
-- **[Linux Hardening & Configs Suite](https://github.com/manuja-me/Linux-Configs)**: Automated Linux workstation and server configurations, sysctl kernel tuning, and compliance scripts across Arch, Debian, and Ubuntu.
+- **[G-Helper Linux](https://github.com/manuja-me/g-helper-linux)**: Zero-dependency native Rust hardware control utility (GTK4, Libadwaita, and Cairo GUI + CLI) for ASUS TUF Gaming & ROG laptops on Linux, reverse-engineered from Windows G-Helper WMI specifications.
 - **[Zenith Habit Tracker](https://github.com/manuja-me/habit-tracker)**: Terminal-inspired minimalist habit tracking web platform and behavioral addiction weaning engine built with Next.js 16, React 19, Tailwind CSS v4, and Supabase PostgreSQL.
 - **[VulnRadar Security Scanner](https://github.com/manuja-me/vuln-radar)**: Desktop security workstation and non-intrusive web vulnerability auditor built with Rust, Tauri v2, and Svelte 5.
+- **[Linux Hardening & Configs Suite](https://github.com/manuja-me/Linux-Configs)**: Automated Linux workstation and server configurations, sysctl kernel tuning, and compliance scripts across Arch, Debian, and Ubuntu.
 - **[VPN Gate Relay Client](https://github.com/manuja-me/vpngate-desktop)**: Native Rust and WebView2 desktop client with embedded OpenVPN orchestration for Tsukuba University's VPN Gate network.
 - **[Manuja.dev Swiss Web Portfolio](https://manuja.dev)**: Zero-runtime static web portfolio engineered with Astro 5, TypeScript, and Tailwind CSS.
 - **[Sinhala Explainer AI Suite](https://github.com/manuja-me/sinhala-explainer)**: Modular AI agent skill suite for translating technical material into spoken Sinhala while preserving English technical terms.
