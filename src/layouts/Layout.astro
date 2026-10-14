@@ -66,15 +66,27 @@ const schemaGraph = {
       "@type": "Person",
       "@id": `${siteUrl}/#person`,
       "name": siteConfig.author,
-      "alternateName": [siteConfig.username, siteConfig.shortName],
+      "alternateName": [
+        siteConfig.username,
+        siteConfig.shortName,
+        "මනුජ මේධංකර",
+        "Rajapakshage Manuja Medhankara Kulathunga"
+      ],
       "givenName": "Manuja",
       "familyName": "Medhankara",
       "gender": "Male",
       "jobTitle": "Linux Systems Engineer & Full-Stack Developer",
       "description": description,
       "url": siteUrl,
-      "image": imageURL,
+      "mainEntityOfPage": siteUrl,
+      "image": [imageURL, new URL('/profile.jpg', siteUrl).toString()],
       "email": `mailto:${siteConfig.email}`,
+      "knowsLanguage": ["en", "si"],
+      "alumniOf": {
+        "@type": "CollegeOrUniversity",
+        "name": "Uva Wellassa University of Sri Lanka",
+        "url": "https://www.uwu.ac.lk"
+      },
       "sameAs": [
         siteConfig.socials.github,
         siteConfig.socials.linkedin,
