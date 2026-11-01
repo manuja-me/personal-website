@@ -99,7 +99,11 @@ const counts = {
                   </h2>
                 </div>
 
-                <div class="flex items-center gap-2.5 font-mono text-xs shrink-0">
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs sm:shrink-0">
+                  <span class={`px-2 py-0.5 border text-[10px] font-semibold uppercase ${project.statusColor}`}>
+                    {project.status}
+                  </span>
+
                   <span class="px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
                     {project.categoryLabel}
                   </span>
@@ -115,7 +119,7 @@ const counts = {
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-background hover:border-primary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
-                      aria-label={`Open ${project.title}`}
+                      aria-label={project.url.includes('github.com') ? `View ${project.title} source` : `Visit ${project.title}`}
                       itemprop="url"
                     >
                       {project.url.includes('github.com') ? (

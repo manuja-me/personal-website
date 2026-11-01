@@ -146,20 +146,33 @@ const schemaGraph = {
       "@type": "ItemList",
       "@id": `${siteUrl}/#projects-list`,
       "name": "Portfolio Projects",
-      "itemListElement": projects.map((p, idx) => ({
-        "@type": "ListItem",
-        "position": idx + 1,
-        "item": {
-          "@type": p.schemaType,
-          "name": p.title,
-          "description": p.description,
-          ...(p.version ? { "softwareVersion": p.version } : {}),
-          ...(p.operatingSystem ? { "operatingSystem": p.operatingSystem, "applicationCategory": "SecurityApplication" } : {}),
-          ...(p.programmingLanguage ? { "programmingLanguage": p.programmingLanguage } : {}),
-          ...(p.schemaType === 'SoftwareSourceCode' ? { "codeRepository": p.url } : { "url": p.url }),
-          "author": { "@id": `${siteUrl}/#person` }
-        }
-      }))
+      "itemListElement": projects.map((p, idx) => {
+        const appCategory =
+          p.category === 'security'
+            ? 'SecurityApplication'
+            : p.category === 'web'
+              ? 'WebApplication'
+              : p.category === 'linux'
+                ? 'SystemApplication'
+                : p.category === 'ai'
+                  ? 'DeveloperApplication'
+                  : 'SoftwareApplication';
+
+        return {
+          "@type": "ListItem",
+          "position": idx + 1,
+          "item": {
+            "@type": p.schemaType,
+            "name": p.title,
+            "description": p.description,
+            ...(p.version ? { "softwareVersion": p.version } : {}),
+            ...(p.operatingSystem ? { "operatingSystem": p.operatingSystem, "applicationCategory": appCategory } : {}),
+            ...(p.programmingLanguage ? { "programmingLanguage": p.programmingLanguage } : {}),
+            ...(p.schemaType === 'SoftwareSourceCode' ? { "codeRepository": p.url } : { "url": p.url }),
+            "author": { "@id": `${siteUrl}/#person` }
+          }
+        };
+      })
     },
     {
       "@type": "BreadcrumbList",

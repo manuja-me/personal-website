@@ -42,7 +42,7 @@ const featuredProjects = projects.filter((p) => p.featured);
               </span>
             </div>
 
-            <div class="flex items-center gap-3 font-mono text-xs">
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 font-mono text-xs sm:shrink-0">
               <span class={`px-2 py-0.5 border text-[11px] font-semibold uppercase ${project.statusColor}`}>
                 {project.status}
               </span>
@@ -58,11 +58,20 @@ const featuredProjects = projects.filter((p) => p.featured);
                   target="_blank"
                   rel="noopener noreferrer"
                   class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-card hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
-                  aria-label={`View ${project.title} source`}
+                  aria-label={project.url.includes('github.com') ? `View ${project.title} source` : `Visit ${project.title}`}
                   itemprop="url"
                 >
-                  <Github class="w-3.5 h-3.5" />
-                  <span>Source ↗</span>
+                  {project.url.includes('github.com') ? (
+                    <>
+                      <Github class="w-3.5 h-3.5" />
+                      <span>Source ↗</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Live ↗</span>
+                      <ArrowUpRight class="w-3.5 h-3.5" />
+                    </>
+                  )}
                 </a>
               )}
             </div>
@@ -95,7 +104,7 @@ const featuredProjects = projects.filter((p) => p.featured);
     <!-- Bottom Archive Directory Callout -->
     <div class="mt-8 sm:mt-10 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <p class="font-mono text-xs text-muted-foreground">
-        Showing {featuredProjects.length} featured works across Linux, Web Development, and Cybersecurity.
+        Showing {featuredProjects.length} featured works across Linux, Web Development, Cybersecurity, and AI.
       </p>
       <a
         href="/projects"
