@@ -127,8 +127,8 @@ export const projects: ProjectItem[] = [
     category: 'linux',
     categoryLabel: 'LINUX & SYSTEMS',
     featured: true,
-    status: 'ACTIVE',
-    statusColor: 'text-emerald-500 border-emerald-500/30',
+    status: 'UPCOMING',
+    statusColor: 'text-amber-500 border-amber-500/30',
     description: 'Declarative NixOS Flakes configurations and automated bare-metal Arch Linux Hyprland workstation rice with 1-line cloud bootstrap, zram swap tuning, and snapshot rollback.',
     highlights: [
       'Declarative NixOS Flakes & Home Manager modules for reproducible system state',
