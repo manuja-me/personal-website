@@ -207,9 +207,8 @@ const schemaGraph = {
     <meta name="ICBM" content={siteConfig.geoPosition.replace(';', ', ')} />
 
     <!-- Mobile & PWA Theme Metadata -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090B" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0c0b" />
+    <meta name="color-scheme" content="dark" />
     <meta name="application-name" content="Manuja Medhankara" />
     <meta name="apple-mobile-web-app-title" content="Manuja.dev" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -269,27 +268,21 @@ const schemaGraph = {
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
 
-    <!-- JSON-LD Structured Data Schema.org Graph (Escaped against HTML script breakouts) -->
+    <!-- JSON-LD Structured Data Schema.org Graph -->
     <script type="application/ld+json" is:inline set:html={JSON.stringify(schemaGraph).replace(/</g, '\\u003c')} />
 
-    <!-- Instant theme initialization to prevent flash -->
     <script is:inline>
-      (function () {
-        try {
-          const stored = localStorage.getItem('theme');
-          const isDark = stored ? stored === 'dark' : true;
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        } catch (e) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
+      document.documentElement.classList.add('dark');
     </script>
   </head>
-  <body class="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-white">
+  <body class="min-h-screen bg-ink text-bone font-sans antialiased selection:bg-signal selection:text-ink">
+    <a
+      href="#main-content"
+      class="fixed top-3 left-3 z-[110] -translate-y-24 rounded-full bg-bone px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink transition-transform focus:translate-y-0"
+    >
+      Skip to content
+    </a>
+
     <slot />
 
     <!-- Global Delegated Clipboard Copy Controller -->
@@ -307,10 +300,10 @@ const schemaGraph = {
         try {
           await navigator.clipboard.writeText(textToCopy);
           labelEl.innerText = copiedText;
-          trigger.classList.add('border-primary', 'text-primary');
+          trigger.classList.add('border-signal', 'text-signal');
           setTimeout(() => {
             labelEl.innerText = originalText;
-            trigger.classList.remove('border-primary', 'text-primary');
+            trigger.classList.remove('border-signal', 'text-signal');
           }, 2000);
         } catch {
           labelEl.innerText = 'ERR';
@@ -320,5 +313,8 @@ const schemaGraph = {
         }
       });
     </script>
+
+    <!-- Client-Side Motion and Interaction Engine -->
+    <script src="../scripts/main.ts"></script>
   </body>
 </html>

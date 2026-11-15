@@ -7,7 +7,7 @@ export default {
       center: true,
       padding: "1.5rem",
       screens: {
-        "2xl": "1360px",
+        "2xl": "1680px",
       },
     },
     extend: {
@@ -15,6 +15,14 @@ export default {
         sans: ['Geist', 'Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
         mono: ['"Geist Mono"', 'JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
         display: ['Geist', 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif'],
+      },
+      fontSize: {
+        hero: ['clamp(3.25rem, 11.4vw, 15rem)', { lineHeight: '0.9', letterSpacing: '-0.045em' }],
+        display: ['clamp(2.75rem, 6.4vw, 7.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+        title: ['clamp(2.25rem, 4.4vw, 4.75rem)', { lineHeight: '0.98', letterSpacing: '-0.035em' }],
+        subtitle: ['clamp(1.5rem, 2.2vw, 2.25rem)', { lineHeight: '1.08', letterSpacing: '-0.02em' }],
+        lead: ['clamp(1.0625rem, 1.2vw, 1.25rem)', { lineHeight: '1.5' }],
+        label: ['0.75rem', { lineHeight: '1.2', letterSpacing: '0.06em' }],
       },
       letterSpacing: {
         tighter: '-0.05em',
@@ -25,43 +33,42 @@ export default {
         widest: '0.2em',
       },
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        swiss: {
-          red: "#E11D48",
-          redDark: "#BE123C",
-          redLight: "#FB7185",
+        ink: {
+          DEFAULT: "#0b0c0b",
+          2: "#121312",
+          3: "#1b1c1a",
         },
+        line: {
+          DEFAULT: "rgba(235, 233, 226, 0.12)",
+          strong: "rgba(235, 233, 226, 0.24)",
+        },
+        bone: "#ebe9e2",
+        mute: "#a3a199",
+        dim: "#75736c",
+        signal: {
+          DEFAULT: "#ff5b1f",
+          soft: "rgba(255, 91, 31, 0.14)",
+        },
+        border: "rgba(235, 233, 226, 0.12)",
+        input: "rgba(235, 233, 226, 0.16)",
+        ring: "#ff5b1f",
+        background: "#0b0c0b",
+        foreground: "#ebe9e2",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "#ff5b1f",
+          foreground: "#0b0c0b",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
+          DEFAULT: "#121312",
+          foreground: "#ebe9e2",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT: "#1b1c1a",
+          foreground: "#a3a199",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: "#121312",
+          foreground: "#ebe9e2",
         },
       },
       borderRadius: {
@@ -72,19 +79,10 @@ export default {
         lg: "6px",
         full: "9999px",
       },
-      keyframes: {
-        "fade-in": {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "marquee": {
-          "0%": { transform: "translateX(0%)" },
-          "100%": { transform: "translateX(-50%)" },
-        },
-      },
-      animation: {
-        "fade-in": "fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
-        "marquee": "marquee 35s linear infinite",
+      transitionTimingFunction: {
+        'ease-out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ease-out-quart': 'cubic-bezier(0.25, 1, 0.5, 1)',
+        'ease-spring': 'cubic-bezier(0.34, 1.35, 0.64, 1)',
       },
     },
   },

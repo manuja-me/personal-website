@@ -1,137 +1,215 @@
 ---
-import { ArrowUpRight, Github, Linkedin, FileText, Copy } from 'lucide-astro';
+import { ArrowUpRight, Github, Linkedin, Copy } from 'lucide-astro';
+import Button from './ui/Button.astro';
+import TextRoll from './ui/TextRoll.astro';
 import { siteConfig } from '../data/site';
+
+const telemetry = [
+  { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Swiss Portfolio' },
+  { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
+  { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
+  { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },
+];
 ---
 
-<section id="hero" class="relative pt-20 pb-12 sm:pt-28 sm:pb-16 md:pt-36 md:pb-20 border-b border-border bg-background overflow-hidden">
-  <!-- Subtle Swiss Grid Pattern -->
-  <div class="absolute inset-0 swiss-grid-pattern opacity-40 dark:opacity-20 pointer-events-none"></div>
+<section id="hero" class="relative isolate min-h-[100dvh] overflow-hidden flex flex-col justify-between pt-24 pb-12 border-b border-line bg-ink" aria-labelledby="hero-title">
+  <!-- Interactive Canvas Signal Field -->
+  <canvas class="absolute inset-0 -z-10 size-full pointer-events-auto" data-signal-field aria-hidden="true"></canvas>
 
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-8 sm:space-y-12">
-    <!-- Full-Height ASCII Art Element (Positioned right, full height, layered behind name) -->
-    <div class="absolute right-0 sm:right-2 md:right-4 lg:right-6 top-1/2 -translate-y-1/2 h-[95%] sm:h-full max-h-[500px] sm:max-h-[620px] md:max-h-[720px] lg:max-h-[820px] aspect-square pointer-events-none select-none z-0 flex items-center justify-end overflow-hidden opacity-40 sm:opacity-55 md:opacity-75 lg:opacity-90">
-      <picture class="w-full h-full flex items-center justify-center">
-        <source srcset="/profile.svg" type="image/svg+xml" />
-        <source srcset="/profile.webp" type="image/webp" />
-        <img
-          src="/profile.jpg"
-          alt="Manuja Medhankara portrait in digital ASCII art"
-          width="1024"
-          height="1024"
-          class="w-full h-full object-contain mix-blend-multiply dark:mix-blend-screen"
-          loading="eager"
-          fetchpriority="high"
-        />
-      </picture>
-    </div>
+  <!-- Dark Atmospheric Vignettes -->
+  <div class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-ink via-ink/80 to-transparent" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-ink/90 to-transparent" aria-hidden="true"></div>
 
-    <!-- Main Typographic Poster Block -->
-    <div class="relative z-10 space-y-4 sm:space-y-6 max-w-4xl">
-      <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
-        // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
-      </div>
-
-      <h1 
-        id="hero-main-title"
-        class="text-4xl sm:text-6xl md:text-8xl lg:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text relative z-20"
-        title="Click to scramble typography"
-      >
-        <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
-        <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
-      </h1>
-
-      <p class="text-base sm:text-xl text-muted-foreground font-normal max-w-2xl lg:max-w-3xl leading-relaxed pt-2 relative z-10">
-        {siteConfig.description}
-      </p>
-    </div>
-
-    <!-- Action & Connection Bar -->
-    <div class="relative z-10 pt-6 sm:pt-8 border-t border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <!-- Direct Actions -->
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <a
-          href={`mailto:${siteConfig.email}?subject=Engineering%20Inquiry%20from%20Portfolio`}
-          class="inline-flex items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors shadow-sm"
-          aria-label={`Send inquiry email to ${siteConfig.author}`}
-        >
-          <span>Initiate Contact</span>
-          <ArrowUpRight class="w-4 h-4" />
-        </a>
-
-        <a
-          href="/projects"
-          class="inline-flex items-center gap-2 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors"
-          aria-label="View full portfolio project archive"
-        >
-          <span>All Projects</span>
-          <ArrowUpRight class="w-3.5 h-3.5 text-primary" />
-        </a>
-
-        <a
-          href="/resume.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors"
-          aria-label={`Open ${siteConfig.author}'s resume in PDF format`}
-        >
-          <FileText class="w-3.5 h-3.5 text-primary" />
-          <span>Resume</span>
-        </a>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-          title="Copy Email Address"
-          aria-label={`Copy ${siteConfig.author}'s email address to clipboard`}
-          data-copy={siteConfig.email}
-          data-copied-text="COPIED!"
-        >
-          <Copy class="w-3.5 h-3.5 text-primary" />
-          <span data-copy-label>Copy Email</span>
-        </button>
-      </div>
-
-      <!-- Social Links -->
+  <div class="shell relative z-10 flex-1 flex flex-col justify-between gap-10">
+    <!-- Top System Eyebrow & Availability Badge -->
+    <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-mute border-b border-line pb-4">
       <div class="flex items-center gap-2">
+        <span class="size-2 rounded-full bg-signal animate-pulse"></span>
+        <span class="font-bold tracking-widest text-bone uppercase">{siteConfig.availability}</span>
+      </div>
+      <div class="flex items-center gap-3 text-dim">
+        <span>{siteConfig.location.toUpperCase()}</span>
+        <span>•</span>
+        <span>{siteConfig.timezone}</span>
+      </div>
+    </div>
+
+    <!-- Main Typographic Poster Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-6 sm:py-10">
+      <!-- Left Column: Typography & Bio (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="font-mono text-xs font-bold tracking-widest text-signal uppercase">
+          // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
+        </div>
+
+        <h1
+          id="hero-main-title"
+          class="font-display text-4xl sm:text-6xl md:text-7xl lg:text-[5.8rem] font-black uppercase tracking-tighter leading-[0.9] text-bone cursor-pointer select-text"
+          title="Click to scramble typography"
+        >
+          <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
+          <span class="decrypt-line block text-signal" data-value="MEDHANKARA">MEDHANKARA</span>
+        </h1>
+
+        <p class="text-base sm:text-lg text-mute max-w-2xl leading-relaxed pt-1">
+          {siteConfig.description}
+        </p>
+
+        <!-- Kairo Interactive Action Bar -->
+        <div class="flex flex-wrap items-center gap-3 pt-3">
+          <Button
+            label="Initiate Contact"
+            href={`mailto:${siteConfig.email}?subject=Engineering%20Inquiry%20from%20Portfolio`}
+            variant="signal"
+            icon={true}
+            class="h-12 px-6 font-mono text-xs font-bold"
+          />
+
+          <Button
+            label="All Projects"
+            href="/projects"
+            variant="outline"
+            icon={true}
+            class="h-12 px-5 font-mono text-xs font-semibold"
+          />
+
+          <Button
+            label="Resume"
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="outline"
+            icon={true}
+            class="h-12 px-5 font-mono text-xs font-semibold"
+          />
+
+          <button
+            type="button"
+            class="btn group border border-line-strong text-bone hover:text-ink h-12 px-5 font-mono text-xs font-semibold cursor-pointer"
+            title="Copy Email Address"
+            data-copy={siteConfig.email}
+            data-copied-text="COPIED!"
+            data-btn
+          >
+            <span class="btn-fill bg-bone" aria-hidden="true"></span>
+            <span class="flex items-center gap-2">
+              <Copy class="size-3.5 text-signal group-hover:text-ink transition-colors" />
+              <span data-copy-label>Copy Email</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive Telemetry Card & Portrait Layer (5 cols) -->
+      <div class="lg:col-span-5 relative flex flex-col justify-end">
+        <!-- ASCII Portrait Layer (Backdrop) -->
+        <div class="relative w-full max-w-md mx-auto aspect-square overflow-hidden rounded-2xl border border-line bg-ink-2/90 shadow-2xl p-6 flex flex-col justify-between group">
+          <!-- ASCII background image with blend -->
+          <div class="absolute inset-0 opacity-25 mix-blend-screen pointer-events-none select-none overflow-hidden">
+            <picture class="w-full h-full flex items-center justify-center">
+              <source srcset="/profile.svg" type="image/svg+xml" />
+              <source srcset="/profile.webp" type="image/webp" />
+              <img
+                src="/profile.jpg"
+                alt="Manuja Medhankara portrait in digital ASCII art"
+                width="800"
+                height="800"
+                class="w-full h-full object-contain filter grayscale contrast-125"
+                loading="eager"
+              />
+            </picture>
+          </div>
+
+          <!-- Card Header -->
+          <div class="relative z-10 flex items-center justify-between border-b border-line pb-3">
+            <div class="flex items-center gap-2">
+              <span class="size-2 rounded-full bg-signal"></span>
+              <span class="font-mono text-label text-bone uppercase tracking-wider">SYSTEM TELEMETRY</span>
+            </div>
+            <span class="font-mono text-[10px] text-mute uppercase">LIVE METRICS</span>
+          </div>
+
+          <!-- Central Metrics Display -->
+          <div class="relative z-10 py-6 space-y-4" id="telemetry-deck">
+            <div class="space-y-1">
+              <div class="flex items-baseline gap-1">
+                <span id="telemetry-val" class="font-display text-5xl sm:text-6xl font-black text-signal tracking-tight leading-none">
+                  {telemetry[0].value}
+                </span>
+                <span id="telemetry-sfx" class="font-display text-2xl font-bold text-bone">
+                  {telemetry[0].suffix}
+                </span>
+              </div>
+              <p id="telemetry-lbl" class="font-mono text-xs text-mute uppercase tracking-wider">
+                {telemetry[0].label}
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-line/60">
+              <span class="font-mono text-[11px] text-dim">VERIFIED BENCHMARK</span>
+              <span id="telemetry-prj" class="font-mono text-[11px] text-signal font-semibold uppercase">
+                {telemetry[0].project}
+              </span>
+            </div>
+          </div>
+
+          <!-- Card Footer Progress Ticks -->
+          <div class="relative z-10 flex gap-1.5 pt-2 border-t border-line">
+            {telemetry.map((_, i) => (
+              <span class="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
+                <span
+                  class={`telemetry-tick absolute inset-0 bg-signal origin-left transition-transform duration-500 ${i === 0 ? 'scale-x-100' : 'scale-x-0'}`}
+                  data-tick-idx={i}
+                ></span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Domains Strip & Socials -->
+    <div class="border-t border-line pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-xs text-mute">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span class="font-bold text-bone uppercase tracking-wider">DOMAINS:</span>
+        <a href="#skills" class="hover:text-signal transition-colors">Linux Systems</a>
+        <span class="text-dim">/</span>
+        <a href="#skills" class="hover:text-signal transition-colors">Server Infrastructure</a>
+        <span class="text-dim">/</span>
+        <a href="#skills" class="hover:text-signal transition-colors">Full-Stack Web Dev</a>
+        <span class="text-dim">/</span>
+        <a href="#skills" class="hover:text-signal transition-colors">Security &amp; Hardening</a>
+      </div>
+
+      <div class="flex items-center gap-3">
         <a
           href={siteConfig.socials.github}
           target="_blank"
           rel="me noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-semibold uppercase transition-colors"
-          aria-label={`Visit ${siteConfig.author}'s GitHub profile`}
+          class="flex items-center gap-1.5 text-bone hover:text-signal transition-colors"
+          aria-label="GitHub profile"
         >
-          <Github class="w-3.5 h-3.5" />
+          <Github class="size-3.5" />
           <span>GitHub</span>
         </a>
+        <span class="text-dim">•</span>
         <a
           href={siteConfig.socials.linkedin}
           target="_blank"
           rel="me noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-semibold uppercase transition-colors"
-          aria-label={`Visit ${siteConfig.author}'s LinkedIn profile`}
+          class="flex items-center gap-1.5 text-bone hover:text-signal transition-colors"
+          aria-label="LinkedIn profile"
         >
-          <Linkedin class="w-3.5 h-3.5" />
+          <Linkedin class="size-3.5" />
           <span>LinkedIn</span>
         </a>
       </div>
-    </div>
-
-    <!-- Inline Domains Indicator -->
-    <div class="pt-4 border-t border-border/60 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-muted-foreground">
-      <span class="font-bold text-foreground">DOMAINS:</span>
-      <a href="#skill-sys-01" class="hover:text-primary transition-colors">Linux Systems</a>
-      <span class="text-border">/</span>
-      <a href="#skill-inf-02" class="hover:text-primary transition-colors">Server Infrastructure</a>
-      <span class="text-border">/</span>
-      <a href="#skill-web-03" class="hover:text-primary transition-colors">Full-Stack Web Dev</a>
-      <span class="text-border">/</span>
-      <a href="#skill-sec-05" class="hover:text-primary transition-colors">Security &amp; Hardening</a>
     </div>
   </div>
 </section>
 
 <script>
-  function initHero() {
+  function initHeroScramble() {
     // Decrypt scramble effect on click
     const mainTitle = document.getElementById('hero-main-title');
     if (mainTitle) {
@@ -157,18 +235,51 @@ import { siteConfig } from '../data/site';
               lineEl.innerText = original;
             }
             iteration += 0.5;
-          }, 30);
+          }, 25);
         });
       }
 
       mainTitle.addEventListener('click', runDecrypt);
     }
 
+    // Telemetry Card Carousel
+    const telemetryData = [
+      { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Swiss Portfolio' },
+      { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
+      { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
+      { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },
+    ];
+
+    let currentIdx = 0;
+    const valEl = document.getElementById('telemetry-val');
+    const sfxEl = document.getElementById('telemetry-sfx');
+    const lblEl = document.getElementById('telemetry-lbl');
+    const prjEl = document.getElementById('telemetry-prj');
+    const ticks = document.querySelectorAll('.telemetry-tick') as NodeListOf<HTMLElement>;
+
+    function switchTelemetry(idx: number) {
+      if (!valEl || !sfxEl || !lblEl || !prjEl) return;
+      currentIdx = idx % telemetryData.length;
+      const item = telemetryData[currentIdx];
+
+      valEl.innerText = item.value;
+      sfxEl.innerText = item.suffix;
+      lblEl.innerText = item.label;
+      prjEl.innerText = item.project;
+
+      ticks.forEach((tick, i) => {
+        tick.style.transform = i === currentIdx ? 'scaleX(1)' : 'scaleX(0)';
+      });
+    }
+
+    setInterval(() => {
+      switchTelemetry(currentIdx + 1);
+    }, 3800);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initHero);
+    document.addEventListener('DOMContentLoaded', initHeroScramble);
   } else {
-    initHero();
+    initHeroScramble();
   }
 </script>

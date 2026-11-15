@@ -1,231 +1,159 @@
 ---
-import ThemeToggle from './ThemeToggle.astro';
-import { Menu, X } from 'lucide-astro';
+import Button from './ui/Button.astro';
+import TextRoll from './ui/TextRoll.astro';
+import { siteConfig } from '../data/site';
+import { ArrowUpRight } from 'lucide-astro';
+
+const navItems = [
+  { label: 'About', href: '/#about', index: '01' },
+  { label: 'Capabilities', href: '/#skills', index: '02' },
+  { label: 'Featured', href: '/#projects', index: '03' },
+  { label: 'All Projects', href: '/projects', index: '04' },
+  { label: 'Contact', href: '/#contact', index: '05' },
+];
 ---
 
-<header class="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b border-border transition-colors">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-    <!-- Brand / Identifier -->
-    <a href="/" class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus-visible:ring-1 focus-visible:ring-primary" aria-label="Manuja Medhankara Home">
-      <div class="w-6 h-6 bg-primary flex items-center justify-center text-white font-bold select-none shrink-0 shadow-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-full h-full" fill="none">
-          <text x="32" y="32" dominant-baseline="central" text-anchor="middle" font-size="62" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', 'Sinhala Sangam MN', sans-serif" fill="#FFFFFF">&#x0db8;</text>
+<header class="pointer-events-none fixed inset-x-0 top-0 z-[70]" data-nav>
+  <div class="shell flex h-20 items-center justify-between gap-4">
+    <!-- Brand / Monogram Identifier -->
+    <a
+      href="/"
+      class="group pointer-events-auto flex items-center gap-3 text-bone focus:outline-none"
+      aria-label={`${siteConfig.author} home`}
+    >
+      <div class="size-8 rounded-full bg-signal flex items-center justify-center text-ink font-black select-none shrink-0 transition-transform duration-300 group-hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="size-5" fill="none">
+          <text x="32" y="34" dominant-baseline="central" text-anchor="middle" font-size="52" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif" fill="#0b0c0b">&#x0db8;</text>
         </svg>
       </div>
-      <span class="font-sans font-extrabold text-xs sm:text-sm tracking-tight text-foreground group-hover:text-primary transition-colors uppercase truncate">
-        Manuja Medhankara
+      <span class="font-display font-bold text-sm tracking-tight text-bone group-hover:text-signal transition-colors uppercase hidden xs:inline-block">
+        {siteConfig.shortName}
       </span>
     </a>
 
-    <!-- Desktop Nav Links (Numbered Swiss Index) -->
-    <nav class="hidden md:flex items-center gap-7 font-mono text-xs font-semibold tracking-wider text-muted-foreground">
-      <a href="/#about" data-section="about" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">01</span>
-        <span>About</span>
-      </a>
-      <a href="/#skills" data-section="skills" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">02</span>
-        <span>Capabilities</span>
-      </a>
-      <a href="/#projects" data-section="projects" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">03</span>
-        <span>Featured</span>
-      </a>
-      <a href="/projects" class="hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">04</span>
-        <span>All Projects</span>
-      </a>
-      <a href="/#contact" data-section="contact" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">05</span>
-        <span>Contact</span>
-      </a>
+    <!-- Desktop Pill Navigation -->
+    <nav aria-label="Primary Navigation" class="pointer-events-auto hidden md:block">
+      <ul
+        class="relative flex items-center rounded-full border border-line bg-ink-2/80 p-1 backdrop-blur-xl shadow-2xl"
+        data-nav-pill
+      >
+        <li
+          aria-hidden="true"
+          class="absolute inset-y-1 left-0 rounded-full bg-bone/10 opacity-0 pointer-events-none"
+          data-nav-highlight
+        ></li>
+        {navItems.map((item) => (
+          <li class="relative z-10">
+            <a
+              href={item.href}
+              class="group flex h-10 items-center gap-1.5 rounded-full px-4 font-mono text-xs font-semibold tracking-wider text-mute transition-colors duration-300 hover:text-bone"
+              data-nav-link
+            >
+              <span class="text-signal font-bold text-[10px]">{item.index}</span>
+              <TextRoll text={item.label} />
+            </a>
+          </li>
+        ))}
+        <li
+          aria-hidden="true"
+          class="absolute inset-x-6 -bottom-px h-px origin-left bg-signal transition-transform duration-150"
+          style="transform: scaleX(0)"
+          data-nav-progress
+        ></li>
+      </ul>
     </nav>
 
-    <!-- Controls -->
-    <div class="flex items-center gap-2.5 sm:gap-4">
-      <a
+    <!-- Right Controls -->
+    <div class="pointer-events-auto flex items-center gap-2.5 sm:gap-3">
+      <Button
+        label="Resume"
         href="/resume.pdf"
         target="_blank"
         rel="noopener noreferrer"
-        class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 border border-border bg-card hover:border-primary text-foreground font-mono text-xs font-bold tracking-wider uppercase transition-colors"
-        title="View Resume / CV"
-      >
-        <span class="text-primary">Resume</span>
-        <span class="text-muted-foreground text-[10px]">↗</span>
-      </a>
+        variant="outline"
+        icon={true}
+        class="hidden sm:inline-flex h-10 px-4 text-xs font-mono font-semibold"
+      />
+      <Button
+        label="Contact"
+        href="/#contact"
+        variant="signal"
+        icon={false}
+        class="h-10 px-4 text-xs font-mono font-bold"
+      />
 
-      <ThemeToggle />
-
-      <!-- Mobile Menu Button -->
+      <!-- Mobile Menu Toggle Button -->
       <button
-        id="mobile-menu-toggle"
         type="button"
-        aria-label="Toggle navigation menu"
+        class="grid size-10 place-items-center rounded-full border border-line bg-ink-2/80 backdrop-blur-xl text-bone md:hidden focus:outline-none"
         aria-expanded="false"
-        class="md:hidden inline-flex items-center justify-center p-1.5 border border-border bg-card text-foreground hover:bg-secondary font-mono text-xs font-bold uppercase tracking-wider focus:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer"
+        aria-controls="mobile-menu"
+        aria-label="Toggle navigation menu"
+        data-menu-toggle
       >
-        <span id="menu-icon-open" class="flex items-center gap-1">
-          <Menu class="w-4 h-4" />
-          <span class="text-[11px]">Menu</span>
-        </span>
-        <span id="menu-icon-close" class="hidden items-center gap-1 text-primary">
-          <X class="w-4 h-4" />
-          <span class="text-[11px]">Close</span>
+        <span class="relative block h-3 w-4" aria-hidden="true">
+          <span
+            class="absolute inset-x-0 top-0 h-px bg-bone transition-[transform] duration-300 ease-out"
+            data-menu-line
+          ></span>
+          <span
+            class="absolute inset-x-0 bottom-0 h-px bg-bone transition-[transform] duration-300 ease-out"
+            data-menu-line
+          ></span>
         </span>
       </button>
     </div>
   </div>
-
-  <!-- Mobile Dropdown Navigation Drawer -->
-  <div
-    id="mobile-menu-drawer"
-    class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden md:hidden border-t border-border bg-background/98 backdrop-blur-xl"
-  >
-    <div class="min-h-0 overflow-hidden px-4 py-5 space-y-3 font-mono text-xs shadow-xl">
-      <div class="grid grid-cols-1 divide-y divide-border border border-border bg-card">
-        <a
-          href="/#about"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>About</span>
-          <span class="text-primary font-bold">01</span>
-        </a>
-        <a
-          href="/#skills"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Capabilities</span>
-          <span class="text-primary font-bold">02</span>
-        </a>
-        <a
-          href="/#projects"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Featured Projects</span>
-          <span class="text-primary font-bold">03</span>
-        </a>
-        <a
-          href="/projects"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>All Projects Archive</span>
-          <span class="text-primary font-bold">04</span>
-        </a>
-        <a
-          href="/#contact"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Contact</span>
-          <span class="text-primary font-bold">05</span>
-        </a>
-        <a
-          href="/resume.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-primary transition-colors font-bold"
-        >
-          <span>Resume / CV</span>
-          <span class="text-primary font-bold">PDF ↗</span>
-        </a>
-      </div>
-    </div>
-  </div>
 </header>
 
-<script>
-  function initNavbar() {
-    const toggle = document.getElementById('mobile-menu-toggle');
-    const drawer = document.getElementById('mobile-menu-drawer');
-    const iconOpen = document.getElementById('menu-icon-open');
-    const iconClose = document.getElementById('menu-icon-close');
-    const navLinks = document.querySelectorAll('.mobile-nav-link');
+<!-- Fullscreen Mobile Drawer Overlay -->
+<div
+  id="mobile-menu"
+  class="invisible fixed inset-0 z-[65] bg-ink/98 backdrop-blur-2xl flex flex-col justify-between pt-24 pb-8"
+  style="clip-path: circle(0% at 95% 4%)"
+  data-menu
+  aria-hidden="true"
+>
+  <div class="shell flex-1 flex flex-col justify-between">
+    <nav aria-label="Mobile Menu" class="my-auto py-8">
+      <ul class="flex flex-col gap-2">
+        {navItems.map((item) => (
+          <li class="overflow-hidden border-b border-line/50 pb-2">
+            <a
+              href={item.href}
+              class="group flex items-baseline justify-between py-2 font-display text-[clamp(2rem,9vw,3.5rem)] font-bold tracking-tight text-bone hover:text-signal transition-colors"
+              data-menu-link
+            >
+              <TextRoll text={item.label} />
+              <span class="font-mono text-sm text-signal font-normal">{item.index}</span>
+            </a>
+          </li>
+        ))}
+        <li class="overflow-hidden pt-2">
+          <a
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex items-baseline justify-between py-2 font-display text-[clamp(1.5rem,7vw,2.5rem)] font-bold text-signal"
+            data-menu-link
+          >
+            <span>Resume / CV</span>
+            <span class="font-mono text-xs uppercase">PDF ↗</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
 
-    if (!toggle || !drawer) return;
-
-    let isMenuOpen = false;
-
-    function setMenuState(open: boolean) {
-      isMenuOpen = open;
-      toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
-
-      if (open) {
-        drawer?.classList.remove('grid-rows-[0fr]', 'opacity-0');
-        drawer?.classList.add('grid-rows-[1fr]', 'opacity-100');
-        if (iconOpen) iconOpen.classList.add('hidden');
-        if (iconClose) {
-          iconClose.classList.remove('hidden');
-          iconClose.classList.add('flex');
-        }
-      } else {
-        drawer?.classList.remove('grid-rows-[1fr]', 'opacity-100');
-        drawer?.classList.add('grid-rows-[0fr]', 'opacity-0');
-        if (iconOpen) iconOpen.classList.remove('hidden');
-        if (iconClose) {
-          iconClose.classList.add('hidden');
-          iconClose.classList.remove('flex');
-        }
-      }
-    }
-
-    toggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setMenuState(!isMenuOpen);
-    });
-
-    navLinks.forEach((link) => {
-      link.addEventListener('click', () => {
-        setMenuState(false);
-      });
-    });
-
-    document.addEventListener('click', (e) => {
-      if (isMenuOpen && drawer && !drawer.contains(e.target as Node) && !toggle.contains(e.target as Node)) {
-        setMenuState(false);
-      }
-    });
-
-    // Keyboard a11y: Escape closes menu
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isMenuOpen) {
-        setMenuState(false);
-        toggle.focus();
-      }
-    });
-
-    // ScrollSpy: highlight active section in desktop navbar
-    const sections = document.querySelectorAll('section[id]');
-    const desktopLinks = document.querySelectorAll('.nav-item-link');
-
-    if ('IntersectionObserver' in window && sections.length > 0 && desktopLinks.length > 0) {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const currentId = entry.target.getAttribute('id');
-            desktopLinks.forEach((link) => {
-              const href = link.getAttribute('href');
-              if (href === `#${currentId}` || href === `/#${currentId}`) {
-                link.classList.add('text-foreground', '!border-primary');
-                link.classList.remove('text-muted-foreground', 'border-transparent');
-              } else {
-                link.classList.remove('text-foreground', '!border-primary');
-                link.classList.add('text-muted-foreground', 'border-transparent');
-              }
-            });
-          }
-        });
-      }, {
-        root: null,
-        rootMargin: '-20% 0px -60% 0px',
-        threshold: 0
-      });
-
-      sections.forEach((s) => observer.observe(s));
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initNavbar);
-  } else {
-    initNavbar();
-  }
-</script>
+    <!-- Mobile Drawer Footer Info -->
+    <div class="border-t border-line pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs text-mute">
+      <div class="flex items-center gap-4">
+        <a href={siteConfig.socials.github} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">GitHub ↗</a>
+        <a href={siteConfig.socials.linkedin} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">LinkedIn ↗</a>
+        <a href={siteConfig.socials.twitter} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">X ↗</a>
+      </div>
+      <a href={`mailto:${siteConfig.email}`} class="text-bone hover:text-signal transition-colors">
+        {siteConfig.email}
+      </a>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ThemeToggle from '../components/ThemeToggle.astro';
+import Button from '../components/ui/Button.astro';
+import SignalLine from '../components/ui/SignalLine.astro';
 import { ArrowLeft } from 'lucide-astro';
 ---
 
@@ -9,46 +10,49 @@ import { ArrowLeft } from 'lucide-astro';
   description="The requested resource was not found on manuja.dev. Return to the home directory."
   noindex={true}
 >
-  <div class="relative min-h-screen flex flex-col justify-between p-6 md:p-12 bg-background text-foreground font-sans">
+  <div class="relative min-h-screen flex flex-col justify-between p-6 md:p-12 bg-ink text-bone font-sans">
     <!-- Top Index Bar -->
-    <div class="flex items-center justify-between border-b border-border pb-6">
-      <div class="flex items-center gap-3 font-mono text-xs text-muted-foreground uppercase tracking-wider">
-        <span class="w-2 h-2 bg-primary inline-block"></span>
-        <span class="font-bold text-foreground">ERROR // 404</span>
+    <div class="flex items-center justify-between border-b border-line pb-6">
+      <div class="flex items-center gap-3 font-mono text-xs text-mute uppercase tracking-wider">
+        <span class="size-2 rounded-full bg-signal"></span>
+        <span class="font-bold text-bone">ERROR // 404</span>
         <span>/</span>
         <span>INDEX ROUTE FAULT</span>
       </div>
 
-      <ThemeToggle />
+      <a href="/" class="font-mono text-xs text-mute hover:text-signal transition-colors uppercase">
+        manuja.dev ↗
+      </a>
     </div>
 
     <!-- Monumental Typographic Poster Body -->
     <div class="my-auto py-16 max-w-4xl space-y-6">
-      <div class="font-mono text-xs font-bold text-primary uppercase tracking-widest">
+      <div class="font-mono text-xs font-bold text-signal uppercase tracking-widest">
         [ SYSTEM FAULT: HTTP_404_NOT_FOUND ]
       </div>
-      <h1 class="text-7xl sm:text-9xl font-black uppercase tracking-tighter leading-none text-foreground">
+      <h1 class="font-display text-7xl sm:text-9xl font-black uppercase tracking-tighter leading-none text-bone">
         404
       </h1>
-      <p class="text-xl sm:text-2xl text-muted-foreground font-medium max-w-xl leading-snug">
+      <p class="text-xl sm:text-2xl text-mute font-medium max-w-xl leading-snug">
         The requested resource is unindexed or does not exist within the system directory.
       </p>
       <div class="pt-6">
-        <a
+        <Button
+          label="Return to Index"
           href="/"
-          class="inline-flex items-center gap-2 px-6 py-3.5 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors"
-        >
-          <ArrowLeft class="w-4 h-4" />
-          <span>Return to Index</span>
-        </a>
+          variant="signal"
+          icon={false}
+          class="h-12 px-6 font-mono text-xs font-bold"
+        />
       </div>
     </div>
 
+    <SignalLine class="h-20" spike={0.5} />
+
     <!-- Bottom Metadata Bar -->
-    <div class="border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between font-mono text-xs text-muted-foreground gap-2">
-      <span>MANUJA MEDHANKARA // SWISS ARCHITECTURE</span>
+    <div class="border-t border-line pt-6 flex flex-col sm:flex-row items-center justify-between font-mono text-xs text-mute gap-2">
+      <span>MANUJA MEDHANKARA // KAIRO SYSTEM</span>
       <span>STATUS: 404_RESOLVED</span>
     </div>
   </div>
 </Layout>
-

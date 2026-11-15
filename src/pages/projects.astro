@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import SignalLine from '../components/ui/SignalLine.astro';
 import { Github, ArrowLeft, ArrowUpRight } from 'lucide-astro';
 import { projects } from '../data/site';
 
@@ -15,63 +16,68 @@ const counts = {
 ---
 
 <Layout
-  title="Projects | Manuja Medhankara"
-  description="Portfolio of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
+  title="Projects Archive | Manuja Medhankara"
+  description="Portfolio archive of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
 >
-  <main class="min-h-screen bg-background text-foreground relative font-sans">
+  <main id="main-content" class="min-h-screen bg-ink text-bone relative font-sans">
     <Navbar />
 
-    <section class="pt-24 pb-20 sm:pt-32 sm:pb-28 border-b border-border bg-background">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
-        <!-- Minimal Header -->
-        <div class="space-y-4 pb-6 border-b border-border">
+    <section class="pt-28 pb-20 sm:pt-36 sm:pb-28 border-b border-line bg-ink">
+      <div class="shell space-y-10 sm:space-y-12">
+        <!-- Archive Header -->
+        <div class="space-y-6 pb-8 border-b border-line">
           <a
             href="/"
-            class="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground hover:text-primary uppercase tracking-wider transition-colors"
+            class="group inline-flex items-center gap-2 font-mono text-xs text-mute hover:text-signal uppercase tracking-wider transition-colors"
           >
-            <ArrowLeft class="w-3.5 h-3.5 text-primary" />
-            <span>Back to Home</span>
+            <ArrowLeft class="size-3.5 text-signal transition-transform group-hover:-translate-x-1" />
+            <span>Return to Portfolio</span>
           </a>
 
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
-            <h1 class="text-3xl sm:text-5xl font-black uppercase tracking-tight leading-none text-foreground">
-              All Projects
-            </h1>
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div class="space-y-2">
+              <span class="font-mono text-xs font-bold text-signal tracking-widest uppercase">
+                // COMPLETE WORKS ARCHIVE
+              </span>
+              <h1 class="font-display text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none text-bone">
+                All Projects
+              </h1>
+            </div>
 
-            <!-- Minimal Filter Tabs -->
-            <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs" role="tablist" aria-label="Filter projects">
+            <!-- Kairo Filter Pill Tabs -->
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs" role="tablist" aria-label="Filter projects">
               <button
                 type="button"
                 data-filter="all"
-                class="project-filter-btn px-3 py-1.5 border border-primary bg-primary text-primary-foreground font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-signal bg-signal text-ink font-bold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 All ({counts.all})
               </button>
               <button
                 type="button"
                 data-filter="linux"
-                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Linux ({counts.linux})
               </button>
               <button
                 type="button"
                 data-filter="web"
-                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Web ({counts.web})
               </button>
               <button
                 type="button"
                 data-filter="security"
-                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Security ({counts.security})
               </button>
               <button
                 type="button"
                 data-filter="ai"
-                class="project-filter-btn px-3 py-1.5 border border-border bg-card hover:bg-secondary text-muted-foreground hover:text-foreground font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
               >
                 AI ({counts.ai})
               </button>
@@ -79,34 +85,37 @@ const counts = {
           </div>
         </div>
 
-        <!-- Clearly Divided Project Cards -->
-        <div class="space-y-4 sm:space-y-5" id="projects-archive-list">
+        <!-- Project Cards Grid -->
+        <div class="space-y-6" id="projects-archive-list">
           {projects.map((project) => (
             <article
               data-category={project.category}
-              class="project-archive-item border border-border bg-card hover:border-primary/50 transition-colors p-6 sm:p-8 space-y-4"
+              class="project-archive-item rounded-2xl border border-line bg-ink-2 hover:border-signal/50 transition-colors p-6 sm:p-10 space-y-6 shadow-xl"
               itemscope
               itemtype="https://schema.org/SoftwareApplication"
             >
               <!-- Card Top Row: Number + Title + Action -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/60">
-                <div class="flex items-baseline gap-3">
-                  <span class="font-mono text-sm font-bold text-primary">
+              <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-4 border-b border-line">
+                <div class="flex flex-wrap items-baseline gap-3">
+                  <span class="font-mono font-black text-lg text-signal">
                     {project.index}
                   </span>
-                  <h2 class="text-lg sm:text-xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
+                  <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-bone" itemprop="name">
                     {project.title}
                   </h2>
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-line bg-ink text-mute">
+                    {project.categoryLabel}
+                  </span>
                 </div>
 
                 <div class="flex items-center gap-2.5 font-mono text-xs shrink-0">
-                  <span class="px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
-                    {project.categoryLabel}
+                  <span class="px-2.5 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                    {project.status}
                   </span>
 
                   {project.privateRepo ? (
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 border border-amber-500/40 bg-amber-500/10 text-amber-500 font-semibold uppercase text-[11px]">
-                      <Github class="w-3.5 h-3.5" />
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold uppercase text-[11px]">
+                      <Github class="size-3.5" />
                       <span>Private Repo</span>
                     </span>
                   ) : (
@@ -114,19 +123,19 @@ const counts = {
                       href={project.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-background hover:border-primary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
+                      class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border border-line bg-ink hover:border-signal text-bone hover:text-signal transition-colors font-semibold uppercase text-[11px]"
                       aria-label={`Open ${project.title}`}
                       itemprop="url"
                     >
                       {project.url.includes('github.com') ? (
                         <>
-                          <Github class="w-3.5 h-3.5" />
+                          <Github class="size-3.5" />
                           <span>Source ↗</span>
                         </>
                       ) : (
                         <>
                           <span>Live ↗</span>
-                          <ArrowUpRight class="w-3.5 h-3.5" />
+                          <ArrowUpRight class="size-3.5" />
                         </>
                       )}
                     </a>
@@ -135,14 +144,24 @@ const counts = {
               </div>
 
               <!-- Concise Description -->
-              <p class="text-sm sm:text-base text-muted-foreground leading-relaxed" itemprop="description">
+              <p class="text-base text-mute leading-relaxed max-w-4xl" itemprop="description">
                 {project.description}
               </p>
 
+              <!-- Highlights -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 text-xs font-mono text-mute">
+                {project.highlights.map((highlight) => (
+                  <div class="flex items-start gap-2">
+                    <span class="text-signal font-bold select-none">―</span>
+                    <span class="text-bone/85">{highlight}</span>
+                  </div>
+                ))}
+              </div>
+
               <!-- Tech Stack Footer -->
-              <div class="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5 pt-4 border-t border-line/60 font-mono text-[11px]">
                 {project.tags.map((tag) => (
-                  <span class="px-2.5 py-0.5 border border-border bg-background text-muted-foreground">
+                  <span class="px-2.5 py-0.5 rounded border border-line bg-ink text-mute">
                     {tag}
                   </span>
                 ))}
@@ -150,6 +169,8 @@ const counts = {
             </article>
           ))}
         </div>
+
+        <SignalLine class="h-24" spike={0.4} />
       </div>
     </section>
 
@@ -167,13 +188,13 @@ const counts = {
 
       buttons.forEach((b) => {
         const active = b === btn;
-        b.classList.toggle('border-primary', active);
-        b.classList.toggle('bg-primary', active);
-        b.classList.toggle('text-primary-foreground', active);
+        b.classList.toggle('border-signal', active);
+        b.classList.toggle('bg-signal', active);
+        b.classList.toggle('text-ink', active);
         b.classList.toggle('font-bold', active);
-        b.classList.toggle('border-border', !active);
-        b.classList.toggle('bg-card', !active);
-        b.classList.toggle('text-muted-foreground', !active);
+        b.classList.toggle('border-line', !active);
+        b.classList.toggle('bg-ink-2', !active);
+        b.classList.toggle('text-mute', !active);
       });
 
       items.forEach((item) => {

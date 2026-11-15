@@ -1,93 +1,279 @@
 ---
-import { Shield, Terminal, Code, Globe, Server, Database } from 'lucide-astro';
+import { Shield, Terminal, Code, Globe, Server, Database, Check } from 'lucide-astro';
 
-const expertise = [
-  {
-    code: "SYS.01",
-    icon: Terminal,
-    title: "Linux Systems Engineering",
-    description: "System administration, kernel sysctl tuning, service orchestration, custom workstation environments, and automated shell workflows.",
-    scope: "Arch / Debian / Ubuntu · systemd · Bash · Kernel Tuning"
-  },
-  {
-    code: "INF.02",
-    icon: Server,
-    title: "Server Infrastructure & Ops",
-    description: "Linux server provisioning, containerization, reverse proxy routing, networking, and automated CI/CD deployment pipelines.",
-    scope: "Docker · Nginx · OpenVPN · GitHub Actions · Linux Net"
-  },
-  {
-    code: "WEB.03",
-    icon: Globe,
-    title: "Full-Stack Web Development",
-    description: "Architecting high-performance static and dynamic web applications, responsive interfaces, and clean backend APIs.",
-    scope: "Next.js · Astro · React · Svelte · TypeScript · Supabase"
-  },
-  {
-    code: "DEV.04",
-    icon: Code,
-    title: "Rust & Desktop Tooling",
-    description: "Engineering ultra-low-RAM cross-platform desktop applications, native system daemons, and embedded database utilities.",
-    scope: "Rust · Tauri v2 · WebView2 · SQLite WAL · Python"
-  },
-  {
-    code: "SEC.05",
-    icon: Shield,
-    title: "Linux Hardening & Baselines",
-    description: "Defensive infrastructure posture, strict privilege models, firewall configuration, and automated compliance scripts.",
-    scope: "CIS Benchmarks · nftables/iptables · SSH · AppArmor"
-  },
-  {
-    code: "SEC.06",
-    icon: Database,
-    title: "Web Application Security",
-    description: "Practical web security auditing, HTTP security header hygiene, SSL/TLS posture evaluation, and OWASP Top 10 mitigation.",
-    scope: "OWASP Top 10 · CSP & Headers · SSL/TLS · API Hygiene"
-  }
+const W = 600;
+const H = 200;
+const count = 60;
+const spikeAt = 44;
+const series = Array.from({ length: count }, (_, i) => {
+  const base = 110 + Math.sin(i * 0.45) * 12 + Math.sin(i * 1.7) * 5 + Math.cos(i * 0.9) * 4;
+  const spike = Math.exp(-((i - spikeAt) ** 2) / 6) * 80;
+  return base - spike;
+});
+const x = (i: number) => (i / (count - 1)) * W;
+const line = series.map((y, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y.toFixed(1)}`).join(' ');
+const bandTop = series.map((_, i) => `${x(i).toFixed(1)} ${(110 + Math.sin(i * 0.45) * 12 - 22).toFixed(1)}`);
+const bandBottom = series
+  .map((_, i) => `${x(i).toFixed(1)} ${(110 + Math.sin(i * 0.45) * 12 + 22).toFixed(1)}`)
+  .reverse();
+const band = `M${bandTop.join(' L')} L${bandBottom.join(' L')} Z`;
+const anomaly = series
+  .slice(spikeAt - 6, spikeAt + 7)
+  .map((y, k) => `${k ? 'L' : 'M'}${x(spikeAt - 6 + k).toFixed(1)} ${y.toFixed(1)}`)
+  .join(' ');
+const peak = { x: x(spikeAt), y: series[spikeAt] };
+
+const orbitIntegrations = [
+  { label: 'Docker', top: '15%', left: '50%' },
+  { label: 'Nginx', top: '50%', left: '85%' },
+  { label: 'systemd', top: '85%', left: '50%' },
+  { label: 'OpenVPN', top: '50%', left: '15%' },
+  { label: 'CI/CD', top: '25%', left: '75%' },
+  { label: 'Linux Net', top: '75%', left: '25%' },
+];
+
+const rustBenchmarks = [
+  { title: 'Zero External Crates FFI', value: '~590 KB' },
+  { title: 'Cold Startup Execution', value: '< 4ms' },
+  { title: 'Active Resident RAM', value: '~14 MB' },
+  { title: 'Direct Kernel sysfs Access', value: '100% Native' },
 ];
 ---
 
-<section id="skills" class="scroll-mt-16 py-16 sm:py-24 border-b border-border bg-background">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<section id="skills" class="scroll-mt-20 py-20 sm:py-28 border-b border-line bg-ink">
+  <div class="shell space-y-12 sm:space-y-16">
     <!-- Section Index Header -->
-    <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-border mb-8 sm:mb-12">
-      <span class="swiss-number">02</span>
-      <h2 class="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
+    <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-line">
+      <span class="font-mono font-bold text-sm tracking-widest text-signal">02</span>
+      <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-bone">
         // CAPABILITIES &amp; ENGINEERING DOMAINS
       </h2>
     </div>
 
-    <!-- Swiss 6-Module Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-border bg-card">
-      {expertise.map((item) => {
-        const Icon = item.icon;
-        const cellId = 'skill-' + item.code.toLowerCase().replace('.', '-');
-        return (
-          <div id={cellId} class="scroll-mt-24 p-6 sm:p-8 border-r border-b border-border hover:bg-secondary/30 transition-colors flex flex-col justify-between space-y-4 group">
-            <div class="space-y-3">
-              <div class="flex items-center justify-between font-mono text-xs">
-                <span class="font-bold text-primary tracking-wider">
-                  [ {item.code} ]
-                </span>
-                <Icon class="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              </div>
+    <!-- Modular Kairo Bento Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-6">
+      <!-- 01: Linux Systems Engineering with Live Waveform Anomaly Chart (7 cols) -->
+      <article
+        class="group relative flex min-h-[26rem] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 md:col-span-2 lg:col-span-7 shadow-xl"
+      >
+        <div class="space-y-3 max-w-xl">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-signal tracking-widest">[ SYS.01 ]</span>
+            <Terminal class="size-4 text-mute group-hover:text-signal transition-colors" />
+          </div>
+          <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors">
+            Linux Systems Engineering
+          </h3>
+          <p class="text-sm text-mute leading-relaxed">
+            System administration, kernel sysctl tuning, service orchestration, custom workstation environments, and automated shell workflows.
+          </p>
+        </div>
 
-              <h3 class="text-lg font-bold uppercase tracking-tight text-foreground group-hover:text-primary transition-colors">
-                {item.title}
-              </h3>
+        <!-- Live SVG Metric Anomaly Chart -->
+        <figure class="relative -mx-2 mt-6" data-chart>
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            class="h-auto w-full overflow-visible"
+            role="img"
+            aria-label="Kernel telemetry line chart"
+          >
+            <path d={band} fill="var(--color-bone)" opacity="0.04"></path>
+            <path
+              d={line}
+              fill="none"
+              stroke="var(--color-bone)"
+              stroke-opacity="0.45"
+              stroke-width="1.5"
+              pathLength="1"
+              stroke-dasharray="1"
+              stroke-dashoffset="1"
+              data-chart-line
+            ></path>
+            <path
+              d={anomaly}
+              fill="none"
+              stroke="var(--color-signal)"
+              stroke-width="2.5"
+              pathLength="1"
+              stroke-dasharray="1"
+              stroke-dashoffset="1"
+              data-chart-anomaly
+            ></path>
+            <g opacity="0" data-chart-marker>
+              <circle
+                cx={peak.x}
+                cy={peak.y}
+                r="16"
+                fill="var(--color-signal)"
+                opacity="0.2"
+                class="chart-ping"
+              ></circle>
+              <circle cx={peak.x} cy={peak.y} r="4" fill="var(--color-signal)"></circle>
+            </g>
+            <line x1="0" x2="0" y1="0" y2={H} stroke="var(--color-bone)" stroke-opacity="0.2" data-chart-scan></line>
+          </svg>
+          <figcaption
+            class="absolute rounded-full bg-signal px-2.5 py-0.5 font-mono text-[10px] font-bold text-ink opacity-0 uppercase"
+            style={`left:${(peak.x / W) * 100}%; top:${(peak.y / H) * 100}%; transform: translate(-50%, -180%)`}
+            data-chart-label
+          >
+            SYSCTL TUNED
+          </figcaption>
+        </figure>
 
-              <p class="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                {item.description}
-              </p>
-            </div>
+        <div class="pt-3 border-t border-line/60 font-mono text-[11px] text-mute flex items-center justify-between">
+          <span><strong class="text-bone">Scope:</strong> Arch / Debian / Ubuntu · systemd · Bash · Kernel Tuning</span>
+          <span class="text-signal text-[10px]">MONITORED</span>
+        </div>
+      </article>
 
-            <div class="pt-3 border-t border-border/60 font-mono text-[11px] text-muted-foreground">
-              <span class="text-foreground font-semibold">Scope:</span> {item.scope}
+      <!-- 02: Server Infrastructure & Ops with Rotating Orbit Dial (5 cols) -->
+      <article
+        class="relative flex min-h-[26rem] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 md:col-span-2 lg:col-span-5 shadow-xl group"
+      >
+        <div class="space-y-3">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-signal tracking-widest">[ INF.02 ]</span>
+            <Server class="size-4 text-mute group-hover:text-signal transition-colors" />
+          </div>
+          <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors">
+            Server Infrastructure &amp; Ops
+          </h3>
+          <p class="text-sm text-mute leading-relaxed">
+            Linux server provisioning, containerization, reverse proxy routing, networking, and automated CI/CD deployment pipelines.
+          </p>
+        </div>
+
+        <!-- Interactive Orbit Dial -->
+        <div class="relative mx-auto my-6 aspect-square w-full max-w-[15rem]" role="img" aria-label="Infrastructure stack orbit">
+          <div class="absolute inset-[10%] rounded-full border border-dashed border-line-strong"></div>
+          <div class="absolute inset-0 animate-[spin_40s_linear_infinite]">
+            {orbitIntegrations.map((item) => (
+              <span
+                class="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full border border-line bg-ink text-bone font-mono text-[10px] font-semibold whitespace-nowrap shadow-md"
+                style={`left:${item.left}; top:${item.top};`}
+              >
+                {item.label}
+              </span>
+            ))}
+          </div>
+          <div class="absolute inset-0 grid place-items-center">
+            <div class="size-14 rounded-full bg-signal text-ink grid place-items-center shadow-lg font-mono font-black text-xs">
+              INFRA
             </div>
           </div>
-        );
-      })}
+        </div>
+
+        <div class="pt-3 border-t border-line/60 font-mono text-[11px] text-mute">
+          <strong class="text-bone">Scope:</strong> Docker · Nginx · OpenVPN · GitHub Actions · Linux Net
+        </div>
+      </article>
+
+      <!-- 03: Full-Stack Web Development (4 cols) -->
+      <article
+        class="flex min-h-[22rem] flex-col justify-between rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 md:col-span-1 lg:col-span-4 shadow-xl group"
+      >
+        <div class="space-y-3">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-signal tracking-widest">[ WEB.03 ]</span>
+            <Globe class="size-4 text-mute group-hover:text-signal transition-colors" />
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors">
+            Full-Stack Web Development
+          </h3>
+          <p class="text-xs sm:text-sm text-mute leading-relaxed">
+            Architecting high-performance static and dynamic web applications, responsive interfaces, and clean backend APIs.
+          </p>
+        </div>
+
+        <div class="my-4 flex flex-wrap gap-1.5 font-mono text-[10px]">
+          {['Next.js', 'Astro', 'React', 'Svelte', 'TypeScript', 'Tailwind', 'Supabase'].map((tag) => (
+            <span class="px-2 py-1 rounded-md border border-line bg-ink text-mute">
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        <div class="pt-3 border-t border-line/60 font-mono text-[11px] text-mute">
+          <strong class="text-bone">Scope:</strong> Next.js · Astro · React · Svelte · TypeScript · Supabase
+        </div>
+      </article>
+
+      <!-- 04: Rust & Desktop Tooling with Cyclic Priorities (4 cols) -->
+      <article
+        class="flex min-h-[22rem] flex-col justify-between rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 md:col-span-1 lg:col-span-4 shadow-xl group"
+      >
+        <div class="space-y-3">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-signal tracking-widest">[ DEV.04 ]</span>
+            <Code class="size-4 text-mute group-hover:text-signal transition-colors" />
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors">
+            Rust &amp; Desktop Tooling
+          </h3>
+          <p class="text-xs sm:text-sm text-mute leading-relaxed">
+            Engineering ultra-low-RAM cross-platform desktop applications, native system daemons, and embedded database utilities.
+          </p>
+        </div>
+
+        <!-- Rust Performance Benchmark Cards -->
+        <ul class="my-4 flex flex-col gap-1.5 font-mono text-xs" data-priority>
+          {rustBenchmarks.map((item, i) => (
+            <li
+              class="flex items-center justify-between gap-3 rounded-lg border border-line bg-ink p-2.5 data-[top=true]:border-signal/60"
+              data-priority-item
+              data-top={i === 0 ? 'true' : 'false'}
+            >
+              <span class="truncate text-bone text-[11px]">{item.title}</span>
+              <span class="shrink-0 text-signal font-bold text-[11px]">{item.value}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="pt-3 border-t border-line/60 font-mono text-[11px] text-mute">
+          <strong class="text-bone">Scope:</strong> Rust · Tauri v2 · WebView2 · SQLite WAL · Python
+        </div>
+      </article>
+
+      <!-- 05 & 06: Linux Hardening & Web Security (4 cols) -->
+      <article
+        class="relative flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 md:col-span-2 lg:col-span-4 shadow-xl group"
+      >
+        <div class="space-y-3">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span class="font-bold text-signal tracking-widest">[ SEC.05 &amp; 06 ]</span>
+            <Shield class="size-4 text-mute group-hover:text-signal transition-colors" />
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors">
+            Security &amp; Hardening Baselines
+          </h3>
+          <p class="text-xs sm:text-sm text-mute leading-relaxed">
+            Practical web security auditing, HTTP security header hygiene, SSL/TLS posture evaluation, and CIS Linux hardening scripts.
+          </p>
+        </div>
+
+        <!-- Rotating Security Radar Shield -->
+        <div class="relative mx-auto my-4 grid size-28 place-items-center">
+          <svg viewBox="0 0 100 100" class="absolute inset-0 size-full animate-[spin_20s_linear_infinite]" aria-hidden="true">
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              fill="none"
+              stroke="var(--color-signal)"
+              stroke-width="1.2"
+              stroke-dasharray="3 6"
+            ></circle>
+          </svg>
+          <div class="size-16 rounded-full border border-line-strong bg-ink grid place-items-center text-signal shadow-lg">
+            <Shield class="size-7" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-line/60 font-mono text-[11px] text-mute">
+          <strong class="text-bone">Scope:</strong> CIS Benchmarks · OWASP Top 10 · CSP · nftables
+        </div>
+      </article>
     </div>
   </div>
 </section>
-

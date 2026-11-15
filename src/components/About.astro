@@ -1,26 +1,28 @@
 ---
 import { specifications } from '../data/site';
+
+const terminalBrief = "kernel 6.13-arch1 · sysctl hardening active · zero-runtime static web · rust tauri v2 · cis benchmarks verified";
 ---
 
-<section id="about" class="scroll-mt-16 py-16 sm:py-24 border-b border-border bg-background">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<section id="about" class="scroll-mt-20 py-20 sm:py-28 border-b border-line bg-ink">
+  <div class="shell space-y-12 sm:space-y-16">
     <!-- Section Index Header -->
-    <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-border mb-8 sm:mb-12">
-      <span class="swiss-number">01</span>
-      <h2 class="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-        // PROFILE &amp; SPECIFICATIONS
+    <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-line">
+      <span class="font-mono font-bold text-sm tracking-widest text-signal">01</span>
+      <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-bone">
+        // PROFILE &amp; SYSTEM SPECIFICATIONS
       </h2>
     </div>
 
     <!-- Main Grid Structure -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
       <!-- Left Editorial Narrative (7 cols) -->
-      <div class="lg:col-span-7 space-y-6">
-        <h3 class="text-2xl sm:text-4xl font-black uppercase tracking-tight text-foreground leading-[1.08]">
-          Engineering resilient Linux systems and high-speed web software.
+      <div class="lg:col-span-7 space-y-8">
+        <h3 class="font-display text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-bone leading-[1.02]">
+          Engineering resilient <span class="text-signal">Linux systems</span> and high-speed web software.
         </h3>
 
-        <div class="space-y-4 text-muted-foreground text-sm sm:text-base leading-relaxed">
+        <div class="space-y-4 text-mute text-base sm:text-lg leading-relaxed">
           <p>
             I'm Manuja Medhankara, a Linux systems administrator and full-stack web engineer based in Kegalle, Sri Lanka. I design reproducible Linux environments across Arch, Debian, and Ubuntu, and build fast, accessible web applications using TypeScript, Astro, Svelte, and Tailwind CSS.
           </p>
@@ -28,28 +30,55 @@ import { specifications } from '../data/site';
             Alongside infrastructure and web development, I engineer low-overhead desktop and system utilities in Rust and Tauri, backed by practical CIS Linux hardening and OWASP web security baselines.
           </p>
         </div>
+
+        <!-- Kairo Interactive Terminal Telemetry Block -->
+        <div class="rounded-xl border border-line bg-ink-2 p-5 font-mono text-xs text-mute space-y-3" data-type={terminalBrief}>
+          <div class="flex items-center justify-between border-b border-line/60 pb-2.5 text-[11px] text-dim">
+            <div class="flex items-center gap-2">
+              <span class="size-2 rounded-full bg-signal"></span>
+              <span class="uppercase tracking-wider text-bone font-semibold">Active Workstation Prompt</span>
+            </div>
+            <span>bash / zsh</span>
+          </div>
+
+          <div class="pt-1 flex items-baseline gap-2">
+            <span class="text-signal font-bold select-none">manuja@kegalle:~$</span>
+            <span class="text-bone">
+              <span data-type-text>{terminalBrief}</span>
+              <span class="inline-block w-2 h-3.5 bg-signal ml-0.5 animate-pulse align-middle" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
       </div>
 
       <!-- Right Specification Table (5 cols) -->
-      <div class="lg:col-span-5 border border-border bg-card p-6 sm:p-7 space-y-4">
-        <div class="pb-3 border-b border-border font-mono text-xs font-bold text-foreground uppercase tracking-wider">
-          System Specifications
+      <div class="lg:col-span-5 rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 space-y-6 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-line font-mono text-xs font-bold text-bone uppercase tracking-wider">
+          <span class="flex items-center gap-2">
+            <span class="size-2 rounded-full bg-signal"></span>
+            <span>System Specifications</span>
+          </span>
+          <span class="text-dim text-[10px]">DOSSIER</span>
         </div>
 
-        <dl class="divide-y divide-border font-mono text-xs">
+        <dl class="divide-y divide-line font-mono text-xs">
           {specifications.map((spec) => (
-            <div class="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-2">
-              <dt class="text-muted-foreground tracking-wider uppercase font-medium text-[11px]">
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-4">
+              <dt class="text-dim tracking-wider uppercase font-semibold text-[11px] shrink-0">
                 {spec.label}
               </dt>
-              <dd class="font-bold sm:text-right text-foreground">
+              <dd class="font-bold sm:text-right text-bone leading-relaxed">
                 {spec.value}
               </dd>
             </div>
           ))}
         </dl>
+
+        <div class="pt-2 border-t border-line/60 flex items-center justify-between font-mono text-[11px] text-dim">
+          <span>COMPLIANCE: CIS BENCHMARKS</span>
+          <span class="text-signal">VERIFIED</span>
+        </div>
       </div>
     </div>
   </div>
 </section>
-

@@ -1,55 +1,64 @@
 ---
 import { Github, ArrowUpRight } from 'lucide-astro';
+import Button from './ui/Button.astro';
+import SignalLine from './ui/SignalLine.astro';
 import { projects } from '../data/site';
 
 const featuredProjects = projects.filter((p) => p.featured);
 ---
 
-<section id="projects" class="scroll-mt-16 py-16 sm:py-24 border-b border-border bg-background">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<section id="projects" class="scroll-mt-20 py-20 sm:py-28 border-b border-line bg-ink">
+  <div class="shell space-y-12 sm:space-y-16">
     <!-- Section Index Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-border mb-8 sm:mb-12">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-line">
       <div class="flex items-center gap-3">
-        <span class="swiss-number">03</span>
-        <h2 class="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-          // FEATURED PROJECTS
+        <span class="font-mono font-bold text-sm tracking-widest text-signal">03</span>
+        <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-bone">
+          // FEATURED ENGINEERING WORKS
         </h2>
       </div>
 
       <a
         href="/projects"
-        class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary hover:underline"
+        class="group inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-mute hover:text-signal transition-colors"
       >
-        <span>View All Projects ({String(projects.length).padStart(2, '0')})</span>
-        <ArrowUpRight class="w-3.5 h-3.5" />
+        <span>View Full Archive ({String(projects.length).padStart(2, '0')})</span>
+        <ArrowUpRight class="size-3.5 text-signal transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </a>
     </div>
 
-    <!-- Clean Featured Projects List -->
-    <div class="border-t border-border divide-y divide-border">
+    <!-- Featured Projects Stack -->
+    <div class="space-y-8">
       {featuredProjects.map((project) => (
-        <article class="py-8 sm:py-10 space-y-6" itemscope itemtype="https://schema.org/SoftwareApplication">
-          <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-3">
+        <article
+          class="group relative overflow-hidden rounded-2xl border border-line bg-ink-2 p-6 sm:p-10 lg:p-12 transition-all duration-300 hover:border-signal/50 shadow-2xl"
+          itemscope
+          itemtype="https://schema.org/SoftwareApplication"
+        >
+          <!-- Card Top Bar -->
+          <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-4 pb-6 border-b border-line">
             <div class="flex flex-wrap items-baseline gap-3 sm:gap-4">
-              <span class="font-mono font-bold text-base text-primary">
+              <span class="font-mono font-black text-xl text-signal">
                 {project.index}
               </span>
-              <h3 class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
+              <h3 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors" itemprop="name">
                 {project.title}
               </h3>
-              <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-line bg-ink text-mute">
                 {project.categoryLabel}
               </span>
             </div>
 
-            <div class="flex items-center gap-3 font-mono text-xs">
-              <span class={`px-2 py-0.5 border text-[11px] font-semibold uppercase ${project.statusColor}`}>
-                {project.status}
+            <!-- Status & Action Link -->
+            <div class="flex items-center gap-3 font-mono text-xs shrink-0">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold uppercase text-[11px]">
+                <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>{project.status}</span>
               </span>
 
               {project.privateRepo ? (
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 border border-amber-500/40 bg-amber-500/10 text-amber-500 font-semibold uppercase text-[11px]">
-                  <Github class="w-3.5 h-3.5" />
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold uppercase text-[11px]">
+                  <Github class="size-3.5" />
                   <span>Private Repo</span>
                 </span>
               ) : (
@@ -57,33 +66,40 @@ const featuredProjects = projects.filter((p) => p.featured);
                   href={project.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-card hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
-                  aria-label={`View ${project.title} source`}
+                  class="btn group border border-line-strong text-bone hover:text-ink h-9 px-4 rounded-full text-xs font-semibold uppercase tracking-wider"
+                  aria-label={`View ${project.title} source code`}
                   itemprop="url"
+                  data-btn
                 >
-                  <Github class="w-3.5 h-3.5" />
-                  <span>Source ↗</span>
+                  <span class="btn-fill bg-bone" aria-hidden="true"></span>
+                  <span class="flex items-center gap-1.5">
+                    <Github class="size-3.5" />
+                    <span>Source ↗</span>
+                  </span>
                 </a>
               )}
             </div>
           </div>
 
-          <p class="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed" itemprop="description">
+          <!-- Description -->
+          <p class="mt-6 text-base sm:text-lg text-mute max-w-4xl leading-relaxed" itemprop="description">
             {project.description}
           </p>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 text-xs font-mono text-muted-foreground">
+          <!-- Architectural Highlights -->
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-line/60 font-mono text-xs text-mute">
             {project.highlights.map((highlight) => (
-              <div class="flex items-start gap-2">
-                <span class="text-primary font-bold">―</span>
-                <span>{highlight}</span>
+              <div class="flex items-start gap-2.5">
+                <span class="text-signal font-bold select-none">―</span>
+                <span class="leading-relaxed text-bone/90">{highlight}</span>
               </div>
             ))}
           </div>
 
-          <div class="flex flex-wrap gap-1.5 pt-2 font-mono text-[10px]">
+          <!-- Tech Stack Tags -->
+          <div class="mt-8 flex flex-wrap gap-2 pt-4 border-t border-line/60 font-mono text-[11px]">
             {project.tags.map((tag) => (
-              <span class="px-2 py-0.5 border border-border bg-secondary/30 text-muted-foreground">
+              <span class="px-3 py-1 rounded-md border border-line bg-ink text-mute">
                 {tag}
               </span>
             ))}
@@ -92,19 +108,29 @@ const featuredProjects = projects.filter((p) => p.featured);
       ))}
     </div>
 
-    <!-- Bottom Archive Directory Callout -->
-    <div class="mt-8 sm:mt-10 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <p class="font-mono text-xs text-muted-foreground">
-        Showing {featuredProjects.length} featured works across Linux, Web Development, and Cybersecurity.
-      </p>
-      <a
+    <!-- Interactive Signal Tension Line -->
+    <div class="pt-6">
+      <SignalLine class="h-28 sm:h-36" spike={0.55} />
+    </div>
+
+    <!-- Bottom Full Archive Directory Callout -->
+    <div class="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-t border-line">
+      <div class="space-y-1">
+        <h4 class="font-display text-xl font-bold uppercase tracking-tight text-bone">
+          Explore the Complete Archive
+        </h4>
+        <p class="font-mono text-xs text-mute">
+          Showing {featuredProjects.length} featured works across Linux, Web Development, and Cybersecurity.
+        </p>
+      </div>
+
+      <Button
+        label={`Explore Full Project Archive (${String(projects.length).padStart(2, '0')})`}
         href="/projects"
-        class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors"
-      >
-        <span>Explore Full Project Archive ({String(projects.length).padStart(2, '0')})</span>
-        <ArrowUpRight class="w-4 h-4" />
-      </a>
+        variant="signal"
+        icon={true}
+        class="h-12 px-6 font-mono text-xs font-bold"
+      />
     </div>
   </div>
 </section>
-
