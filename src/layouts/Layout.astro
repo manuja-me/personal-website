@@ -1,7 +1,10 @@
 ---
 import '../styles/global.css';
+import Loader from '../components/ui/Loader.astro';
 import Transition from '../components/ui/Transition.astro';
 import ViewChip from '../components/ui/ViewChip.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
 import { siteConfig, projects } from '../data/site';
 
 interface Props {
@@ -13,6 +16,9 @@ interface Props {
   ogType?: 'website' | 'profile' | 'article';
   canonical?: string;
   noindex?: boolean;
+  preloader?: boolean;
+  navbar?: boolean;
+  footer?: boolean;
 }
 
 const {
@@ -24,6 +30,9 @@ const {
   ogType = "profile",
   canonical,
   noindex = false,
+  preloader = false,
+  navbar = true,
+  footer = true,
 } = Astro.props;
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') || siteConfig.url;
@@ -180,7 +189,7 @@ const schemaGraph = {
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-preloader={preloader ? '' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -266,7 +275,8 @@ const schemaGraph = {
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&f[]=general-sans@400,500,600&display=swap" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800,900&display=swap" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
 
     <!-- CDN Preconnect & DNS Prefetch for Analytics -->
@@ -281,17 +291,60 @@ const schemaGraph = {
     <!-- JSON-LD Structured Data Schema.org Graph -->
     <script type="application/ld+json" is:inline set:html={JSON.stringify(schemaGraph).replace(/</g, '\\u003c')} />
 
+    <!-- Critical Motion & Preloader State Initializer -->
     <script is:inline>
-      document.documentElement.classList.add('dark');
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('dark');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        root.classList.add('js');
+        try {
+          if (sessionStorage.getItem('kairo:transition')) {
+            root.classList.add('is-arriving');
+          } else if (root.hasAttribute('data-preloader')) {
+            root.classList.add('is-loading');
+          }
+        } catch (e) {}
+      })();
     </script>
+    <style is:inline>
+      html.is-loading [data-loader] {
+        display: block;
+      }
+      html.is-loading [data-nav] [data-logo-mark] {
+        opacity: 0;
+      }
+      html.is-arriving [data-transition] {
+        visibility: visible;
+      }
+      [data-transition-col] {
+        transform: translateY(101%);
+      }
+      html.is-arriving [data-transition-col] {
+        transform: none;
+      }
+      .js [data-intro] {
+        opacity: 0;
+      }
+      .js [data-nav-item] {
+        opacity: 0;
+      }
+      .js [data-reveal] {
+        opacity: 0;
+        transform: translateY(1.75rem);
+      }
+    </style>
   </head>
   <body class="min-h-screen bg-ink text-bone font-sans antialiased selection:bg-signal selection:text-ink">
     <a
       href="#main-content"
-      class="fixed top-3 left-3 z-[110] -translate-y-24 rounded-full bg-bone px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink transition-transform focus:translate-y-0"
+      class="fixed top-3 left-3 z-[110] -translate-y-24 rounded-full bg-bone px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.06em] text-ink transition-transform focus:translate-y-0"
     >
       Skip to content
     </a>
+
+    <!-- First-Time Kairo Cinematic Iris Loader -->
+    {preloader && <Loader />}
 
     <!-- Page Transition Overlay -->
     <Transition />
@@ -299,7 +352,18 @@ const schemaGraph = {
     <!-- Floating Cursor View Chip -->
     <ViewChip />
 
-    <slot />
+    <!-- Architectural Floating Pill Navbar (Fixed to Viewport, Sibling to data-page) -->
+    {navbar && <Navbar />}
+
+    <!-- Zoomable Page Shell for Iris Transition -->
+    <div class="relative z-10 bg-ink" data-page>
+      <main id="main-content">
+        <slot />
+      </main>
+    </div>
+
+    <!-- Monumental Typography Footer with Kinetic Wave -->
+    {footer && <Footer />}
 
     <!-- Global Delegated Clipboard Copy Controller -->
     <script>

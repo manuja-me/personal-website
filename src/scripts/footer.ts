@@ -65,28 +65,26 @@ const wave = (word: HTMLElement, letters: HTMLElement[]) => {
   let frame = 0;
 
   const measure = () => {
-    centers = letters.map((letter) => {
-      const rect = letter.getBoundingClientRect();
-      return {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      };
-    });
+    centers = letters.map((letter) => ({
+      x: letter.offsetLeft + letter.offsetWidth / 2,
+      y: letter.offsetTop + letter.offsetHeight / 2,
+    }));
   };
 
   const step = () => {
     frame = 0;
     if (!centers.length) measure();
     const size = parseFloat(getComputedStyle(word).fontSize) || 120;
-    const maxLift = Math.min(60, size * 0.18);
-    const radius = size * 1.8 + 150;
+    const maxLift = Math.min(65, size * 0.18);
+    const radius = size * 1.9 + 160;
+    const box = word.getBoundingClientRect();
     let moving = false;
 
     letters.forEach((letter, i) => {
       const c = centers[i];
       if (!c) return;
-      const dx = pointer.x - c.x;
-      const dy = pointer.y - c.y;
+      const dx = pointer.x - (box.left + c.x);
+      const dy = pointer.y - (box.top + c.y);
       let t = pointer.inside ? Math.max(0, 1 - Math.hypot(dx, dy) / radius) : 0;
       t = t * t * (3 - 2 * t);
       const target = t * maxLift;

@@ -25,12 +25,12 @@ export default {
         label: ['0.75rem', { lineHeight: '1.2', letterSpacing: '0.06em' }],
       },
       letterSpacing: {
-        tighter: '-0.05em',
+        tighter: '-0.045em',
         tight: '-0.025em',
         normal: '0',
-        wide: '0.05em',
-        wider: '0.1em',
-        widest: '0.2em',
+        wide: '0.025em',
+        wider: '0.05em',
+        widest: '0.08em',
       },
       colors: {
         ink: {
@@ -48,27 +48,6 @@ export default {
         signal: {
           DEFAULT: "#ff5b1f",
           soft: "rgba(255, 91, 31, 0.14)",
-        },
-        border: "rgba(235, 233, 226, 0.12)",
-        input: "rgba(235, 233, 226, 0.16)",
-        ring: "#ff5b1f",
-        background: "#0b0c0b",
-        foreground: "#ebe9e2",
-        primary: {
-          DEFAULT: "#ff5b1f",
-          foreground: "#0b0c0b",
-        },
-        secondary: {
-          DEFAULT: "#121312",
-          foreground: "#ebe9e2",
-        },
-        muted: {
-          DEFAULT: "#1b1c1a",
-          foreground: "#a3a199",
-        },
-        card: {
-          DEFAULT: "#121312",
-          foreground: "#ebe9e2",
         },
       },
       borderRadius: {

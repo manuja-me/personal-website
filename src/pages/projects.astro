@@ -1,7 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Navbar from '../components/Navbar.astro';
-import Footer from '../components/Footer.astro';
 import SignalLine from '../components/ui/SignalLine.astro';
 import { Github, ArrowLeft, ArrowUpRight } from 'lucide-astro';
 import { projects } from '../data/site';
@@ -19,16 +17,13 @@ const counts = {
   title="Projects Archive | Manuja Medhankara"
   description="Portfolio archive of Linux systems engineering, full-stack web development, and cybersecurity projects by Manuja Medhankara."
 >
-  <main id="main-content" class="min-h-screen bg-ink text-bone relative font-sans">
-    <Navbar />
-
-    <section class="pt-28 pb-20 sm:pt-36 sm:pb-28 border-b border-line bg-ink">
+  <section class="pt-28 pb-20 sm:pt-36 sm:pb-28 border-b border-line bg-ink">
       <div class="shell space-y-10 sm:space-y-12">
         <!-- Archive Header -->
         <div class="space-y-6 pb-8 border-b border-line">
           <a
             href="/"
-            class="group inline-flex items-center gap-2 font-mono text-xs text-mute hover:text-signal uppercase tracking-wider transition-colors"
+            class="group inline-flex items-center gap-2 font-mono text-xs text-mute hover:text-signal uppercase tracking-[0.06em] transition-colors"
           >
             <ArrowLeft class="size-3.5 text-signal transition-transform group-hover:-translate-x-1" />
             <span>Return to Portfolio</span>
@@ -36,10 +31,10 @@ const counts = {
 
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div class="space-y-2">
-              <span class="font-mono text-xs font-bold text-signal tracking-widest uppercase">
+              <span class="font-mono text-xs font-bold text-signal tracking-[0.06em] uppercase">
                 // COMPLETE WORKS ARCHIVE
               </span>
-              <h1 class="font-display text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none text-bone">
+              <h1 class="font-display text-4xl sm:text-6xl font-extrabold uppercase tracking-tight leading-none text-bone">
                 All Projects
               </h1>
             </div>
@@ -49,35 +44,35 @@ const counts = {
               <button
                 type="button"
                 data-filter="all"
-                class="project-filter-btn px-4 py-2 rounded-full border border-signal bg-signal text-ink font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-signal bg-signal text-ink font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer"
               >
                 All ({counts.all})
               </button>
               <button
                 type="button"
                 data-filter="linux"
-                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
               >
                 Linux ({counts.linux})
               </button>
               <button
                 type="button"
                 data-filter="web"
-                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
               >
                 Web ({counts.web})
               </button>
               <button
                 type="button"
                 data-filter="security"
-                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
               >
                 Security ({counts.security})
               </button>
               <button
                 type="button"
                 data-filter="ai"
-                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="project-filter-btn px-4 py-2 rounded-full border border-line bg-ink-2 hover:border-signal/50 text-mute hover:text-bone font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
               >
                 AI ({counts.ai})
               </button>
@@ -105,13 +100,13 @@ const counts = {
                   <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-bone" itemprop="name">
                     {project.title}
                   </h2>
-                  <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-line bg-ink text-mute">
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-[0.06em] px-2.5 py-0.5 rounded-full border border-line bg-ink text-mute">
                     {project.categoryLabel}
                   </span>
                 </div>
 
                 <div class="flex items-center gap-2.5 font-mono text-xs shrink-0">
-                  <span class="px-2.5 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span class="px-2.5 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-[0.04em]">
                     {project.status}
                   </span>
 
@@ -175,9 +170,6 @@ const counts = {
         <SignalLine class="h-24" spike={0.4} />
       </div>
     </section>
-
-    <Footer />
-  </main>
 </Layout>
 
 <script>

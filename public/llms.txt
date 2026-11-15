@@ -17,7 +17,7 @@ Manuja Medhankara engineers resilient Linux infrastructure, builds high-speed we
 - **[VulnRadar Security Scanner](https://github.com/manuja-me/vuln-radar)**: Desktop security workstation and non-intrusive web vulnerability auditor built with Rust, Tauri v2, and Svelte 5.
 - **[Linux Hardening & Configs Suite](https://github.com/manuja-me/Linux-Configs)**: Automated Linux workstation and server configurations, sysctl kernel tuning, and compliance scripts across Arch, Debian, and Ubuntu.
 - **[VPN Gate Relay Client](https://github.com/manuja-me/vpngate-desktop)**: Native Rust and WebView2 desktop client with embedded OpenVPN orchestration for Tsukuba University's VPN Gate network.
-- **[Manuja.dev Swiss Web Portfolio](https://manuja.dev)**: Zero-runtime static web portfolio engineered with Astro 5, TypeScript, and Tailwind CSS.
+- **[Manuja.dev Portfolio](https://manuja.dev)**: Cinematic motion static web portfolio engineered with Astro 5, TypeScript, Tailwind CSS, and GSAP.
 - **[Sinhala Explainer AI Suite](https://github.com/manuja-me/sinhala-explainer)**: Modular AI agent skill suite for translating technical material into spoken Sinhala while preserving English technical terms.
 
 ## Canonical Profiles & Contact

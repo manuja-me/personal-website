@@ -2,12 +2,13 @@
 import { ArrowUp, ArrowUpRight } from 'lucide-astro';
 import SignalLine from './ui/SignalLine.astro';
 import TextRoll from './ui/TextRoll.astro';
+import PulseUnderline from './ui/PulseUnderline.astro';
 import { siteConfig } from '../data/site';
 import { chars } from '@/utils/text';
 
 const currentYear = new Date().getFullYear();
 const footerWord = chars('MEDHANKARA');
-const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(2)}vw, 18rem)`;
+const wordSize = `clamp(3rem, ${Math.min(23, 118 / footerWord.length).toFixed(2)}vw, 22rem)`;
 ---
 
 <footer class="w-full border-t border-line bg-ink-2 relative overflow-hidden" data-footer>
@@ -16,7 +17,7 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 sm:pb-16 border-b border-line">
       <!-- Col 1: Discipline & Location (5 cols) -->
       <div class="lg:col-span-5 space-y-4">
-        <div class="flex items-center gap-2 font-mono text-xs font-bold text-bone uppercase tracking-wider">
+        <div class="flex items-center gap-2 font-mono text-xs font-bold text-bone uppercase tracking-[0.06em]">
           <span class="size-2 rounded-full bg-signal"></span>
           <span>Focus &amp; Discipline</span>
         </div>
@@ -32,33 +33,43 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
 
       <!-- Col 2: Navigation (2 cols) -->
       <div class="lg:col-span-2 space-y-3 font-mono text-xs">
-        <h3 class="font-bold text-bone uppercase tracking-wider">
+        <h3 class="font-mono text-label text-mute uppercase tracking-[0.06em]">
           Navigation
         </h3>
-        <ul class="space-y-2 text-mute">
+        <ul class="space-y-2.5 text-mute">
           <li>
-            <a href="/#hero" class="hover:text-signal transition-colors flex items-center gap-2">
-              <span class="text-signal font-bold">00</span> <span>Home</span>
+            <a href="/#hero" class="group relative inline-flex items-center gap-2 text-bone">
+              <span class="text-signal font-bold text-[10px]">00</span>
+              <TextRoll text="Home" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
-            <a href="/#about" class="hover:text-signal transition-colors flex items-center gap-2">
-              <span class="text-signal font-bold">01</span> <span>About</span>
+            <a href="/#about" class="group relative inline-flex items-center gap-2 text-bone">
+              <span class="text-signal font-bold text-[10px]">01</span>
+              <TextRoll text="About" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
-            <a href="/#skills" class="hover:text-signal transition-colors flex items-center gap-2">
-              <span class="text-signal font-bold">02</span> <span>Capabilities</span>
+            <a href="/#skills" class="group relative inline-flex items-center gap-2 text-bone">
+              <span class="text-signal font-bold text-[10px]">02</span>
+              <TextRoll text="Capabilities" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
-            <a href="/projects" class="hover:text-signal transition-colors flex items-center gap-2">
-              <span class="text-signal font-bold">03</span> <span>All Projects</span>
+            <a href="/projects" class="group relative inline-flex items-center gap-2 text-bone">
+              <span class="text-signal font-bold text-[10px]">03</span>
+              <TextRoll text="All Projects" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
-            <a href="/#contact" class="hover:text-signal transition-colors flex items-center gap-2">
-              <span class="text-signal font-bold">04</span> <span>Contact</span>
+            <a href="/#contact" class="group relative inline-flex items-center gap-2 text-bone">
+              <span class="text-signal font-bold text-[10px]">04</span>
+              <TextRoll text="Contact" />
+              <PulseUnderline />
             </a>
           </li>
         </ul>
@@ -66,28 +77,30 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
 
       <!-- Col 3: Repositories (3 cols) -->
       <div class="lg:col-span-3 space-y-3 font-mono text-xs">
-        <h3 class="font-bold text-bone uppercase tracking-wider">
+        <h3 class="font-mono text-label text-mute uppercase tracking-[0.06em]">
           Repositories
         </h3>
-        <ul class="space-y-2 text-mute">
+        <ul class="space-y-2.5 text-mute">
           <li>
             <a
               href="https://github.com/manuja-me/g-helper-linux"
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-signal transition-colors inline-flex items-center gap-1.5"
+              class="group relative inline-flex items-center gap-1.5 text-bone"
             >
-              <span>G-Helper Linux</span>
+              <TextRoll text="G-Helper Linux" />
               <ArrowUpRight class="size-3 text-signal" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
             <a
               href="/projects"
-              class="hover:text-signal transition-colors inline-flex items-center gap-1.5"
+              class="group relative inline-flex items-center gap-1.5 text-bone"
             >
-              <span>Zenith Habit Tracker</span>
+              <TextRoll text="Zenith Habit Tracker" />
               <ArrowUpRight class="size-3 text-signal" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
@@ -95,10 +108,11 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
               href="https://github.com/manuja-me/vuln-radar"
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-signal transition-colors inline-flex items-center gap-1.5"
+              class="group relative inline-flex items-center gap-1.5 text-bone"
             >
-              <span>VulnRadar Scanner</span>
+              <TextRoll text="VulnRadar Scanner" />
               <ArrowUpRight class="size-3 text-signal" />
+              <PulseUnderline />
             </a>
           </li>
           <li>
@@ -106,10 +120,11 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
               href={siteConfig.socials.github}
               target="_blank"
               rel="me noopener noreferrer"
-              class="hover:text-signal transition-colors inline-flex items-center gap-1.5"
+              class="group relative inline-flex items-center gap-1.5 text-bone"
             >
-              <span>GitHub Profile</span>
+              <TextRoll text="GitHub Profile" />
               <ArrowUpRight class="size-3 text-signal" />
+              <PulseUnderline />
             </a>
           </li>
         </ul>
@@ -118,7 +133,7 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
       <!-- Col 4: Top & Security (2 cols) -->
       <div class="lg:col-span-2 flex flex-col justify-between space-y-4 font-mono text-xs">
         <div class="space-y-2">
-          <h3 class="font-bold text-bone uppercase tracking-wider">
+          <h3 class="font-mono text-label text-mute uppercase tracking-[0.06em]">
             Security
           </h3>
           <a href="/security.txt" class="block text-mute hover:text-signal transition-colors">
@@ -133,7 +148,7 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
         <div>
           <button
             type="button"
-            class="group flex items-center justify-between w-full p-2.5 rounded-full border border-line bg-ink text-bone font-mono text-xs font-bold uppercase tracking-wider hover:border-signal transition-colors cursor-pointer"
+            class="group flex items-center justify-between w-full p-2.5 rounded-full border border-line bg-ink text-bone font-mono text-xs font-bold uppercase tracking-[0.06em] hover:border-signal transition-colors cursor-pointer"
             data-back-top
             aria-label="Back to top"
           >
@@ -180,16 +195,14 @@ const wordSize = `clamp(2.5rem, ${Math.min(20, 115 / footerWord.length).toFixed(
   <div class="relative pt-6 pb-2 overflow-hidden border-t border-line/40 select-none" aria-hidden="true">
     <p
       style={`font-size:${wordSize}`}
-      class="flex justify-center px-4 font-display leading-[0.82] font-black tracking-[-0.05em] whitespace-nowrap text-bone cursor-pointer relative"
+      class="flex justify-center px-4 font-display leading-[0.82] font-extrabold tracking-[-0.06em] whitespace-nowrap text-bone cursor-pointer relative"
       data-footer-word
     >
       {footerWord.map((c, i) => (
         <span
           class={i === footerWord.length - 1 ? 'inline-block text-signal will-change-transform' : 'inline-block will-change-transform'}
           data-footer-letter
-        >
-          {c}
-        </span>
+        >{c}</span>
       ))}
     </p>
   </div>

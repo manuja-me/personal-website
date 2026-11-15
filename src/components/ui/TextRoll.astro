@@ -10,11 +10,4 @@ interface Props {
 const { text, class: className } = Astro.props;
 ---
 
-<span class={cn('roll', className)} aria-hidden="true">
-  {chars(text).map((c, i) => (
-    <span class="roll-char" data-c={c} style={`--i:${i}`}>
-      {c}
-    </span>
-  ))}
-</span>
-<span class="sr-only">{text}</span>
+<span class={cn('roll', className)} aria-hidden="true">{chars(text).map((c, i) => <span class="roll-char" data-c={c === ' ' ? '\u00A0' : c} style={`--i:${i}`}>{c === ' ' ? '\u00A0' : c}</span>)}</span><span class="sr-only">{text}</span>

@@ -12,15 +12,15 @@ const featuredProjects = projects.filter((p) => p.featured);
     <!-- Section Index Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-line">
       <div class="flex items-center gap-3">
-        <span class="font-mono font-bold text-sm tracking-widest text-signal">03</span>
-        <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-bone">
+        <span class="font-mono font-bold text-sm text-signal">03</span>
+        <h2 class="font-mono text-xs font-bold uppercase tracking-[0.06em] text-bone">
           // FEATURED ENGINEERING WORKS
         </h2>
       </div>
 
       <a
         href="/projects"
-        class="group inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-mute hover:text-signal transition-colors"
+        class="group inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-mute hover:text-signal transition-colors"
       >
         <span>View Full Archive ({String(projects.length).padStart(2, '0')})</span>
         <ArrowUpRight class="size-3.5 text-signal transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -46,20 +46,20 @@ const featuredProjects = projects.filter((p) => p.featured);
               <h3 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold uppercase tracking-tight text-bone group-hover:text-signal transition-colors" itemprop="name">
                 {project.title}
               </h3>
-              <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border border-line bg-ink text-mute">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full border border-line bg-ink text-mute">
                 {project.categoryLabel}
               </span>
             </div>
 
             <!-- Status & Action Link -->
             <div class="flex items-center gap-3 font-mono text-xs shrink-0">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold uppercase text-[11px]">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold uppercase text-[11px] tracking-[0.04em]">
                 <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>{project.status}</span>
               </span>
 
               {project.privateRepo ? (
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold uppercase text-[11px]">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold uppercase text-[11px] tracking-[0.04em]">
                   <Github class="size-3.5" />
                   <span>Private Repo</span>
                 </span>
@@ -68,7 +68,7 @@ const featuredProjects = projects.filter((p) => p.featured);
                   href={project.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn group border border-line-strong text-bone hover:text-ink h-9 px-4 rounded-full text-xs font-semibold uppercase tracking-wider"
+                  class="btn group border border-line-strong text-bone hover:text-ink h-9 px-4 rounded-full text-xs font-semibold uppercase tracking-[0.06em]"
                   aria-label={`View ${project.title} source code`}
                   itemprop="url"
                   data-btn

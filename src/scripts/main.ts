@@ -6,14 +6,17 @@ import initSignalLine from './signal-line';
 import initNavbar from './navbar';
 import initCapabilities from './capabilities';
 import initFooter from './footer';
-import initTransition from './page-transition';
+import initTransition, { playArrive } from './page-transition';
 import initViewChip from './view-chip';
 import initReveal from './reveal';
+import initNumberFlow from './number-flow';
+import playLoader from './loader';
+import { onIntro, releaseIntro } from './intro';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 export function initApp() {
   if (typeof window === 'undefined') return;
 
-  // Add js class to root
   document.documentElement.classList.add('js');
 
   initSmoothScroll();
@@ -27,6 +30,22 @@ export function initApp() {
   initFooter();
   initViewChip();
   initReveal();
+  initNumberFlow();
+
+  const root = document.documentElement;
+  if (root.classList.contains('is-loading')) {
+    playLoader(releaseIntro);
+  } else if (root.classList.contains('is-arriving')) {
+    playArrive(releaseIntro);
+  } else {
+    releaseIntro();
+  }
+
+  onIntro(() => {
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
+    document.dispatchEvent(new CustomEvent('kairo:intro'));
+  });
 }
 
 if (document.readyState === 'loading') {

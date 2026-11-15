@@ -15,25 +15,6 @@
     --color-signal: #ff5b1f;
     --color-signal-soft: rgb(255 91 31 / 0.14);
 
-    --background: 0 0% 4%;
-    --foreground: 45 14% 94%;
-
-    --card: 0 0% 7%;
-    --card-foreground: 45 14% 94%;
-
-    --primary: 16 100% 56%;
-    --primary-foreground: 0 0% 4%;
-
-    --secondary: 0 0% 8%;
-    --secondary-foreground: 45 14% 94%;
-
-    --muted: 0 0% 10%;
-    --muted-foreground: 45 5% 62%;
-
-    --border: 0 0% 14%;
-    --input: 0 0% 16%;
-    --ring: 16 100% 56%;
-
     --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
@@ -59,6 +40,11 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Cabinet Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
@@ -70,6 +56,17 @@
     outline: 2px solid var(--color-signal);
     outline-offset: 3px;
   }
+}
+
+/* Kairo circular iris preloader */
+html.is-loading [data-loader] {
+  display: block;
+}
+html.is-loading [data-nav] [data-logo-mark] {
+  opacity: 0;
+}
+html.is-loading {
+  overflow: hidden;
 }
 
 /* Staggered page transition styles */

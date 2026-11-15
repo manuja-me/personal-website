@@ -5,7 +5,7 @@ import TextRoll from './ui/TextRoll.astro';
 import { siteConfig } from '../data/site';
 
 const telemetry = [
-  { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Swiss Portfolio' },
+  { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Cinematic Portfolio' },
   { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
   { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
   { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },
@@ -25,7 +25,7 @@ const telemetry = [
     <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-mute border-b border-line pb-4">
       <div class="flex items-center gap-2">
         <span class="size-2 rounded-full bg-signal animate-pulse"></span>
-        <span class="font-bold tracking-widest text-bone uppercase">{siteConfig.availability}</span>
+        <span class="font-bold tracking-[0.06em] text-bone uppercase">{siteConfig.availability}</span>
       </div>
       <div class="flex items-center gap-3 text-dim">
         <span>{siteConfig.location.toUpperCase()}</span>
@@ -38,7 +38,7 @@ const telemetry = [
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-6 sm:py-10">
       <!-- Left Column: Typography & Bio (7 cols) -->
       <div class="lg:col-span-7 space-y-6">
-        <div class="font-mono text-xs font-bold tracking-widest text-signal uppercase">
+        <div class="font-mono text-xs font-bold tracking-[0.06em] text-signal uppercase">
           // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
         </div>
 
@@ -124,9 +124,9 @@ const telemetry = [
           <div class="relative z-10 flex items-center justify-between border-b border-line pb-3">
             <div class="flex items-center gap-2">
               <span class="size-2 rounded-full bg-signal"></span>
-              <span class="font-mono text-label text-bone uppercase tracking-wider">SYSTEM TELEMETRY</span>
+              <span class="font-mono text-label text-bone uppercase tracking-[0.06em]">SYSTEM TELEMETRY</span>
             </div>
-            <span class="font-mono text-[10px] text-mute uppercase">LIVE METRICS</span>
+            <span class="font-mono text-[10px] text-mute uppercase tracking-[0.04em]">LIVE METRICS</span>
           </div>
 
           <!-- Central Metrics Display -->
@@ -140,14 +140,14 @@ const telemetry = [
                   {telemetry[0].suffix}
                 </span>
               </div>
-              <p id="telemetry-lbl" class="font-mono text-xs text-mute uppercase tracking-wider">
+              <p id="telemetry-lbl" class="font-mono text-xs text-mute uppercase tracking-[0.06em]">
                 {telemetry[0].label}
               </p>
             </div>
 
             <div class="flex items-center justify-between pt-2 border-t border-line/60">
               <span class="font-mono text-[11px] text-dim">VERIFIED BENCHMARK</span>
-              <span id="telemetry-prj" class="font-mono text-[11px] text-signal font-semibold uppercase">
+              <span id="telemetry-prj" class="font-mono text-[11px] text-signal font-semibold uppercase tracking-[0.04em]">
                 {telemetry[0].project}
               </span>
             </div>
@@ -171,7 +171,7 @@ const telemetry = [
     <!-- Bottom Domains Strip & Socials -->
     <div class="border-t border-line pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-xs text-mute">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-bold text-bone uppercase tracking-wider">DOMAINS:</span>
+        <span class="font-bold text-bone uppercase tracking-[0.06em]">DOMAINS:</span>
         <a href="#skills" class="hover:text-signal transition-colors">Linux Systems</a>
         <span class="text-dim">/</span>
         <a href="#skills" class="hover:text-signal transition-colors">Server Infrastructure</a>
@@ -243,13 +243,17 @@ const telemetry = [
       }
 
       mainTitle.addEventListener('click', runDecrypt);
-      // Subtle intro scramble
-      setTimeout(runDecrypt, 300);
+      // Synchronize intro scramble with iris loader reveal
+      if (!document.documentElement.classList.contains('is-loading')) {
+        setTimeout(runDecrypt, 300);
+      } else {
+        document.addEventListener('kairo:intro', () => setTimeout(runDecrypt, 180), { once: true });
+      }
     }
 
     // Telemetry Card Carousel with smooth progress ticks & kairo:pulse signal
     const telemetryData = [
-      { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Swiss Portfolio' },
+      { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Cinematic Portfolio' },
       { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
       { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
       { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },

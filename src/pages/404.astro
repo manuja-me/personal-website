@@ -9,11 +9,13 @@ import { ArrowLeft } from 'lucide-astro';
   title="404 — Route Not Found | Manuja Medhankara"
   description="The requested resource was not found on manuja.dev. Return to the home directory."
   noindex={true}
+  navbar={false}
+  footer={false}
 >
   <div class="relative min-h-screen flex flex-col justify-between p-6 md:p-12 bg-ink text-bone font-sans">
     <!-- Top Index Bar -->
     <div class="flex items-center justify-between border-b border-line pb-6">
-      <div class="flex items-center gap-3 font-mono text-xs text-mute uppercase tracking-wider">
+      <div class="flex items-center gap-3 font-mono text-xs text-mute uppercase tracking-[0.06em]">
         <span class="size-2 rounded-full bg-signal"></span>
         <span class="font-bold text-bone">ERROR // 404</span>
         <span>/</span>
@@ -27,10 +29,10 @@ import { ArrowLeft } from 'lucide-astro';
 
     <!-- Monumental Typographic Poster Body -->
     <div class="my-auto py-16 max-w-4xl space-y-6">
-      <div class="font-mono text-xs font-bold text-signal uppercase tracking-widest">
+      <div class="font-mono text-xs font-bold text-signal uppercase tracking-[0.06em]">
         [ SYSTEM FAULT: HTTP_404_NOT_FOUND ]
       </div>
-      <h1 class="font-display text-7xl sm:text-9xl font-black uppercase tracking-tighter leading-none text-bone">
+      <h1 class="font-display text-7xl sm:text-9xl font-extrabold uppercase tracking-tighter leading-none text-bone">
         404
       </h1>
       <p class="text-xl sm:text-2xl text-mute font-medium max-w-xl leading-snug">

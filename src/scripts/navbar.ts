@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { onIntro } from '@/scripts/intro';
 import { $, $$, motionEnabled } from '@/utils/dom';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -15,6 +16,40 @@ export default function initNavbar() {
   const toggle = $('[data-menu-toggle]');
   const menu = $('[data-menu]');
   const menuLinks = $$<HTMLAnchorElement>('[data-menu-link]', menu || document);
+  const mark = $('[data-logo-hand]', nav);
+
+  // Staggered intro reveal
+  if (motionEnabled()) {
+    onIntro(() => {
+      const items = $$('[data-nav-item]', nav);
+      const isHandoff = document.documentElement.dataset.ringHandoff !== undefined;
+      const animItems = isHandoff ? items.slice(1) : items;
+
+      if (isHandoff && items[0]) {
+        gsap.to(items[0], { opacity: 1, duration: 0.6, ease: 'power2.out' });
+      }
+
+      if (animItems.length) {
+        gsap.fromTo(
+          animItems,
+          { opacity: 0, y: -24 },
+          { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.08, clearProps: 'transform' },
+        );
+      }
+      if (mark && !isHandoff) {
+        gsap.fromTo(mark, { rotation: -180 }, { rotation: 0, duration: 1.6, ease: 'expo.out' });
+      }
+    });
+  }
+
+  // Logo mark scroll rotation
+  if (mark) {
+    ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (self) => gsap.to(mark, { rotation: self.progress * 360, duration: 0.6, ease: 'power3.out' }),
+    });
+  }
 
   // Nav highlight glide
   if (pill && highlight && links.length) {
@@ -99,7 +134,7 @@ export default function initNavbar() {
           duration: 0.5,
           ease: 'power3.inOut',
           onComplete: () => {
-            if (!isOpen) menu.classList.add('invisible');
+            menu.classList.add('invisible');
           },
         });
       }
@@ -108,35 +143,16 @@ export default function initNavbar() {
     toggle.addEventListener('click', () => setMenu(!isOpen));
 
     menuLinks.forEach((link) => {
-      link.addEventListener('click', () => setMenu(false));
+      link.addEventListener('click', () => {
+        if (isOpen) setMenu(false);
+      });
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isOpen) setMenu(false);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        setMenu(false);
+        toggle.focus();
+      }
     });
-  }
-
-  // ScrollSpy for active section
-  const sections = $$('section[id]');
-  if (sections.length && links.length && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute('id');
-            links.forEach((l) => {
-              const href = l.getAttribute('href') || '';
-              const match = href === `#${id}` || href === `/#${id}`;
-              l.classList.toggle('active', match);
-              l.classList.toggle('text-bone', match);
-              if (match) l.setAttribute('aria-current', 'page');
-              else l.removeAttribute('aria-current');
-            });
-          }
-        });
-      },
-      { rootMargin: '-25% 0px -65% 0px' }
-    );
-    sections.forEach((s) => observer.observe(s));
   }
 }

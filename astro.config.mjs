@@ -7,6 +7,11 @@ export default defineConfig({
   site: 'https://manuja.dev',
   output: 'static',
   compressHTML: true,
+  vite: {
+    optimizeDeps: {
+      include: ['number-flow'],
+    },
+  },
   integrations: [
     tailwind({
       applyBaseStyles: false,

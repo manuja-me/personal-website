@@ -1,35 +1,25 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Navbar from '../components/Navbar.astro';
 import Hero from '../components/Hero.astro';
 import About from '../components/About.astro';
 import Skills from '../components/Skills.astro';
 import Projects from '../components/Projects.astro';
 import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
 ---
 
-<Layout>
-  <main id="main-content" class="min-h-screen bg-ink text-bone relative font-sans">
-    <!-- Architectural Floating Pill Navbar -->
-    <Navbar />
+<Layout preloader>
+  <!-- Motion-First Hero Section with Canvas Signal Field -->
+  <Hero />
 
-    <!-- Motion-First Hero Section with Canvas Signal Field -->
-    <Hero />
+  <!-- 01 // About & Specification Dossier -->
+  <About />
 
-    <!-- 01 // About & Specification Dossier -->
-    <About />
+  <!-- 02 // Capabilities Modular Bento Grid -->
+  <Skills />
 
-    <!-- 02 // Capabilities Modular Bento Grid -->
-    <Skills />
+  <!-- 03 // Selected Works & Featured Projects -->
+  <Projects />
 
-    <!-- 03 // Selected Works & Featured Projects -->
-    <Projects />
-
-    <!-- 04 // Inquiries & Transmission Section -->
-    <Contact />
-
-    <!-- Monumental Typography Footer with Kinetic Wave -->
-    <Footer />
-  </main>
+  <!-- 04 // Inquiries & Transmission Section -->
+  <Contact />
 </Layout>

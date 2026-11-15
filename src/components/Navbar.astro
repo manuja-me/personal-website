@@ -2,37 +2,44 @@
 import Button from './ui/Button.astro';
 import TextRoll from './ui/TextRoll.astro';
 import { siteConfig } from '../data/site';
-import { ArrowUpRight } from 'lucide-astro';
 
 const navItems = [
-  { label: 'About', href: '/#about', index: '01' },
-  { label: 'Capabilities', href: '/#skills', index: '02' },
-  { label: 'Featured', href: '/#projects', index: '03' },
-  { label: 'All Projects', href: '/projects', index: '04' },
-  { label: 'Contact', href: '/#contact', index: '05' },
+  { label: 'About', href: '/#about' },
+  { label: 'Capabilities', href: '/#skills' },
+  { label: 'Featured', href: '/#projects' },
+  { label: 'All Projects', href: '/projects' },
+  { label: 'Contact', href: '/#contact' },
 ];
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 ---
 
 <header class="pointer-events-none fixed inset-x-0 top-0 z-[70]" data-nav>
-  <div class="shell flex h-20 items-center justify-between gap-4">
-    <!-- Brand / Monogram Identifier -->
+  <div class="shell flex h-20 items-center justify-between gap-6">
+    <!-- Brand / Kairo Logo Mark Identifier -->
     <a
       href="/"
       class="group pointer-events-auto flex items-center gap-3 text-bone focus:outline-none"
       aria-label={`${siteConfig.author} home`}
+      data-nav-item
+      data-label="Home"
     >
-      <div class="size-8 rounded-full bg-signal flex items-center justify-center text-ink font-black select-none shrink-0 transition-transform duration-300 group-hover:scale-105">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="size-5" fill="none">
-          <text x="32" y="34" dominant-baseline="central" text-anchor="middle" font-size="52" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif" fill="#0b0c0b">&#x0db8;</text>
+      <div class="relative size-8 shrink-0 flex items-center justify-center">
+        <svg viewBox="0 0 32 32" class="size-8 shrink-0 overflow-visible" aria-hidden="true" data-logo-mark>
+          <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="2" opacity="0.9" />
+          <g data-logo-hand style="transform-origin: 16px 16px">
+            <circle cx="16" cy="3.5" r="3.5" fill="var(--color-signal)" />
+          </g>
         </svg>
       </div>
-      <span class="font-display font-bold text-sm tracking-tight text-bone group-hover:text-signal transition-colors uppercase hidden xs:inline-block">
+      <span class="font-display font-bold text-lg tracking-tight text-bone group-hover:text-signal transition-colors uppercase select-none">
         {siteConfig.shortName}
       </span>
     </a>
 
     <!-- Desktop Pill Navigation -->
-    <nav aria-label="Primary Navigation" class="pointer-events-auto hidden md:block">
+    <nav aria-label="Primary Navigation" class="pointer-events-auto hidden md:block" data-nav-item>
       <ul
         class="relative flex items-center rounded-full border border-line bg-ink-2/80 p-1 backdrop-blur-xl shadow-2xl"
         data-nav-pill
@@ -46,10 +53,11 @@ const navItems = [
           <li class="relative z-10">
             <a
               href={item.href}
-              class="group flex h-10 items-center gap-1.5 rounded-full px-4 font-mono text-xs font-semibold tracking-wider text-mute transition-colors duration-300 hover:text-bone"
+              class={`group flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-300 ${
+                isCurrent(item.href) ? 'text-bone' : 'text-mute hover:text-bone'
+              }`}
               data-nav-link
             >
-              <span class="text-signal font-bold text-[10px]">{item.index}</span>
               <TextRoll text={item.label} />
             </a>
           </li>
@@ -64,7 +72,7 @@ const navItems = [
     </nav>
 
     <!-- Right Controls -->
-    <div class="pointer-events-auto flex items-center gap-2.5 sm:gap-3">
+    <div class="pointer-events-auto flex items-center gap-2.5 sm:gap-3" data-nav-item>
       <Button
         label="Resume"
         href="/resume.pdf"
@@ -72,26 +80,26 @@ const navItems = [
         rel="noopener noreferrer"
         variant="outline"
         icon={true}
-        class="hidden sm:inline-flex h-10 px-4 text-xs font-mono font-semibold"
+        class="hidden sm:inline-flex h-11 px-4 text-xs font-mono font-semibold"
       />
       <Button
         label="Contact"
         href="/#contact"
         variant="signal"
         icon={false}
-        class="h-10 px-4 text-xs font-mono font-bold"
+        class="h-11 px-5 text-xs font-mono font-bold"
       />
 
       <!-- Mobile Menu Toggle Button -->
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-full border border-line bg-ink-2/80 backdrop-blur-xl text-bone md:hidden focus:outline-none"
+        class="grid size-11 place-items-center rounded-full border border-line bg-ink-2/80 backdrop-blur-xl text-bone md:hidden focus:outline-none"
         aria-expanded="false"
         aria-controls="mobile-menu"
         aria-label="Toggle navigation menu"
         data-menu-toggle
       >
-        <span class="relative block h-3 w-4" aria-hidden="true">
+        <span class="relative block h-3 w-5" aria-hidden="true">
           <span
             class="absolute inset-x-0 top-0 h-px bg-bone transition-[transform] duration-300 ease-out"
             data-menu-line
@@ -117,7 +125,7 @@ const navItems = [
   <div class="shell flex-1 flex flex-col justify-between">
     <nav aria-label="Mobile Menu" class="my-auto py-8">
       <ul class="flex flex-col gap-2">
-        {navItems.map((item) => (
+        {navItems.map((item, idx) => (
           <li class="overflow-hidden border-b border-line/50 pb-2">
             <a
               href={item.href}
@@ -125,7 +133,7 @@ const navItems = [
               data-menu-link
             >
               <TextRoll text={item.label} />
-              <span class="font-mono text-sm text-signal font-normal">{item.index}</span>
+              <span class="font-mono text-sm text-signal font-normal">{String(idx + 1).padStart(2, '0')}</span>
             </a>
           </li>
         ))}
