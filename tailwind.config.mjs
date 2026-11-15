@@ -63,6 +63,20 @@ export default {
         'ease-out-quart': 'cubic-bezier(0.25, 1, 0.5, 1)',
         'ease-spring': 'cubic-bezier(0.34, 1.35, 0.64, 1)',
       },
+      keyframes: {
+        spin: {
+          from: { transform: 'rotate(0deg)' },
+          to: { transform: 'rotate(360deg)' },
+        },
+        'spin-reverse': {
+          from: { transform: 'rotate(0deg)' },
+          to: { transform: 'rotate(-360deg)' },
+        },
+      },
+      animation: {
+        orbit: 'spin 35s linear infinite',
+        'orbit-reverse': 'spin-reverse 35s linear infinite',
+      },
     },
   },
   plugins: [],

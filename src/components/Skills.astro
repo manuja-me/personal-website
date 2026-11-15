@@ -23,14 +23,16 @@ const anomaly = series
   .join(' ');
 const peak = { x: x(spikeAt), y: series[spikeAt] };
 
-const orbitIntegrations = [
-  { label: 'Docker', top: '15%', left: '50%' },
-  { label: 'Nginx', top: '50%', left: '85%' },
-  { label: 'systemd', top: '85%', left: '50%' },
-  { label: 'OpenVPN', top: '50%', left: '15%' },
-  { label: 'CI/CD', top: '25%', left: '75%' },
-  { label: 'Linux Net', top: '75%', left: '25%' },
-];
+const orbitItems = ['Docker', 'CI/CD', 'Nginx', 'systemd', 'Linux Net', 'OpenVPN'];
+const orbitRadius = 35;
+const orbitIntegrations = orbitItems.map((label, index) => {
+  const angle = (index * 60 - 90) * (Math.PI / 180);
+  return {
+    label,
+    left: `${(50 + orbitRadius * Math.cos(angle)).toFixed(2)}%`,
+    top: `${(50 + orbitRadius * Math.sin(angle)).toFixed(2)}%`,
+  };
+});
 
 const rustBenchmarks = [
   { title: 'Zero External Crates FFI', value: '~590 KB' },
@@ -147,20 +149,49 @@ const rustBenchmarks = [
         </div>
 
         <!-- Interactive Orbit Dial -->
-        <div class="relative mx-auto my-6 aspect-square w-full max-w-[15rem]" role="img" aria-label="Infrastructure stack orbit">
-          <div class="absolute inset-[10%] rounded-full border border-dashed border-line-strong"></div>
-          <div class="absolute inset-0 animate-[spin_40s_linear_infinite]">
+        <div
+          class="group/orbit relative mx-auto my-6 aspect-square w-full max-w-[16rem] select-none"
+          role="img"
+          aria-label="Infrastructure stack orbit"
+        >
+          <!-- SVG Orbit Track -->
+          <svg
+            viewBox="0 0 100 100"
+            class="absolute inset-0 size-full pointer-events-none"
+            aria-hidden="true"
+          >
+            <!-- Orbital dashed trajectory -->
+            <circle
+              cx="50"
+              cy="50"
+              r={orbitRadius}
+              fill="none"
+              stroke="var(--color-line-strong)"
+              stroke-width="1"
+              stroke-dasharray="3 4"
+            />
+          </svg>
+
+          <!-- Rotating Orbit Assembly -->
+          <div class="absolute inset-0 motion-safe:animate-orbit motion-safe:will-change-transform group-hover/orbit:[animation-play-state:paused]">
             {orbitIntegrations.map((item) => (
-              <span
-                class="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full border border-line bg-ink text-bone font-mono text-[10px] font-semibold whitespace-nowrap shadow-md"
+              <div
+                class="absolute -translate-x-1/2 -translate-y-1/2"
                 style={`left:${item.left}; top:${item.top};`}
               >
-                {item.label}
-              </span>
+                <!-- Counter-rotating wrapper keeps pill strictly upright -->
+                <div class="flex items-center justify-center motion-safe:animate-orbit-reverse motion-safe:will-change-transform group-hover/orbit:[animation-play-state:paused]">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-line bg-ink text-bone font-mono text-[10px] font-semibold whitespace-nowrap shadow-md transition-colors duration-200 hover:border-signal/60 hover:text-signal cursor-default">
+                    {item.label}
+                  </span>
+                </div>
+              </div>
             ))}
           </div>
-          <div class="absolute inset-0 grid place-items-center">
-            <div class="size-14 rounded-full bg-signal text-ink grid place-items-center shadow-lg font-mono font-black text-xs">
+
+          <!-- Central Hub -->
+          <div class="absolute inset-0 grid place-items-center pointer-events-none">
+            <div class="size-14 rounded-full bg-signal text-ink grid place-items-center shadow-lg font-mono font-black text-xs tracking-wider">
               INFRA
             </div>
           </div>
