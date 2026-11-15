@@ -211,6 +211,16 @@ function createField(canvas: HTMLCanvasElement) {
     spawn(point.x, point.y);
   });
 
+  document.addEventListener('kairo:pulse', (event) => {
+    const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
+    if (!detail) return;
+    const point = toLocal(detail.x, detail.y);
+    const box = point.box;
+    if (detail.x < box.left || detail.x > box.right || detail.y < box.top || detail.y > box.bottom) return;
+    spawn(point.x, point.y);
+    nextPulse = clock + 2.5;
+  });
+
   start();
 }
 

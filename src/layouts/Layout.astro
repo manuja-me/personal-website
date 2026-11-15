@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import Transition from '../components/ui/Transition.astro';
+import ViewChip from '../components/ui/ViewChip.astro';
 import { siteConfig, projects } from '../data/site';
 
 interface Props {
@@ -259,13 +261,21 @@ const schemaGraph = {
       gtag('config', 'G-QPWZ92Z5SS');
     </script>
 
-    <!-- CDN Preconnect & DNS Prefetch for Fonts & Analytics -->
+    <!-- Fonts: Cabinet Grotesk, General Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&f[]=general-sans@400,500,600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
+
+    <!-- CDN Preconnect & DNS Prefetch for Analytics -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
 
     <!-- Security Headers & Policies -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' data: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://api.fontshare.com https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://cdn.fontshare.com https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
 
     <!-- JSON-LD Structured Data Schema.org Graph -->
@@ -282,6 +292,12 @@ const schemaGraph = {
     >
       Skip to content
     </a>
+
+    <!-- Page Transition Overlay -->
+    <Transition />
+
+    <!-- Floating Cursor View Chip -->
+    <ViewChip />
 
     <slot />
 

@@ -32,6 +32,8 @@ const featuredProjects = projects.filter((p) => p.featured);
       {featuredProjects.map((project) => (
         <article
           class="group relative overflow-hidden rounded-2xl border border-line bg-ink-2 p-6 sm:p-10 lg:p-12 transition-all duration-300 hover:border-signal/50 shadow-2xl"
+          data-reveal
+          data-chip={project.privateRepo ? 'Dossier' : 'Source'}
           itemscope
           itemtype="https://schema.org/SoftwareApplication"
         >

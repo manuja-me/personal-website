@@ -6,6 +6,9 @@ import initSignalLine from './signal-line';
 import initNavbar from './navbar';
 import initCapabilities from './capabilities';
 import initFooter from './footer';
+import initTransition from './page-transition';
+import initViewChip from './view-chip';
+import initReveal from './reveal';
 
 export function initApp() {
   if (typeof window === 'undefined') return;
@@ -14,6 +17,7 @@ export function initApp() {
   document.documentElement.classList.add('js');
 
   initSmoothScroll();
+  initTransition();
   initButtons();
   initMagnetic();
   initSignalField();
@@ -21,6 +25,8 @@ export function initApp() {
   initNavbar();
   initCapabilities();
   initFooter();
+  initViewChip();
+  initReveal();
 }
 
 if (document.readyState === 'loading') {

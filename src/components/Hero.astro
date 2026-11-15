@@ -210,13 +210,16 @@ const telemetry = [
 
 <script>
   function initHeroScramble() {
-    // Decrypt scramble effect on click
+    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Decrypt scramble effect on click & intro
     const mainTitle = document.getElementById('hero-main-title');
     if (mainTitle) {
       const lineElements = mainTitle.querySelectorAll('.decrypt-line') as NodeListOf<HTMLElement>;
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$*-_+/';
 
       function runDecrypt() {
+        if (isReduced) return;
         lineElements.forEach((lineEl) => {
           const original = lineEl.getAttribute('data-value') || lineEl.innerText.trim();
           let iteration = 0;
@@ -240,9 +243,11 @@ const telemetry = [
       }
 
       mainTitle.addEventListener('click', runDecrypt);
+      // Subtle intro scramble
+      setTimeout(runDecrypt, 300);
     }
 
-    // Telemetry Card Carousel
+    // Telemetry Card Carousel with smooth progress ticks & kairo:pulse signal
     const telemetryData = [
       { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Swiss Portfolio' },
       { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
@@ -255,26 +260,72 @@ const telemetry = [
     const sfxEl = document.getElementById('telemetry-sfx');
     const lblEl = document.getElementById('telemetry-lbl');
     const prjEl = document.getElementById('telemetry-prj');
+    const deck = document.getElementById('telemetry-deck');
     const ticks = document.querySelectorAll('.telemetry-tick') as NodeListOf<HTMLElement>;
+
+    const HOLD = 3800;
+
+    function pulseCanvas() {
+      if (deck) {
+        const box = deck.getBoundingClientRect();
+        document.dispatchEvent(
+          new CustomEvent('kairo:pulse', {
+            detail: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+          })
+        );
+      }
+    }
 
     function switchTelemetry(idx: number) {
       if (!valEl || !sfxEl || !lblEl || !prjEl) return;
       currentIdx = idx % telemetryData.length;
       const item = telemetryData[currentIdx];
 
-      valEl.innerText = item.value;
-      sfxEl.innerText = item.suffix;
-      lblEl.innerText = item.label;
-      prjEl.innerText = item.project;
+      if (!isReduced && deck) {
+        deck.style.opacity = '0';
+        deck.style.transform = 'translateY(6px)';
+        deck.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        setTimeout(() => {
+          valEl.innerText = item.value;
+          sfxEl.innerText = item.suffix;
+          lblEl.innerText = item.label;
+          prjEl.innerText = item.project;
+          deck.style.opacity = '1';
+          deck.style.transform = 'translateY(0)';
+          pulseCanvas();
+        }, 250);
+      } else {
+        valEl.innerText = item.value;
+        sfxEl.innerText = item.suffix;
+        lblEl.innerText = item.label;
+        prjEl.innerText = item.project;
+      }
 
       ticks.forEach((tick, i) => {
-        tick.style.transform = i === currentIdx ? 'scaleX(1)' : 'scaleX(0)';
+        tick.style.transition = 'none';
+        if (i < currentIdx) {
+          tick.style.transform = 'scaleX(1)';
+        } else if (i === currentIdx) {
+          tick.style.transform = 'scaleX(0)';
+          requestAnimationFrame(() => {
+            tick.style.transition = `transform ${HOLD}ms linear`;
+            tick.style.transform = 'scaleX(1)';
+          });
+        } else {
+          tick.style.transform = 'scaleX(0)';
+        }
       });
+    }
+
+    // Start initial tick animation
+    if (ticks.length) {
+      ticks[0].style.transition = `transform ${HOLD}ms linear`;
+      ticks[0].style.transform = 'scaleX(1)';
     }
 
     setInterval(() => {
       switchTelemetry(currentIdx + 1);
-    }, 3800);
+    }, HOLD);
   }
 
   if (document.readyState === 'loading') {

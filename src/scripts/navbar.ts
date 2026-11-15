@@ -1,5 +1,8 @@
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { $, $$, motionEnabled } from '@/utils/dom';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function initNavbar() {
   const nav = $('[data-nav]');
@@ -48,6 +51,26 @@ export default function initNavbar() {
     };
     window.addEventListener('scroll', updateProgress, { passive: true });
     updateProgress();
+  }
+
+  // Auto-hide on scroll down past threshold, reveal on scroll up
+  if (motionEnabled()) {
+    let hidden = false;
+    ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (self) => {
+        const isMenuOpen = document.documentElement.hasAttribute('data-menu-open');
+        const shouldHide = self.direction === 1 && self.scroll() > 240 && !isMenuOpen;
+        if (shouldHide === hidden) return;
+        hidden = shouldHide;
+        gsap.to(nav, {
+          yPercent: hidden ? -130 : 0,
+          duration: hidden ? 0.45 : 0.65,
+          ease: hidden ? 'power3.in' : 'expo.out',
+        });
+      },
+    });
   }
 
   // Mobile menu clip-path

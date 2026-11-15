@@ -49,7 +49,7 @@
   body {
     background-color: var(--color-ink);
     color: var(--color-bone);
-    font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -57,7 +57,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Geist', 'Inter', -apple-system, sans-serif;
+    font-family: 'Cabinet Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
   }
 
@@ -70,47 +70,27 @@
     outline: 2px solid var(--color-signal);
     outline-offset: 3px;
   }
+}
 
-  /* Geist Sans & Geist Mono web fonts */
-  @font-face {
-    font-family: 'Geist';
-    src: url('https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.0.1/files/geist-sans-latin-400-normal.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
+/* Staggered page transition styles */
+[data-transition-col] {
+  transform: translateY(101%);
+}
+html.is-arriving [data-transition] {
+  visibility: visible;
+}
+html.is-arriving [data-transition-col] {
+  transform: none;
+}
 
-  @font-face {
-    font-family: 'Geist';
-    src: url('https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.0.1/files/geist-sans-latin-600-normal.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'Geist';
-    src: url('https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5.0.1/files/geist-sans-latin-800-normal.woff2') format('woff2');
-    font-weight: 800 900;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'Geist Mono';
-    src: url('https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.0.1/files/geist-mono-latin-400-normal.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-  }
-
-  @font-face {
-    font-family: 'Geist Mono';
-    src: url('https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.0.1/files/geist-mono-latin-600-normal.woff2') format('woff2');
-    font-weight: 600 700;
-    font-style: normal;
-    font-display: swap;
-  }
+/* View chip cursor animation */
+[data-view-chip] {
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  will-change: transform;
 }
 
 /* Film grain texture */
