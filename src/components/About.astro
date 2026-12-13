@@ -1,87 +1,46 @@
 ---
-import { specifications } from '../data/site';
-
-const terminalBrief = "kernel 6.13-arch1 · sysctl hardening active · zero-runtime static web · rust tauri v2 · cis benchmarks verified";
+import { ArrowUpRight } from 'lucide-astro';
+import { skills } from '../data/site';
 ---
-
-<section id="about" class="scroll-mt-20 py-20 sm:py-28 border-b border-line bg-ink">
-  <div class="shell space-y-12 sm:space-y-16">
-    <!-- Section Index Header -->
-    <div class="flex items-center gap-3 pb-4 sm:pb-6 border-b border-line">
-      <span class="font-mono font-bold text-sm text-signal">01</span>
-      <h2 class="font-mono text-xs font-bold uppercase tracking-[0.06em] text-bone">
-        // PROFILE &amp; SYSTEM SPECIFICATIONS
-      </h2>
-    </div>
-
-    <!-- Main Grid Structure -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-      <!-- Left Editorial Narrative (7 cols) -->
-      <div class="lg:col-span-7 space-y-8" data-reveal>
-        <h3 class="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight text-bone leading-[1.02]">
-          Engineering resilient <span class="text-signal">Linux systems</span> and high-speed web software.
-        </h3>
-
-        <div class="space-y-4 text-mute text-base sm:text-lg leading-relaxed">
-          <p>
-            I'm Manuja Medhankara, a Linux systems administrator and full-stack web engineer based in Kegalle, Sri Lanka. I design reproducible Linux environments across Arch, Debian, and Ubuntu, and build fast, accessible web applications using TypeScript, Astro, Svelte, and Tailwind CSS.
-          </p>
-          <p>
-            Alongside infrastructure and web development, I engineer low-overhead desktop and system utilities in Rust and Tauri, backed by practical CIS Linux hardening and OWASP web security baselines.
-          </p>
-        </div>
-
-        <!-- Kairo Interactive Terminal Telemetry Block -->
-        <div class="rounded-xl border border-line bg-ink-2 p-5 font-mono text-xs text-mute space-y-3" data-type={terminalBrief}>
-          <div class="flex items-center justify-between border-b border-line/60 pb-2.5 text-[11px] text-dim">
-            <div class="flex items-center gap-2">
-              <span class="size-2 rounded-full bg-signal"></span>
-              <span class="uppercase tracking-[0.06em] text-bone font-semibold">Active Workstation Prompt</span>
-            </div>
-            <span>bash / zsh</span>
-          </div>
-
-          <div class="pt-1 flex items-baseline gap-2">
-            <span class="text-signal font-bold select-none shrink-0">manuja@kegalle:~$</span>
-            <span class="relative block text-bone flex-1">
-              <span class="invisible select-none" aria-hidden="true">{terminalBrief}</span>
-              <span class="absolute inset-0">
-                <span data-type-text>{terminalBrief}</span>
-                <span class="inline-block w-2 h-3.5 bg-signal ml-0.5 animate-pulse align-middle" aria-hidden="true"></span>
-              </span>
-            </span>
-          </div>
-        </div>
+<section id="about" class="section" aria-labelledby="about-h">
+  <div class="wrap">
+    <h2 id="about-h">About me<span class="period">.</span></h2>
+    <div class="bio">
+      <div>
+        <p class="mo-wh__text" data-moment="word-highlight" data-moment-opts='{"to":0.64}'>I build dashboards and backend services at <strong>Teskill</strong> and study Computer Science and Technology at Uva Wellassa University.</p>
+        <p class="story">I run Arch Linux on my workstation and manage Debian and Ubuntu servers.</p>
+        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener">View résumé <ArrowUpRight size={18} /></a>
       </div>
-
-      <!-- Right Specification Table (5 cols) -->
-      <div class="lg:col-span-5 rounded-2xl border border-line bg-ink-2 p-6 sm:p-8 space-y-6 shadow-xl" data-reveal>
-        <div class="flex items-center justify-between pb-3 border-b border-line font-mono text-xs font-bold text-bone uppercase tracking-[0.06em]">
-          <span class="flex items-center gap-2">
-            <span class="size-2 rounded-full bg-signal"></span>
-            <span>System Specifications</span>
-          </span>
-          <span class="text-dim text-[10px]">DOSSIER</span>
-        </div>
-
-        <dl class="divide-y divide-line font-mono text-xs">
-          {specifications.map((spec) => (
-            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-4">
-              <dt class="text-dim tracking-[0.06em] uppercase font-semibold text-[11px] shrink-0">
-                {spec.label}
-              </dt>
-              <dd class="font-bold sm:text-right text-bone leading-relaxed">
-                {spec.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <div class="pt-2 border-t border-line/60 flex items-center justify-between font-mono text-[11px] text-dim">
-          <span>COMPLIANCE: CIS BENCHMARKS</span>
-          <span class="text-signal">VERIFIED</span>
-        </div>
-      </div>
+      <dl id="skills" aria-label="Technical skills">
+        {skills.map(([name, tools]) => <div><dt>{name}</dt><dd>{tools}</dd></div>)}
+      </dl>
     </div>
   </div>
 </section>
+<style>
+  .bio { margin-top: clamp(40px, 8svh, 92px); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); }
+  @media (min-width: 1024px) {
+    .bio > div { grid-column: span 7; }
+    dl { grid-column: span 5; }
+  }
+  .bio .mo-wh__text { max-width: 13em; font-size: clamp(30px, 2.85vw, 42px); letter-spacing: -.036em; }
+  .story { margin-block: 24px 16px; color: var(--copy); font-size: 17px; line-height: 1.65; max-width: 54ch; }
+  dl { margin: 0; scroll-margin-top: var(--padt); }
+  dl div { border-block-start: 1px solid var(--line-strong); padding: 22px 0; }
+  dl div:last-child { border-block-end: 1px solid var(--line-strong); }
+  dt { font-weight: 500; font-size: 19px; letter-spacing: -.02em; }
+  dd { margin: 6px 0 0; color: var(--copy); }
+  @media (max-width: 1023px) {
+    .bio { grid-template-columns: auto; gap: 32px; }
+    .story { max-width: 64ch; }
+    dl div { padding-block: 16px; }
+  }
+  @media (max-width: 639px) {
+    .bio { margin-top: 18px; gap: 20px; }
+    .bio .mo-wh__text { font-size: 26px; }
+    .story { margin-block: 16px; font-size: 16px; line-height: 1.5; }
+    dl div { padding-block: 8px; }
+    dt { font-size: 16px; }
+    dd { font-size: 15px; margin-top: 3px; }
+  }
+</style>

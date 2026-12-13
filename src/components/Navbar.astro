@@ -53,16 +53,16 @@ const links = [
   });
 
   const links = header.querySelectorAll<HTMLAnchorElement>('[data-section]');
-  if (location.pathname === '/') {
+  if (document.getElementById('hero')) {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
+        if (entry.intersectionRatio < 0.51) continue;
         links.forEach(link => {
           if (link.dataset.section === entry.target.id) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
         });
       }
-    }, { rootMargin: '-42% 0px -42% 0px' });
+    }, { threshold: 0.51 });
     document.querySelectorAll('main > section, footer').forEach(section => observer.observe(section));
   }
 

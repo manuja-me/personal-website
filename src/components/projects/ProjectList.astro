@@ -1,0 +1,60 @@
+---
+import { ArrowUpRight } from 'lucide-astro';
+import { categories, projectPath, type Project } from '../../data/projects';
+import ProjectArt from './ProjectArt.astro';
+interface Props { items: Project[]; archive?: boolean }
+const { items, archive = false } = Astro.props;
+const Title = archive ? 'h2' : 'h3';
+---
+<ul class:list={['work-list', {archive}]}>
+  {items.map(item => (
+    <li data-category={item.category}>
+      <a class="project-link" href={projectPath(item)}>
+        <div class="thumbnail"><ProjectArt project={item} /></div>
+        <div class="name">
+          <span>{categories[item.category]}{archive && item.release && ' · ' + item.release}</span>
+          <Title>{item.title}</Title>
+        </div>
+        <p>{item.description}</p>
+        <ArrowUpRight size={28} strokeWidth={1.5} />
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .work-list { display: flex; flex-direction: column; flex: 1; }
+  li { display: flex; flex: 1; border-top: 1px solid var(--line-strong); }
+  .work-list { border-bottom: 1px solid var(--line-strong); }
+  .project-link {
+    padding-block: clamp(16px, 2.5svh, 24px); width: 100%; display: grid;
+    grid-template-columns: 22% 1fr 34% auto;
+    align-items: center; gap: clamp(24px, 3vw, 56px);
+  }
+  .name span { display: block; margin-bottom: 8px; font-size: 14px; color: var(--copy); }
+  .name :is(h2, h3) { font-size: var(--t-h3); line-height: 1.1; }
+  p { color: var(--copy); max-width: 46ch; }
+  .thumbnail { border-radius: 10px; overflow: hidden; aspect-ratio: 2.05; }
+  .project-link :global(svg) { transition: transform .23s ease; }
+  .project-link:hover :is(h2, h3) { color: var(--accent); }
+  .project-link:hover > :global(svg) { transform: translate(3px, -3px); }
+  .project-link:hover .thumbnail :global(svg) { transform: scale(1.03); }
+  .archive .thumbnail { aspect-ratio: 1.3; }
+  .archive .project-link { grid-template-columns: 92px 1fr 38% auto; }
+  .archive h2 { font-size: clamp(24px, 2.25vw, 34px); }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .project-link > :global(svg) { grid-area: 1 / 3; }
+  }
+  @media (max-width: 1023px) {
+    .work-list .project-link { grid-template-columns: 23% 1fr auto; gap: 12px 24px; align-content: center; }
+    .thumbnail { grid-row: span 2; aspect-ratio: 1; }
+    p { grid-column: 2 / -1; }
+    .name :is(h2,h3) { font-size: 32px; }
+  }
+  @media (max-width: 639px) {
+    .work-list .project-link { grid-template-columns: 54px 1fr 22px; gap: 12px; padding-block: 20px; }
+    .thumbnail { grid-row: auto; }
+    .name :is(h2,h3) { font-size: 24px; }
+    .name span { font-size: 13px; margin-bottom: 4px; }
+    p { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>

@@ -1,60 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Button from '../components/ui/Button.astro';
-import SignalLine from '../components/ui/SignalLine.astro';
-import { ArrowLeft } from 'lucide-astro';
 ---
-
-<Layout 
-  title="404 — Route Not Found | Manuja Medhankara"
-  description="The requested resource was not found on manuja.dev. Return to the home directory."
-  noindex={true}
-  navbar={false}
-  footer={false}
->
-  <div class="relative min-h-screen flex flex-col justify-between p-6 md:p-12 bg-ink text-bone font-sans">
-    <!-- Top Index Bar -->
-    <div class="flex items-center justify-between border-b border-line pb-6">
-      <div class="flex items-center gap-3 font-mono text-xs text-mute uppercase tracking-[0.06em]">
-        <span class="size-2 rounded-full bg-signal"></span>
-        <span class="font-bold text-bone">ERROR // 404</span>
-        <span>/</span>
-        <span>INDEX ROUTE FAULT</span>
-      </div>
-
-      <a href="/" class="font-mono text-xs text-mute hover:text-signal transition-colors uppercase">
-        manuja.dev ↗
-      </a>
-    </div>
-
-    <!-- Monumental Typographic Poster Body -->
-    <div class="my-auto py-16 max-w-4xl space-y-6">
-      <div class="font-mono text-xs font-bold text-signal uppercase tracking-[0.06em]">
-        [ SYSTEM FAULT: HTTP_404_NOT_FOUND ]
-      </div>
-      <h1 class="font-display text-7xl sm:text-9xl font-extrabold uppercase tracking-tighter leading-none text-bone">
-        404
-      </h1>
-      <p class="text-xl sm:text-2xl text-mute font-medium max-w-xl leading-snug">
-        The requested resource is unindexed or does not exist within the system directory.
-      </p>
-      <div class="pt-6">
-        <Button
-          label="Return to Index"
-          href="/"
-          variant="signal"
-          icon={false}
-          class="h-12 px-6 font-mono text-xs font-bold"
-        />
-      </div>
-    </div>
-
-    <SignalLine class="h-20" spike={0.5} />
-
-    <!-- Bottom Metadata Bar -->
-    <div class="border-t border-line pt-6 flex flex-col sm:flex-row items-center justify-between font-mono text-xs text-mute gap-2">
-      <span>MANUJA MEDHANKARA // KAIRO SYSTEM</span>
-      <span>STATUS: 404_RESOLVED</span>
+<Layout title="Page not found | Manuja Medhankara" description="Return to Manuja’s portfolio or browse the project archive." noindex>
+  <div class="inner-page wrap">
+    <p class="back">Error 404</p>
+    <h1>Page not found<span class="period">.</span></h1>
+    <div class="btn-row">
+      <a class="btn btn--primary" href="/">Return home</a>
+      <a class="btn btn--secondary" href="/projects/">View projects</a>
     </div>
   </div>
 </Layout>
+<style>.btn-row { margin-top: 48px; }</style>

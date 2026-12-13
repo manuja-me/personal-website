@@ -19,8 +19,11 @@
     "lucide-astro": "^0.462.0"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
+    "@astrojs/check": "0.9.6",
     "@types/node": "^22.16.5",
     "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
   }
 }

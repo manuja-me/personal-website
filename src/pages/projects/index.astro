@@ -1,0 +1,59 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProjectList from '../../components/projects/ProjectList.astro';
+import { categories, projects } from '../../data/projects';
+---
+<Layout title="Projects | Manuja Medhankara" description="Browse Manuja’s Linux utilities, web applications, security software and Sinhala language tools.">
+  <div class="inner-page wrap">
+    <h1>All projects<span class="period">.</span></h1>
+    <div class="filters" role="group" aria-label="Filter projects" hidden>
+      {Object.entries({ all: 'All', ...categories }).map(([key, label]) => (
+        <button type="button" data-filter={key} aria-pressed={key === 'all'}>{label}</button>
+      ))}
+      <span role="status">{projects.length} projects</span>
+    </div>
+    <ProjectList items={projects} archive />
+  </div>
+</Layout>
+<script>
+  const filters = document.querySelector<HTMLElement>('.filters')!;
+  const controls = filters.querySelectorAll<HTMLButtonElement>('button');
+  const rows = document.querySelectorAll<HTMLElement>('[data-category]');
+  const status = filters.querySelector<HTMLElement>('[role=status]')!;
+
+  function filterProjects() {
+    const category = new URL(location.href).searchParams.get('category');
+    const selected = Array.from(controls).find(c => c.dataset.filter === category) ?? controls[0];
+    controls.forEach(c => c.setAttribute('aria-pressed', String(c === selected)));
+    let count = 0;
+    rows.forEach(row => {
+      row.hidden = selected.dataset.filter !== 'all' && selected.dataset.filter !== row.dataset.category;
+      if (!row.hidden) count++;
+    });
+    status.textContent = count === 1 ? '1 project' : count + ' projects';
+  }
+  controls.forEach(control => control.addEventListener('click', () => {
+    if (control.getAttribute('aria-pressed') === 'true') return;
+    const url = new URL(location.href);
+    const key = control.dataset.filter!;
+    if (key === 'all') url.searchParams.delete('category');
+    else url.searchParams.set('category', key);
+    history.pushState(null, '', url);
+    filterProjects();
+  }));
+  filters.hidden = false;
+  filterProjects();
+  addEventListener('popstate', filterProjects);
+</script>
+<style>
+  h1 { margin-bottom: 48px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; align-items: center; }
+  .filters button { font-size: 15px; font-weight: 500; height: 44px; padding: 0 18px; border-radius: 100px; border: 1px solid var(--line-strong); }
+  .filters button:hover { background: var(--surface); }
+  .filters button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .filters span { color: var(--copy); margin-left: auto; font-size: 14px; }
+  @media (max-width: 639px) {
+    .filters button { padding-inline: 12px; font-size: 14px; }
+    .filters span { margin: 8px 0 0; width: 100%; }
+  }
+</style>

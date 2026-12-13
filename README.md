@@ -1,14 +1,21 @@
-# Personal Website
+# Manuja Medhankara
 
-> Personal portfolio of Manuja Medhankara — Linux Systems Engineer & Full-Stack Web Developer.
+An Astro portfolio with a static project archive. Use Node 22.12 or later.
 
-🌐 **Live Site:** [manuja.dev](https://manuja.dev)
+```sh
+npm ci
+npm run dev
+```
 
----
+Run `npm run check` for type diagnostics, `npm run build` to generate the site in `dist/`, and `npm run preview` to serve that build locally.
 
-## 🛠️ Tech Stack
+## Editing the portfolio
 
-- **Framework:** Astro
-- **Language:** TypeScript
-- **Styling:** Tailwind CSS
-- **Icons:** Lucide Icons
+- Update the profile, networks and skills in `src/data/site.ts`.
+- Add projects to `src/data/projects.ts`. Keep each slug unique and stable. The first three featured entries appear on the homepage. Use a null link for a private or upcoming project.
+- The archive, project pages, structured metadata and plain text summary all read that data at build time. The archive accepts a category query parameter and supports browser history.
+- The supplied portrait lives in `public/profile.jpg`. The decorative lettering is a separate SVG in `Hero.astro`. Replace `public/share.jpg` with a new desktop homepage capture when changing the introduction.
+- The layout owns site navigation, metadata, local fonts and the contact footer. Page components own their styles. Shared typography, colors, focus states and breakpoints live in `src/styles/global.css`.
+- The design-taste-frontend runtime in `public/assets/` handles the navigation sheet, entrance and About text highlight. Keep custom styles and interactions in `src/`.
+
+The production analytics tag only runs on manuja.dev. The existing GitHub Pages workflow deploys from main.
