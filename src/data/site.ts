@@ -13,8 +13,8 @@ export const siteConfig = {
 } as const;
 
 export const skills = [
-  ['Linux systems', 'Arch Linux, Debian, Ubuntu, systemd, Docker, Nginx'],
-  ['Web development', 'TypeScript, Astro, Svelte, React, Next.js, PostgreSQL'],
+  ['Linux systems', 'Arch Linux, NixOS, Debian, Ubuntu, systemd, Docker, Nginx'],
+  ['Web development', 'TypeScript, Astro, Svelte, React, Next.js, Tailwind CSS, PostgreSQL'],
   ['Desktop & automation', 'Rust, Tauri, GTK4, Python, Bash, SQLite'],
   ['Security', 'Linux hardening, CIS Benchmarks, OWASP'],
 ];

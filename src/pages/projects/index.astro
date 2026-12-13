@@ -48,9 +48,14 @@ import { categories, projects } from '../../data/projects';
 <style>
   h1 { margin-bottom: 48px; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; align-items: center; }
-  .filters button { font-size: 15px; font-weight: 500; height: 44px; padding: 0 18px; border-radius: 100px; border: 1px solid var(--line-strong); }
-  .filters button:hover { background: var(--surface); }
-  .filters button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .filters button {
+    font-size: 15px; font-weight: 500; height: 44px; padding: 0 18px; border-radius: 100px; border: 1px solid var(--line-strong);
+    transition: background-color 150ms var(--m-ease, ease), color 150ms var(--m-ease, ease), border-color 150ms var(--m-ease, ease), transform 90ms var(--m-ease, ease);
+  }
+  .filters button:hover { background: var(--surface); transform: translateY(-1px); }
+  .filters button:active { transform: translateY(1px) scale(.985); }
+  .filters button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .filters button[aria-pressed=true]:hover { background: var(--ink); }
   .filters span { color: var(--copy); margin-left: auto; font-size: 14px; }
   @media (max-width: 639px) {
     .filters button { padding-inline: 12px; font-size: 14px; }

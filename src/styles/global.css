@@ -52,7 +52,7 @@ button, a { -webkit-tap-highlight-color: transparent; scroll-margin-block-start:
 main:focus-visible { outline-offset: -3px; }
 .period { color: var(--accent); }
 html .btn { padding-inline: 25px; gap: 12px; text-decoration: none; }
-html[data-buttons] .btn.btn--secondary { background: var(--bg); border: 1px solid var(--line-strong); }
+html[data-buttons] .btn.btn--secondary { background: var(--bg); border: 1px solid var(--line-strong); text-decoration: none; }
 html .nav__logo { min-height: 44px; }
 html .nav__logo svg { height: 34px; }
 .nav.nav--centre .nav__links { gap: clamp(8px, 1.4vw, 24px); }

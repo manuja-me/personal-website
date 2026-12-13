@@ -20,9 +20,23 @@ const { project, next } = Astro.props;
         <span>{categories[project.category]}{project.release && ' · ' + project.release}</span>
         <h1>{project.title}<span class="period">.</span></h1>
         <p>{project.description}</p>
-        {project.link ? <a class="btn btn--primary" href={project.link.href}>
-          {project.link.kind === 'site' ? 'Visit website' : 'View on GitHub'} <ArrowUpRight size={18} />
-        </a> : project.release !== 'Upcoming' && <div class="private"><Lock size={17} /> Private repository</div>}
+        {project.site || project.source ? (
+          <div class="btn-row">
+            {project.site && (
+              <a class="btn btn--primary" href={project.site}>
+                Visit website <ArrowUpRight size={18} />
+              </a>
+            )}
+            {project.source && (
+              <a class:list={['btn', project.site ? 'btn--secondary' : 'btn--primary']} href={project.source}>
+                View on GitHub <ArrowUpRight size={18} />
+              </a>
+            )}
+          </div>
+        ) : null}
+        {project.privateRepo && !project.source && (
+          <div class="private"><Lock size={17} /> Private repository</div>
+        )}
       </div>
       <div class="artwork"><ProjectArt project={project} /></div>
     </div>
@@ -45,7 +59,8 @@ const { project, next } = Astro.props;
   .intro { align-items: center; }
   .intro h1 { font-size: clamp(44px, 5.6vw, 88px); margin: 20px 0; }
   .intro p { font-size: clamp(18px, 1.55vw, 22px); max-width: 48ch; margin: 24px 0 32px; }
-  .private { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .private { display: flex; gap: 8px; align-items: center; font-weight: 500; margin-top: 16px; color: var(--copy); }
   .artwork { border-radius: 18px; overflow: hidden; aspect-ratio: 1.2; }
   h2 { font-size: clamp(30px, 3vw, 48px); }
   p { font-size: 18px; line-height: 1.65; margin-top: 18px; color: var(--copy); }

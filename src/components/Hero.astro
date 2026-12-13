@@ -20,8 +20,8 @@ import { siteConfig } from '../data/site';
           data-source="client" data-subject="portrait" fetchpriority="high" />
         <svg class="signature" viewBox="0 0 250 112" fill="none" aria-hidden="true">
           <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-            <path stroke-width="3.2" d="M10 78C32 57 73 4 62 12S17 95 30 88C40 81 82 12 87 13S46 98 64 84C76 74 117 5 123 6C131 8 80 84 97 76L124 51C115 47 99 81 111 72L126 55Q113 83 136 58L143 49 134 68Q163 29 153 54C142 79 170 47 171 44Q153 77 183 44Q173 69 198 41C178 94 152 103 168 79Q179 66 219 36C211 29 192 61 204 55L221 36C212 53 217 54 240 34"/>
-            <path stroke-width="2.5" d="M199 30l3-5M40 104Q124 74 228 62Q170 69 134 82"/>
+            <path class="sig-main" pathLength="100" stroke-width="3.2" d="M10 78C32 57 73 4 62 12S17 95 30 88C40 81 82 12 87 13S46 98 64 84C76 74 117 5 123 6C131 8 80 84 97 76L124 51C115 47 99 81 111 72L126 55Q113 83 136 58L143 49 134 68Q163 29 153 54C142 79 170 47 171 44Q153 77 183 44Q173 69 198 41C178 94 152 103 168 79Q179 66 219 36C211 29 192 61 204 55L221 36C212 53 217 54 240 34"/>
+            <path class="sig-flourish" pathLength="100" stroke-width="2.5" d="M199 30l3-5M40 104Q124 74 228 62Q170 69 134 82"/>
           </g>
         </svg>
       </div>
@@ -47,6 +47,25 @@ import { siteConfig } from '../data/site';
     tick();
     setInterval(tick, 60_000);
   }, 60_000 - (Date.now() % 60_000));
+
+  const html = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const shot = /HeadlessChrome/.test(navigator.userAgent) && html.dataset.motion !== 'live';
+  if (!reduced && !shot && html.dataset.motion !== 'off' && html.classList.contains('m-enter') && !html.classList.contains('m-enter-done')) {
+    const main = document.querySelector<SVGPathElement>('.sig-main');
+    const flourish = document.querySelector<SVGPathElement>('.sig-flourish');
+    const ease = 'cubic-bezier(.22, 1, .36, 1)';
+    if (main) {
+      main.style.strokeDasharray = '102';
+      main.animate([{ strokeDashoffset: 102 }, { strokeDashoffset: 0 }], { duration: 780, delay: 420, easing: ease, fill: 'both' })
+        .finished.then(() => { main.style.strokeDasharray = ''; }, () => {});
+    }
+    if (flourish) {
+      flourish.style.strokeDasharray = '102';
+      flourish.animate([{ strokeDashoffset: 102 }, { strokeDashoffset: 0 }], { duration: 420, delay: 1020, easing: ease, fill: 'both' })
+        .finished.then(() => { flourish.style.strokeDasharray = ''; }, () => {});
+    }
+  }
 </script>
 
 <style>
@@ -71,9 +90,16 @@ import { siteConfig } from '../data/site';
     max-width: 25em;
   }
   .hero .btn-row { margin-top: clamp(28px, 4.5svh, 48px); gap: 16px; }
-  .hero .hero__media { border-radius: 18px; max-height: 720px; align-self: center; width: 100%; }
+  .hero .hero__media {
+    border-radius: 18px;
+    max-height: 720px;
+    align-self: center;
+    width: 100%;
+    border: 1px solid var(--line);
+    box-shadow: 0 22px 50px -32px rgb(0 0 0 / .24);
+  }
   .hero .hero__media img { object-position: center 39%; }
-  .signature { color: #1748e8; position: absolute; bottom: 5%; right: 5%; width: 43%; }
+  .signature { color: #1748e8; position: absolute; bottom: 5%; right: 5%; width: 43%; filter: drop-shadow(0 1px 10px rgb(255 255 255 / .45)); }
   .hero-meta {
     border-top: 1px solid var(--line);
     padding-top: 18px;
@@ -86,14 +112,17 @@ import { siteConfig } from '../data/site';
   .location span { height: 4px; width: 4px; border-radius: 50%; background: var(--muted); margin: 0 2px; }
   time { font-variant-numeric: tabular-nums; text-align: right; }
   @media (min-width: 1024px) {
+    .hero .hero__grid { align-items: stretch; }
     .hero .hero__text {
-      align-self: start;
+      align-self: stretch;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      justify-content: space-between;
-      min-height: min(94%, 620px);
+      padding-bottom: 0;
     }
+    .hero h1 { margin-top: clamp(20px, 2.8svh, 32px); }
+    .hero .hero__lead { margin-top: clamp(18px, 2.4svh, 28px); }
+    .hero .btn-row { margin-top: auto; padding-top: clamp(24px, 3.2svh, 36px); }
     .hero .hero__media { align-self: start; }
   }
   @media (min-width: 1024px) and (max-height: 760px) {

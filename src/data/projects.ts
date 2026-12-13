@@ -13,7 +13,9 @@ export interface Project {
   description: string;
   stack: string[];
   highlights: string[];
-  link: { kind: 'source' | 'site'; href: string } | null;
+  site?: string;
+  source?: string;
+  privateRepo?: boolean;
   platform?: string;
   release?: string;
 }
@@ -34,22 +36,23 @@ export const projects: Project[] = [
       'On supported TUF and ROG models, the app uses the Linux kernel’s ASUS driver to switch thermal profiles and set charge limits.',
     ],
     platform: 'Linux',
-    link: { kind: 'source', href: 'https://github.com/manuja-me/g-helper-linux' },
+    privateRepo: true,
   },
   {
     slug: 'zenith',
     title: 'Zenith Habit Tracker',
     category: 'web',
     featured: true,
-    description: 'A self-hosted habit tracker with a 52-week activity calendar and offline support.',
-    stack: ['Next.js', 'TypeScript', 'React', 'Supabase'],
+    description: 'A self-hosted habit tracker and daily planner with a 52-week consistency heatmap and offline support.',
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase'],
     highlights: [
       'Track a routine you want to build or gradually stretch the interval between habits you want to break.',
       'Vim shortcuts move between entries. Changes appear immediately while the app saves them to PostgreSQL.',
-      'The app works offline, keeps open tabs in sync and offers a PIN lock for privacy.',
+      'The app works offline, keeps open tabs in sync and offers a 6-digit Scrypt PIN lock for privacy.',
     ],
     platform: 'Web',
-    link: { kind: 'source', href: 'https://github.com/manuja-me/habit-tracker' },
+    site: 'https://habits.manuja.dev',
+    source: 'https://github.com/manuja-me/habit-tracker',
   },
   {
     slug: 'vulnradar',
@@ -58,27 +61,27 @@ export const projects: Project[] = [
     category: 'security',
     featured: true,
     description: 'A desktop app that brings web security headers, TLS settings and email authentication checks into one report.',
-    stack: ['Rust', 'Tauri', 'Svelte', 'SQLite'],
+    stack: ['Rust', 'Tauri', 'Svelte', 'Tailwind CSS', 'SQLite'],
     highlights: [
       'Site owners can review HTTP response headers and TLS settings together with their domain’s SPF and DMARC records.',
       'A Rust backend handles the checks asynchronously. The Svelte interface runs inside a native Tauri window.',
       'The app stores findings locally in SQLite and can turn them into a prompt for remediation guidance.',
     ],
     platform: 'Linux, macOS, Windows',
-    link: { kind: 'source', href: 'https://github.com/manuja-me/vuln-radar' },
+    source: 'https://github.com/manuja-me/vuln-radar',
   },
   {
     slug: 'linux-configs',
     title: 'Linux Hardening & Configs',
     category: 'linux',
     release: 'Upcoming',
-    description: 'A set of reproducible NixOS and Arch Linux workstation configurations, currently in development.',
+    description: 'Reproducible NixOS Flakes and Arch Linux Hyprland workstation configurations, with bootstrap scripts and hardening baselines in development.',
     stack: ['Arch Linux', 'NixOS Flakes', 'Hyprland', 'Bash', 'systemd'],
     highlights: [
       'NixOS Flakes and Home Manager modules describe the operating system and user environment together.',
-      'The Arch Linux setup brings together Hyprland, Waybar and a login screen, with snapshots for rolling back changes.',
+      'The Arch Linux setup brings together Hyprland, Waybar, Neovim and SDDM/GRUB themes with one-line bootstrap and snapshot rollback scripts.',
     ],
-    link: null,
+    source: 'https://github.com/manuja-me/Linux-Configs',
   },
   {
     slug: 'vpn-gate',
@@ -92,20 +95,20 @@ export const projects: Project[] = [
       'The Rust backend manages OpenVPN sessions and cleans up routes when you disconnect. The desktop app includes live diagnostics and an updater.',
     ],
     platform: 'Windows 10 and 11',
-    link: { kind: 'source', href: 'https://github.com/manuja-me/vpngate-desktop' },
+    source: 'https://github.com/manuja-me/vpngate-desktop',
   },
   {
     slug: 'kumana-guest',
     title: 'Kumana Guest',
     category: 'web',
     description: 'A direct booking site for villas near the national park, with live room availability and online payments.',
-    stack: ['Next.js', 'React', 'Prisma', 'PostgreSQL', 'PayHere'],
+    stack: ['Next.js', 'React', 'Prisma', 'PostgreSQL', 'Tailwind CSS', 'PayHere'],
     highlights: [
       'Guests choose dates in a shared availability calendar and see the total for a multi-night stay in their chosen currency.',
       'PayHere processes the payment. A webhook matches the result to the reservation in PostgreSQL.',
     ],
     platform: 'Web',
-    link: { kind: 'site', href: 'https://kumanaguest.com' },
+    site: 'https://kumanaguest.com',
   },
   {
     slug: 'synapse',
@@ -115,11 +118,11 @@ export const projects: Project[] = [
     description: 'A desktop study app for turning course PDFs into practice questions, flashcards and timed exams.',
     stack: ['Rust', 'Tauri', 'React', 'Tailwind CSS'],
     highlights: [
-      'Synapse extracts text from a PDF in memory and prepares prompts for Claude or Gemini.',
+      'Prompt Studio builds structured JSON-enforcing prompts for your PDF course materials, then validates and imports the generated MCQ decks locally.',
       'Students can review questions with keyboard shortcuts and take timed tests offline. Questions and progress stay on the device.',
     ],
     platform: 'Linux, macOS, Windows',
-    link: { kind: 'source', href: 'https://github.com/manuja-me/synapse-mcq-desktop' },
+    source: 'https://github.com/manuja-me/synapse-mcq-desktop',
   },
   {
     slug: 'apex',
@@ -133,7 +136,7 @@ export const projects: Project[] = [
       'Built-in workflows cover planning, testing, reviewing and committing changes. OmniRoute manages connections to multiple model providers.',
     ],
     platform: 'Linux, macOS, Windows',
-    link: null,
+    privateRepo: true,
   },
   {
     slug: 'heckzar',
@@ -143,38 +146,40 @@ export const projects: Project[] = [
     description: 'A browser extension for reviewing the technology and security settings of a website.',
     stack: ['JavaScript', 'Manifest V3', 'Web APIs'],
     highlights: [
-      'A single browser panel brings together framework information, HTTP headers and certificate details.',
+      'A single browser panel brings together framework information, HTTP headers and certificate details via heckzar.app.',
       'Teams can export their findings as a Markdown document for a project review.',
     ],
-    platform: 'Chrome, Chromium, Edge, Brave',
-    link: { kind: 'source', href: 'https://github.com/TeskillLabs/heckzar-extension' },
+    platform: 'Chrome, Chromium, Edge, Brave, Firefox',
+    site: 'https://heckzar.app',
+    privateRepo: true,
   },
   {
     slug: 'ieee-uwu',
     title: 'IEEE UWU Student Branch Portal',
     category: 'web',
-    release: 'Preview',
     description: 'A shared home for IEEE student societies and their events at Uva Wellassa University.',
-    stack: ['Next.js', 'React', 'TypeScript', 'Motion'],
+    stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Motion'],
     highlights: [
       'Each society has a distinct visual identity within a shared page structure.',
       'A single calendar supplies events to the homepage, the individual society pages and the events directory.',
     ],
     platform: 'Web',
-    link: { kind: 'site', href: 'https://ieee-uwu-student-branch.vercel.app' },
+    site: 'https://www.ieeeuwu.org',
+    source: 'https://github.com/IEEEUWU/ieee-frontend',
   },
   {
     slug: 'lan-challenge',
     title: 'LAN Challenge 3D',
     category: 'web',
     description: 'A tournament website with live results for the Call of Duty 4 competition at Uva Wellassa University.',
-    stack: ['Next.js', 'Three.js', 'WebGL', 'TypeScript', 'Web Audio'],
+    stack: ['Next.js', 'Three.js', 'WebGL', 'TypeScript', 'Tailwind CSS', 'Web Audio'],
     highlights: [
       'Referees manage rosters and results through one interface. Scores update on a live leaderboard for spectators.',
       'The venue display combines a fullscreen scoreboard with Web Audio effects. The site pauses 3D rendering when the scene leaves the screen.',
     ],
     platform: 'Web',
-    link: { kind: 'source', href: 'https://github.com/CSTUWU/Lan-Challenge' },
+    site: 'https://lan-challenge.vercel.app',
+    source: 'https://github.com/CSTUWU/lan-challenge',
   },
   {
     slug: 'portfolio',
@@ -186,7 +191,7 @@ export const projects: Project[] = [
       'One project list supplies the homepage, archive, individual project pages and machine-readable summaries.',
       'Every project has its own URL. The pages work without JavaScript, with client-side enhancements for filtering and navigation.',
     ],
-    link: { kind: 'site', href: '/' },
+    site: '/',
   },
   {
     slug: 'sinhala-explainer',
@@ -198,6 +203,6 @@ export const projects: Project[] = [
       'The skills accept documentation, articles, slide decks, PDFs and source code.',
       'Readers can choose a detailed lesson, a quick summary or an explanation limited to the supplied material.',
     ],
-    link: { kind: 'source', href: 'https://github.com/manuja-me/sinhala-explainer' },
+    source: 'https://github.com/manuja-me/sinhala-explainer',
   },
 ];

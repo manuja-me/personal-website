@@ -36,7 +36,8 @@ const graph = {
         '@type': project.platform ? 'SoftwareApplication' : 'SoftwareSourceCode',
         name: project.title, author: person, description, url: canonical,
         operatingSystem: project.platform,
-        codeRepository: project.link?.kind === 'source' ? project.link.href : undefined,
+        codeRepository: project.source,
+        sameAs: project.site && project.site !== '/' ? project.site : undefined,
       } : {
         '@type': 'ItemList',
         itemListElement: projects.map((p, index) => ({
