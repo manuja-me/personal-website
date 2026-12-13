@@ -1,340 +1,47 @@
 ---
-import { ArrowUpRight, Github, Linkedin, Copy } from 'lucide-astro';
-import Button from './ui/Button.astro';
-import TextRoll from './ui/TextRoll.astro';
+import { ArrowDown, Globe2, Mail } from 'lucide-astro';
+import Socials from './Socials.astro';
 import { siteConfig } from '../data/site';
-
-const telemetry = [
-  { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Cinematic Portfolio' },
-  { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
-  { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
-  { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },
-];
 ---
-
-<section id="hero" class="relative isolate min-h-[100dvh] overflow-hidden flex flex-col justify-between pt-24 pb-12 border-b border-line bg-ink" aria-labelledby="hero-title">
-  <!-- Interactive Canvas Signal Field -->
-  <canvas class="absolute inset-0 -z-10 size-full pointer-events-auto" data-signal-field aria-hidden="true"></canvas>
-
-  <!-- Dark Atmospheric Vignettes -->
-  <div class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-ink via-ink/80 to-transparent" aria-hidden="true"></div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-ink/90 to-transparent" aria-hidden="true"></div>
-
-  <div class="shell relative z-10 flex-1 flex flex-col justify-between gap-10">
-    <!-- Top System Eyebrow & Availability Badge -->
-    <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-mute border-b border-line pb-4">
-      <div class="flex items-center gap-2">
-        <span class="size-2 rounded-full bg-signal animate-pulse"></span>
-        <span class="font-bold tracking-[0.06em] text-bone uppercase">{siteConfig.availability}</span>
+<section id="hero" class="hero hero--split" data-enter aria-labelledby="hero-h">
+  <div class="wrap">
+    <div class="hero-text grid hero__grid">
+      <div class="hero__text span-7">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Available for work</p>
+        <h1 id="hero-h" aria-label={siteConfig.author}>Manuja<br />Medhankara<span class="period">.</span></h1>
+        <p class="hero__lead">I’m a Linux systems engineer and full-stack developer building web applications, desktop tools, and the infrastructure behind them.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#projects">View projects <ArrowDown size={18} /></a>
+          <a class="btn btn--secondary" href="#contact"><Mail size={18} /> Get in touch</a>
+        </div>
       </div>
-      <div class="flex items-center gap-3 text-dim">
-        <span>{siteConfig.location.toUpperCase()}</span>
-        <span>•</span>
-        <span>{siteConfig.timezone}</span>
+      <div class="hero__media span-5 m-zoom">
+        <img src="/profile.jpg" width="1013" height="1136" alt="Manuja Medhankara in front of green hills"
+          data-source="client" data-subject="portrait" fetchpriority="high" />
+        <svg class="signature" viewBox="0 0 250 112" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke-width="3.2" d="M10 78C32 57 73 4 62 12S17 95 30 88C40 81 82 12 87 13S46 98 64 84C76 74 117 5 123 6C131 8 80 84 97 76L124 51C115 47 99 81 111 72L126 55Q113 83 136 58L143 49 134 68Q163 29 153 54C142 79 170 47 171 44Q153 77 183 44Q173 69 198 41C178 94 152 103 168 79Q179 66 219 36C211 29 192 61 204 55L221 36C212 53 217 54 240 34"/>
+            <path stroke-width="2.5" d="M199 30l3-5M40 104Q124 74 228 62Q170 69 134 82"/>
+          </g>
+        </svg>
       </div>
     </div>
-
-    <!-- Main Typographic Poster Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-6 sm:py-10">
-      <!-- Left Column: Typography & Bio (7 cols) -->
-      <div class="lg:col-span-7 space-y-6">
-        <div class="font-mono text-xs font-bold tracking-[0.06em] text-signal uppercase">
-          // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
-        </div>
-
-        <h1
-          id="hero-main-title"
-          class="font-display text-4xl sm:text-6xl md:text-7xl lg:text-[5.8rem] font-black uppercase tracking-tighter leading-[0.9] text-bone cursor-pointer select-text"
-          title="Click to scramble typography"
-        >
-          <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
-          <span class="decrypt-line block text-signal" data-value="MEDHANKARA">MEDHANKARA</span>
-        </h1>
-
-        <p class="text-base sm:text-lg text-mute max-w-2xl leading-relaxed pt-1">
-          {siteConfig.description}
-        </p>
-
-        <!-- Kairo Interactive Action Bar -->
-        <div class="flex flex-wrap items-center gap-3 pt-3">
-          <Button
-            label="Initiate Contact"
-            href={`mailto:${siteConfig.email}?subject=Engineering%20Inquiry%20from%20Portfolio`}
-            variant="signal"
-            icon={true}
-            class="h-12 px-6 font-mono text-xs font-bold"
-          />
-
-          <Button
-            label="All Projects"
-            href="/projects"
-            variant="outline"
-            icon={true}
-            class="h-12 px-5 font-mono text-xs font-semibold"
-          />
-
-          <Button
-            label="Resume"
-            href="/resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="outline"
-            icon={true}
-            class="h-12 px-5 font-mono text-xs font-semibold"
-          />
-
-          <button
-            type="button"
-            class="btn group border border-line-strong text-bone hover:text-ink h-12 px-5 font-mono text-xs font-semibold cursor-pointer"
-            title="Copy Email Address"
-            data-copy={siteConfig.email}
-            data-copied-text="COPIED!"
-            data-btn
-          >
-            <span class="btn-fill bg-bone" aria-hidden="true"></span>
-            <span class="flex items-center gap-2">
-              <Copy class="size-3.5 text-signal group-hover:text-ink transition-colors" />
-              <span data-copy-label>Copy Email</span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Right Column: Interactive Telemetry Card & Portrait Layer (5 cols) -->
-      <div class="lg:col-span-5 relative flex flex-col justify-end">
-        <!-- ASCII Portrait Layer (Backdrop) -->
-        <div class="relative w-full max-w-md mx-auto aspect-square overflow-hidden rounded-2xl border border-line bg-ink-2/90 shadow-2xl p-6 flex flex-col justify-between group">
-          <!-- ASCII background image with blend -->
-          <div class="absolute inset-0 opacity-25 mix-blend-screen pointer-events-none select-none overflow-hidden">
-            <picture class="w-full h-full flex items-center justify-center">
-              <source srcset="/profile.svg" type="image/svg+xml" />
-              <source srcset="/profile.webp" type="image/webp" />
-              <img
-                src="/profile.jpg"
-                alt="Manuja Medhankara portrait in digital ASCII art"
-                width="800"
-                height="800"
-                class="w-full h-full object-contain filter grayscale contrast-125"
-                loading="eager"
-              />
-            </picture>
-          </div>
-
-          <!-- Card Header -->
-          <div class="relative z-10 flex items-center justify-between border-b border-line pb-3">
-            <div class="flex items-center gap-2">
-              <span class="size-2 rounded-full bg-signal"></span>
-              <span class="font-mono text-label text-bone uppercase tracking-[0.06em]">SYSTEM TELEMETRY</span>
-            </div>
-            <span class="font-mono text-[10px] text-mute uppercase tracking-[0.04em]">LIVE METRICS</span>
-          </div>
-
-          <!-- Central Metrics Display -->
-          <div class="relative z-10 py-6 space-y-4" id="telemetry-deck">
-            <div class="space-y-1">
-              <div class="flex items-baseline gap-1">
-                <span id="telemetry-val" class="font-display text-5xl sm:text-6xl font-black text-signal tracking-tight leading-none">
-                  {telemetry[0].value}
-                </span>
-                <span id="telemetry-sfx" class="font-display text-2xl font-bold text-bone">
-                  {telemetry[0].suffix}
-                </span>
-              </div>
-              <p id="telemetry-lbl" class="font-mono text-xs text-mute uppercase tracking-[0.06em]">
-                {telemetry[0].label}
-              </p>
-            </div>
-
-            <div class="flex items-center justify-between pt-2 border-t border-line/60">
-              <span class="font-mono text-[11px] text-dim">VERIFIED BENCHMARK</span>
-              <span id="telemetry-prj" class="font-mono text-[11px] text-signal font-semibold uppercase tracking-[0.04em]">
-                {telemetry[0].project}
-              </span>
-            </div>
-          </div>
-
-          <!-- Card Footer Progress Ticks -->
-          <div class="relative z-10 flex gap-1.5 pt-2 border-t border-line">
-            {telemetry.map((_, i) => (
-              <span class="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
-                <span
-                  class={`telemetry-tick absolute inset-0 bg-signal origin-left transition-transform duration-500 ${i === 0 ? 'scale-x-100' : 'scale-x-0'}`}
-                  data-tick-idx={i}
-                ></span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Domains Strip & Socials -->
-    <div class="border-t border-line pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-xs text-mute">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-bold text-bone uppercase tracking-[0.06em]">DOMAINS:</span>
-        <a href="#skills" class="hover:text-signal transition-colors">Linux Systems</a>
-        <span class="text-dim">/</span>
-        <a href="#skills" class="hover:text-signal transition-colors">Server Infrastructure</a>
-        <span class="text-dim">/</span>
-        <a href="#skills" class="hover:text-signal transition-colors">Full-Stack Web Dev</a>
-        <span class="text-dim">/</span>
-        <a href="#skills" class="hover:text-signal transition-colors">Security &amp; Hardening</a>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <a
-          href={siteConfig.socials.github}
-          target="_blank"
-          rel="me noopener noreferrer"
-          class="flex items-center gap-1.5 text-bone hover:text-signal transition-colors"
-          aria-label="GitHub profile"
-        >
-          <Github class="size-3.5" />
-          <span>GitHub</span>
-        </a>
-        <span class="text-dim">•</span>
-        <a
-          href={siteConfig.socials.linkedin}
-          target="_blank"
-          rel="me noopener noreferrer"
-          class="flex items-center gap-1.5 text-bone hover:text-signal transition-colors"
-          aria-label="LinkedIn profile"
-        >
-          <Linkedin class="size-3.5" />
-          <span>LinkedIn</span>
-        </a>
-      </div>
+    <div class="hero-meta">
+      <Socials />
+      <div class="location"><Globe2 size={18} strokeWidth={1.65} />{siteConfig.location}<span aria-hidden="true"></span><time id="local-time">UTC+05:30</time></div>
     </div>
   </div>
 </section>
-
 <script>
-  function initHeroScramble() {
-    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // Decrypt scramble effect on click & intro
-    const mainTitle = document.getElementById('hero-main-title');
-    if (mainTitle) {
-      const lineElements = mainTitle.querySelectorAll('.decrypt-line') as NodeListOf<HTMLElement>;
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$*-_+/';
-
-      function runDecrypt() {
-        if (isReduced) return;
-        lineElements.forEach((lineEl) => {
-          const original = lineEl.getAttribute('data-value') || lineEl.innerText.trim();
-          let iteration = 0;
-          const interval = setInterval(() => {
-            lineEl.innerText = original
-              .split('')
-              .map((char, index) => {
-                if (char === ' ') return ' ';
-                if (index < iteration) return original[index];
-                return chars[Math.floor(Math.random() * chars.length)];
-              })
-              .join('');
-
-            if (iteration >= original.length) {
-              clearInterval(interval);
-              lineEl.innerText = original;
-            }
-            iteration += 0.5;
-          }, 25);
-        });
-      }
-
-      mainTitle.addEventListener('click', runDecrypt);
-      // Synchronize intro scramble with iris loader reveal
-      if (!document.documentElement.classList.contains('is-loading')) {
-        setTimeout(runDecrypt, 300);
-      } else {
-        document.addEventListener('kairo:intro', () => setTimeout(runDecrypt, 180), { once: true });
-      }
-    }
-
-    // Telemetry Card Carousel with smooth progress ticks & kairo:pulse signal
-    const telemetryData = [
-      { value: '100', suffix: '/100', label: 'Lighthouse Performance Score', project: 'Cinematic Portfolio' },
-      { value: '590', suffix: 'KB', label: 'Zero-Dependency Native Binary', project: 'G-Helper Linux' },
-      { value: '0', suffix: 'ms', label: 'Optimistic State Response', project: 'Zenith Tracker' },
-      { value: 'v1.0', suffix: '', label: 'Security Auditor Workstation', project: 'VulnRadar' },
-    ];
-
-    let currentIdx = 0;
-    const valEl = document.getElementById('telemetry-val');
-    const sfxEl = document.getElementById('telemetry-sfx');
-    const lblEl = document.getElementById('telemetry-lbl');
-    const prjEl = document.getElementById('telemetry-prj');
-    const deck = document.getElementById('telemetry-deck');
-    const ticks = document.querySelectorAll('.telemetry-tick') as NodeListOf<HTMLElement>;
-
-    const HOLD = 3800;
-
-    function pulseCanvas() {
-      if (deck) {
-        const box = deck.getBoundingClientRect();
-        document.dispatchEvent(
-          new CustomEvent('kairo:pulse', {
-            detail: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
-          })
-        );
-      }
-    }
-
-    function switchTelemetry(idx: number) {
-      if (!valEl || !sfxEl || !lblEl || !prjEl) return;
-      currentIdx = idx % telemetryData.length;
-      const item = telemetryData[currentIdx];
-
-      if (!isReduced && deck) {
-        deck.style.opacity = '0';
-        deck.style.transform = 'translateY(6px)';
-        deck.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-        setTimeout(() => {
-          valEl.innerText = item.value;
-          sfxEl.innerText = item.suffix;
-          lblEl.innerText = item.label;
-          prjEl.innerText = item.project;
-          deck.style.opacity = '1';
-          deck.style.transform = 'translateY(0)';
-          pulseCanvas();
-        }, 250);
-      } else {
-        valEl.innerText = item.value;
-        sfxEl.innerText = item.suffix;
-        lblEl.innerText = item.label;
-        prjEl.innerText = item.project;
-      }
-
-      ticks.forEach((tick, i) => {
-        tick.style.transition = 'none';
-        if (i < currentIdx) {
-          tick.style.transform = 'scaleX(1)';
-        } else if (i === currentIdx) {
-          tick.style.transform = 'scaleX(0)';
-          requestAnimationFrame(() => {
-            tick.style.transition = `transform ${HOLD}ms linear`;
-            tick.style.transform = 'scaleX(1)';
-          });
-        } else {
-          tick.style.transform = 'scaleX(0)';
-        }
-      });
-    }
-
-    // Start initial tick animation
-    if (ticks.length) {
-      ticks[0].style.transition = `transform ${HOLD}ms linear`;
-      ticks[0].style.transform = 'scaleX(1)';
-    }
-
-    setInterval(() => {
-      switchTelemetry(currentIdx + 1);
-    }, HOLD);
+  const clock = document.querySelector<HTMLTimeElement>('#local-time')!;
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Colombo', hour: 'numeric', minute: '2-digit', second: '2-digit',
+  });
+  function tick() {
+    const now = new Date();
+    clock.dateTime = now.toISOString();
+    clock.textContent = format.format(now);
   }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initHeroScramble);
-  } else {
-    initHeroScramble();
-  }
+  tick();
+  setInterval(tick, 1000);
 </script>

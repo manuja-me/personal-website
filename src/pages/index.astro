@@ -2,24 +2,10 @@
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import About from '../components/About.astro';
-import Skills from '../components/Skills.astro';
 import Projects from '../components/Projects.astro';
-import Contact from '../components/Contact.astro';
 ---
-
-<Layout preloader>
-  <!-- Motion-First Hero Section with Canvas Signal Field -->
+<Layout>
   <Hero />
-
-  <!-- 01 // About & Specification Dossier -->
-  <About />
-
-  <!-- 02 // Capabilities Modular Bento Grid -->
-  <Skills />
-
-  <!-- 03 // Selected Works & Featured Projects -->
   <Projects />
-
-  <!-- 04 // Inquiries & Transmission Section -->
-  <Contact />
+  <About />
 </Layout>

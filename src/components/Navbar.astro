@@ -1,167 +1,75 @@
 ---
-import Button from './ui/Button.astro';
-import TextRoll from './ui/TextRoll.astro';
-import { siteConfig } from '../data/site';
-
-const navItems = [
-  { label: 'About', href: '/#about' },
-  { label: 'Capabilities', href: '/#skills' },
-  { label: 'Featured', href: '/#projects' },
-  { label: 'All Projects', href: '/projects' },
-  { label: 'Contact', href: '/#contact' },
+import { ArrowUpRight, Menu, Moon, Sun } from 'lucide-astro';
+const home = Astro.url.pathname === '/';
+const links = [
+  ['Home', 'hero'], ['Projects', 'projects'], ['About', 'about'], ['Contact', 'contact'],
 ];
-
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 ---
-
-<header class="pointer-events-none fixed inset-x-0 top-0 z-[70]" data-nav>
-  <div class="shell flex h-20 items-center justify-between gap-6">
-    <!-- Brand / Kairo Logo Mark Identifier -->
-    <a
-      href="/"
-      class="group pointer-events-auto flex items-center gap-3 text-bone focus:outline-none"
-      aria-label={`${siteConfig.author} home`}
-      data-nav-item
-      data-label="Home"
-    >
-      <div class="relative size-8 shrink-0 flex items-center justify-center">
-        <svg viewBox="0 0 32 32" class="size-8 shrink-0 overflow-visible" aria-hidden="true" data-logo-mark>
-          <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="2" opacity="0.9" />
-          <g data-logo-hand style="transform-origin: 16px 16px">
-            <circle cx="16" cy="3.5" r="3.5" fill="var(--color-signal)" />
-          </g>
-        </svg>
-      </div>
-      <span class="font-display font-bold text-lg tracking-tight text-bone group-hover:text-signal transition-colors uppercase select-none">
-        {siteConfig.shortName}
-      </span>
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href={home ? '#top' : '/'} aria-label="Manuja Medhankara home">
+      <svg width="48" height="32" viewBox="0 0 48 32" aria-hidden="true">
+        <path d="M0 30 11 2h8l2 15L32 2h8l-7 28h-8l5-16-11 16h-4l-2-16-6 16Z" fill="currentColor"/>
+        <circle cx="42" cy="26" r="4.5" fill="var(--accent)"/>
+      </svg>
     </a>
-
-    <!-- Desktop Pill Navigation -->
-    <nav aria-label="Primary Navigation" class="pointer-events-auto hidden md:block" data-nav-item>
-      <ul
-        class="relative flex items-center rounded-full border border-line bg-ink-2/80 p-1 backdrop-blur-xl shadow-2xl"
-        data-nav-pill
-      >
-        <li
-          aria-hidden="true"
-          class="absolute inset-y-1 left-0 rounded-full bg-bone/10 opacity-0 pointer-events-none"
-          data-nav-highlight
-        ></li>
-        {navItems.map((item) => (
-          <li class="relative z-10">
-            <a
-              href={item.href}
-              class={`group flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-300 ${
-                isCurrent(item.href) ? 'text-bone' : 'text-mute hover:text-bone'
-              }`}
-              data-nav-link
-            >
-              <TextRoll text={item.label} />
-            </a>
-          </li>
-        ))}
-        <li
-          aria-hidden="true"
-          class="absolute inset-x-6 -bottom-px h-px origin-left bg-signal transition-transform duration-150"
-          style="transform: scaleX(0)"
-          data-nav-progress
-        ></li>
-      </ul>
+    <nav id="site-links" class="nav__links" aria-label="Main">
+      {links.map(([label, id]) => (
+        <div class="nav__item">
+          <a class="nav__link" data-section={id}
+            href={home ? '#' + id : id === 'projects' ? '/projects/' : id === 'hero' ? '/' : '/#' + id}
+            aria-current={(home ? id === 'hero' : id === 'projects' && Astro.url.pathname.startsWith('/projects')) ? 'page' : undefined}
+          >{label}</a>
+        </div>
+      ))}
     </nav>
-
-    <!-- Right Controls -->
-    <div class="pointer-events-auto flex items-center gap-2.5 sm:gap-3" data-nav-item>
-      <Button
-        label="Resume"
-        href="/resume.pdf"
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="outline"
-        icon={true}
-        class="hidden sm:inline-flex h-11 px-4 text-xs font-mono font-semibold"
-      />
-      <Button
-        label="Contact"
-        href="/#contact"
-        variant="signal"
-        icon={false}
-        class="h-11 px-5 text-xs font-mono font-bold"
-      />
-
-      <!-- Mobile Menu Toggle Button -->
-      <button
-        type="button"
-        class="grid size-11 place-items-center rounded-full border border-line bg-ink-2/80 backdrop-blur-xl text-bone md:hidden focus:outline-none"
-        aria-expanded="false"
-        aria-controls="mobile-menu"
-        aria-label="Toggle navigation menu"
-        data-menu-toggle
-      >
-        <span class="relative block h-3 w-5" aria-hidden="true">
-          <span
-            class="absolute inset-x-0 top-0 h-px bg-bone transition-[transform] duration-300 ease-out"
-            data-menu-line
-          ></span>
-          <span
-            class="absolute inset-x-0 bottom-0 h-px bg-bone transition-[transform] duration-300 ease-out"
-            data-menu-line
-          ></span>
-        </span>
+    <div class="nav__actions">
+      <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+        <Moon size={20} class="moon" /><Sun size={21} class="sun" />
       </button>
+      <a class="btn btn--secondary resume" href="/resume.pdf" target="_blank" rel="noopener">Résumé <ArrowUpRight size={17} /></a>
     </div>
+    <button class="nav__toggle" type="button" aria-label="Menu" aria-controls="site-links" aria-expanded="false"><Menu size={21} /></button>
   </div>
 </header>
 
-<!-- Fullscreen Mobile Drawer Overlay -->
-<div
-  id="mobile-menu"
-  class="invisible fixed inset-0 z-[65] bg-ink/98 backdrop-blur-2xl flex flex-col justify-between pt-24 pb-8"
-  style="clip-path: circle(0% at 95% 4%)"
-  data-menu
-  aria-hidden="true"
->
-  <div class="shell flex-1 flex flex-col justify-between">
-    <nav aria-label="Mobile Menu" class="my-auto py-8">
-      <ul class="flex flex-col gap-2">
-        {navItems.map((item, idx) => (
-          <li class="overflow-hidden border-b border-line/50 pb-2">
-            <a
-              href={item.href}
-              class="group flex items-baseline justify-between py-2 font-display text-[clamp(2rem,9vw,3.5rem)] font-bold tracking-tight text-bone hover:text-signal transition-colors"
-              data-menu-link
-            >
-              <TextRoll text={item.label} />
-              <span class="font-mono text-sm text-signal font-normal">{String(idx + 1).padStart(2, '0')}</span>
-            </a>
-          </li>
-        ))}
-        <li class="overflow-hidden pt-2">
-          <a
-            href="/resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="group flex items-baseline justify-between py-2 font-display text-[clamp(1.5rem,7vw,2.5rem)] font-bold text-signal"
-            data-menu-link
-          >
-            <span>Resume / CV</span>
-            <span class="font-mono text-xs uppercase">PDF ↗</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
+<script>
+  const root = document.documentElement;
+  const theme = document.querySelector<HTMLButtonElement>('.theme')!;
+  const header = document.querySelector('header')!;
+  const menu = header.querySelector<HTMLButtonElement>('.nav__toggle')!;
+  function syncTheme() {
+    const dark = root.dataset.theme === 'dark';
+    theme.setAttribute('aria-pressed', String(dark));
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#141518' : '#ffffff');
+  }
+  syncTheme();
+  theme.hidden = false;
+  theme.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    syncTheme();
+  });
 
-    <!-- Mobile Drawer Footer Info -->
-    <div class="border-t border-line pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs text-mute">
-      <div class="flex items-center gap-4">
-        <a href={siteConfig.socials.github} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">GitHub ↗</a>
-        <a href={siteConfig.socials.linkedin} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">LinkedIn ↗</a>
-        <a href={siteConfig.socials.twitter} target="_blank" rel="me noopener" class="hover:text-bone transition-colors">X ↗</a>
-      </div>
-      <a href={`mailto:${siteConfig.email}`} class="text-bone hover:text-signal transition-colors">
-        {siteConfig.email}
-      </a>
-    </div>
-  </div>
-</div>
+  const links = header.querySelectorAll<HTMLAnchorElement>('[data-section]');
+  if (location.pathname === '/') {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach(link => {
+          if (link.dataset.section === entry.target.id) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+      }
+    }, { rootMargin: '-42% 0px -42% 0px' });
+    document.querySelectorAll('main > section, footer').forEach(section => observer.observe(section));
+  }
+
+  // Keep keyboard focus inside the full-screen menu until it closes.
+  new MutationObserver(() => {
+    const open = menu.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll<HTMLElement>('main, footer').forEach(el => el.inert = open);
+    if (open) links[0].focus();
+  }).observe(menu, { attributes: true, attributeFilter: ['aria-expanded'] });
+</script>

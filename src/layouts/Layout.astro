@@ -1,400 +1,58 @@
 ---
-import '../styles/global.css';
-import Loader from '../components/ui/Loader.astro';
-import Transition from '../components/ui/Transition.astro';
-import ViewChip from '../components/ui/ViewChip.astro';
+import type { ComponentProps } from 'astro/types';
+import Metadata from '../components/Metadata.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-import { siteConfig, projects } from '../data/site';
+import serif from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-normal.woff2?url';
+import sans from '@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url';
+import '../styles/global.css';
 
-interface Props {
-  title?: string;
-  description?: string;
-  keywords?: string;
-  image?: string;
-  imageAlt?: string;
-  ogType?: 'website' | 'profile' | 'article';
-  canonical?: string;
-  noindex?: boolean;
-  preloader?: boolean;
-  navbar?: boolean;
-  footer?: boolean;
-}
-
-const {
-  title = siteConfig.title,
-  description = siteConfig.description,
-  keywords = siteConfig.keywords,
-  image = "/og-image.png",
-  imageAlt = "Manuja Medhankara — Linux Systems Engineer & Full-Stack Developer",
-  ogType = "profile",
-  canonical,
-  noindex = false,
-  preloader = false,
-  navbar = true,
-  footer = true,
-} = Astro.props;
-
-const siteUrl = Astro.site?.toString().replace(/\/$/, '') || siteConfig.url;
-const canonicalURL = canonical || new URL(Astro.url.pathname, siteUrl).toString();
-const imageURL = new URL(image, siteUrl).toString();
-const robotsContent = noindex 
-  ? 'noindex, nofollow' 
-  : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
-
-// Schema.org Structured Data Graph
-const schemaGraph = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": `${siteUrl}/#website`,
-      "url": siteUrl,
-      "name": siteConfig.author,
-      "description": "Linux Systems Engineer & Full-Stack Web Developer Portfolio",
-      "publisher": { "@id": `${siteUrl}/#person` },
-      "inLanguage": "en-US"
-    },
-    {
-      "@type": "ProfilePage",
-      "@id": `${canonicalURL}#profilepage`,
-      "url": canonicalURL,
-      "name": title,
-      "isPartOf": { "@id": `${siteUrl}/#website` },
-      "about": { "@id": `${siteUrl}/#person` },
-      "mainEntity": { "@id": `${siteUrl}/#person` },
-      "primaryImageOfPage": {
-        "@type": "ImageObject",
-        "@id": `${siteUrl}/#og-image`,
-        "url": imageURL,
-        "width": 1200,
-        "height": 630,
-        "caption": imageAlt
-      },
-      "inLanguage": "en-US"
-    },
-    {
-      "@type": "Person",
-      "@id": `${siteUrl}/#person`,
-      "name": siteConfig.author,
-      "alternateName": [
-        siteConfig.username,
-        siteConfig.shortName,
-        "මනුජ මේධංකර",
-        "Rajapakshage Manuja Medhankara Kulathunga"
-      ],
-      "givenName": "Manuja",
-      "familyName": "Medhankara",
-      "gender": "Male",
-      "jobTitle": "Linux Systems Engineer & Full-Stack Developer",
-      "description": description,
-      "url": siteUrl,
-      "mainEntityOfPage": siteUrl,
-      "image": [imageURL, new URL('/profile.jpg', siteUrl).toString()],
-      "email": `mailto:${siteConfig.email}`,
-      "knowsLanguage": ["en", "si"],
-      "alumniOf": {
-        "@type": "CollegeOrUniversity",
-        "name": "Uva Wellassa University of Sri Lanka",
-        "url": "https://www.uwu.ac.lk"
-      },
-      "sameAs": [
-        siteConfig.socials.github,
-        siteConfig.socials.linkedin,
-        siteConfig.socials.twitter
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Kegalle",
-        "addressCountry": "LK"
-      },
-      "knowsAbout": [
-        "Linux Systems Administration",
-        "Arch Linux",
-        "Debian & Ubuntu Infrastructure",
-        "Full-Stack Web Development",
-        "TypeScript",
-        "Astro Framework",
-        "Svelte",
-        "Tailwind CSS",
-        "Rust Systems Programming",
-        "Tauri Framework",
-        "Linux Hardening",
-        "Web Application Security"
-      ],
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "Linux Systems, Web Development & Security Services",
-        "itemListElement": [
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Linux Systems Engineering & Infrastructure",
-              "description": "Linux server administration, kernel tuning, containerization, automated provisioning, and systemd service orchestration."
-            }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Full-Stack Web & Desktop Application Development",
-              "description": "Building high-speed web applications in Astro, Svelte, and TypeScript, alongside low-overhead desktop software in Rust and Tauri."
-            }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Infrastructure Hardening & Web Security",
-              "description": "Linux compliance hardening aligned with CIS Benchmarks and practical OWASP web application security assessments."
-            }
-          }
-        ]
-      }
-    },
-    {
-      "@type": "ItemList",
-      "@id": `${siteUrl}/#projects-list`,
-      "name": "Portfolio Projects",
-      "itemListElement": projects.map((p, idx) => ({
-        "@type": "ListItem",
-        "position": idx + 1,
-        "item": {
-          "@type": p.schemaType,
-          "name": p.title,
-          "description": p.description,
-          ...(p.version ? { "softwareVersion": p.version } : {}),
-          ...(p.operatingSystem ? { "operatingSystem": p.operatingSystem, "applicationCategory": "SecurityApplication" } : {}),
-          ...(p.programmingLanguage ? { "programmingLanguage": p.programmingLanguage } : {}),
-          ...(p.schemaType === 'SoftwareSourceCode' ? { "codeRepository": p.url } : { "url": p.url }),
-          "author": { "@id": `${siteUrl}/#person` }
-        }
-      }))
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": `${canonicalURL}#breadcrumbs`,
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": siteUrl
-        }
-      ]
-    }
-  ]
-};
+type Props = ComponentProps<typeof Metadata>;
+const home = Astro.url.pathname === '/';
 ---
-
 <!doctype html>
-<html lang="en" class="dark" data-preloader={preloader ? '' : undefined}>
+<html lang="en" data-type="service" data-radius="soft" data-buttons="tonal" data-motion>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-
-    <!-- Core Primary Meta Tags -->
-    <meta name="title" content={title} />
-    <meta name="description" content={description} />
-    <meta name="keywords" content={keywords} />
-    <meta name="author" content="Manuja Medhankara" />
-    <meta name="creator" content="Manuja Medhankara" />
-    <meta name="publisher" content="Manuja Medhankara" />
-    <meta name="robots" content={robotsContent} />
-    <meta name="googlebot" content={robotsContent} />
-    <meta name="bingbot" content={robotsContent} />
-    <meta name="rating" content="general" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
-
-    <!-- Canonical URL -->
-    <link rel="canonical" href={canonicalURL} />
-
-    <!-- Local & Geographic Grounding (LK / Kegalle) -->
-    <meta name="geo.region" content={siteConfig.region} />
-    <meta name="geo.placename" content="Kegalle" />
-    <meta name="geo.position" content={siteConfig.geoPosition} />
-    <meta name="ICBM" content={siteConfig.geoPosition.replace(';', ', ')} />
-
-    <!-- Mobile & PWA Theme Metadata -->
-    <meta name="theme-color" content="#0b0c0b" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="application-name" content="Manuja Medhankara" />
-    <meta name="apple-mobile-web-app-title" content="Manuja.dev" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="format-detection" content="telephone=no" />
-
-    <!-- Favicon, Manifest & Machine Discovery -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
-    <link rel="apple-touch-icon" href="/favicon.svg?v=2" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="page-type" content="service" />
+    <meta name="site-kind" content="other" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
-    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Context Summary" />
-
-    <!-- Open Graph / Facebook / LinkedIn / Discord -->
-    <meta property="og:site_name" content="Manuja Medhankara" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content={imageURL} />
-    <meta property="og:image:secure_url" content={imageURL} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={imageAlt} />
-    <meta property="profile:first_name" content="Manuja" />
-    <meta property="profile:last_name" content="Medhankara" />
-    <meta property="profile:username" content="manuja_me" />
-
-    <!-- Twitter / X Cards -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@manuja_me" />
-    <meta name="twitter:creator" content="@manuja_me" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={imageURL} />
-    <meta name="twitter:image:alt" content={imageAlt} />
-
-    <!-- Google tag (gtag.js) -->
-    <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS"></script>
+    <Metadata {...Astro.props} />
+    <link rel="preload" href={serif} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    {home && <link rel="stylesheet" href="/assets/moments/word-highlight/moment.css" />}
     <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-QPWZ92Z5SS');
+      const root = document.documentElement;
+      try { if (localStorage.getItem('theme') === 'dark') root.dataset.theme = 'dark'; } catch {}
+      root.classList.add('m-enter', 'mo-js');
+      setTimeout(() => root.classList.add('m-enter-done'), 700);
+      setTimeout(() => root.classList.add('mo-safe'), 2500);
     </script>
-
-    <!-- Fonts: Cabinet Grotesk, General Sans, JetBrains Mono -->
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800,900&display=swap" />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
-
-    <!-- CDN Preconnect & DNS Prefetch for Analytics -->
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
-
-    <!-- Security Headers & Policies -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://api.fontshare.com https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://cdn.fontshare.com https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-
-    <!-- JSON-LD Structured Data Schema.org Graph -->
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(schemaGraph).replace(/</g, '\\u003c')} />
-
-    <!-- Critical Motion & Preloader State Initializer -->
-    <script is:inline>
-      (function () {
-        var root = document.documentElement;
-        root.classList.add('dark');
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        root.classList.add('js');
-        try {
-          if (sessionStorage.getItem('kairo:transition')) {
-            root.classList.add('is-arriving');
-          } else if (root.hasAttribute('data-preloader')) {
-            root.classList.add('is-loading');
-          }
-        } catch (e) {}
-      })();
-    </script>
-    <style is:inline>
-      html.is-loading [data-loader] {
-        display: block;
+    {import.meta.env.PROD && <script is:inline>
+      if (location.hostname === 'manuja.dev') {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS';
+        document.head.append(tag);
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-QPWZ92Z5SS');
       }
-      html.is-loading [data-nav] [data-logo-mark] {
-        opacity: 0;
-      }
-      html.is-arriving [data-transition] {
-        visibility: visible;
-      }
-      [data-transition-col] {
-        transform: translateY(101%);
-      }
-      html.is-arriving [data-transition-col] {
-        transform: none;
-      }
-      .js [data-intro] {
-        opacity: 0;
-      }
-      .js [data-nav-item] {
-        opacity: 0;
-      }
-      .js [data-reveal] {
-        opacity: 0;
-        transform: translateY(1.75rem);
-      }
-    </style>
+    </script>}
   </head>
-  <body class="min-h-screen bg-ink text-bone font-sans antialiased selection:bg-signal selection:text-ink">
-    <a
-      href="#main-content"
-      class="fixed top-3 left-3 z-[110] -translate-y-24 rounded-full bg-bone px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.06em] text-ink transition-transform focus:translate-y-0"
-    >
-      Skip to content
-    </a>
-
-    <!-- First-Time Kairo Cinematic Iris Loader -->
-    {preloader && <Loader />}
-
-    <!-- Page Transition Overlay -->
-    <Transition />
-
-    <!-- Floating Cursor View Chip -->
-    <ViewChip />
-
-    <!-- Architectural Floating Pill Navbar (Fixed to Viewport, Sibling to data-page) -->
-    {navbar && <Navbar />}
-
-    <!-- Zoomable Page Shell for Iris Transition -->
-    <div class="relative z-10 bg-ink" data-page>
-      <main id="main-content">
-        <slot />
-      </main>
-    </div>
-
-    <!-- Monumental Typography Footer with Kinetic Wave -->
-    {footer && <Footer />}
-
-    <!-- Global Delegated Clipboard Copy Controller -->
-    <script>
-      document.addEventListener('click', async (e) => {
-        const trigger = (e.target as HTMLElement)?.closest<HTMLElement>('[data-copy]');
-        if (!trigger) return;
-        const textToCopy = trigger.getAttribute('data-copy');
-        if (!textToCopy) return;
-
-        const labelEl = trigger.querySelector<HTMLElement>('[data-copy-label]') || trigger;
-        const originalText = labelEl.innerText;
-        const copiedText = trigger.getAttribute('data-copied-text') || 'COPIED!';
-
-        try {
-          await navigator.clipboard.writeText(textToCopy);
-          labelEl.innerText = copiedText;
-          trigger.classList.add('border-signal', 'text-signal');
-          setTimeout(() => {
-            labelEl.innerText = originalText;
-            trigger.classList.remove('border-signal', 'text-signal');
-          }, 2000);
-        } catch {
-          labelEl.innerText = 'ERR';
-          setTimeout(() => {
-            labelEl.innerText = originalText;
-          }, 2000);
-        }
-      });
-    </script>
-
-    <!-- Client-Side Motion and Interaction Engine -->
-    <script src="../scripts/main.ts"></script>
+  <body>
+    <!-- Service portfolio. Split portrait, white-link-blue, Source Serif 4 and Libre Franklin.
+         Centre navigation, arc monogram, tonal buttons, word-highlight, close-type and dark footer. -->
+    <Navbar />
+    <main id="top" tabindex="-1"><slot /></main>
+    <Footer compact={!home} />
+    <script type="module" src="/assets/system.js" is:inline></script>
+    <script type="module" src="/assets/motion/motion.js" is:inline></script>
   </body>
 </html>
