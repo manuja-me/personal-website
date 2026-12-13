@@ -1,35 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Navbar from '../components/Navbar.astro';
 import Hero from '../components/Hero.astro';
 import About from '../components/About.astro';
-import Skills from '../components/Skills.astro';
 import Projects from '../components/Projects.astro';
-import Contact from '../components/Contact.astro';
-import Footer from '../components/Footer.astro';
 ---
-
 <Layout>
-  <main class="min-h-screen bg-background text-foreground relative font-sans">
-    <!-- Architectural Top Navigation Bar -->
-    <Navbar />
-
-    <!-- Hero Poster Section -->
-    <Hero />
-
-    <!-- 01 // About & Specification Section -->
-    <About />
-
-    <!-- 02 // Capabilities Modular Grid Section -->
-    <Skills />
-
-    <!-- 03 // Selected Works & Roadmap Section -->
-    <Projects />
-
-    <!-- 04 // Inquiries & Contact Section -->
-    <Contact />
-
-    <!-- Monumental Typography Footer -->
-    <Footer />
-  </main>
+  <Hero />
+  <Projects />
+  <About />
 </Layout>

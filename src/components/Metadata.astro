@@ -1,0 +1,66 @@
+---
+import { siteConfig as site, skills } from '../data/site';
+import { projects, projectPath, type Project } from '../data/projects';
+interface Props {
+  title?: string;
+  description?: string;
+  project?: Project;
+  noindex?: boolean;
+}
+const { title = site.title, description = site.description, project, noindex } = Astro.props;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const share = site.url + '/share.jpg';
+const person = { '@id': site.url + '/#person' };
+const home = Astro.url.pathname === '/';
+const graph = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite', '@id': site.url + '/#website',
+      url: site.url, name: site.author, publisher: person, inLanguage: 'en',
+    },
+    {
+      ...person, '@type': 'Person', name: site.author, url: site.url,
+      alternateName: ['manuja_me', 'Manuja', 'මනුජ මේධංකර', 'Rajapakshage Manuja Medhankara Kulathunga'],
+      jobTitle: 'Linux Systems Engineer & Full-Stack Developer',
+      image: site.url + '/profile.jpg', email: 'mailto:' + site.email,
+      sameAs: Object.values(site.socials), knowsLanguage: ['en', 'si'],
+      knowsAbout: skills.flatMap(([area, tools]) => [area, ...tools.split(', ')]),
+      address: { '@type': 'PostalAddress', addressLocality: 'Kegalle', addressCountry: 'LK' },
+      affiliation: { '@type': 'CollegeOrUniversity', name: 'Uva Wellassa University of Sri Lanka' },
+    },
+    {
+      '@type': home ? 'ProfilePage' : project ? 'WebPage' : 'CollectionPage',
+      name: title, url: canonical, description, isPartOf: { '@id': site.url + '/#website' },
+      mainEntity: home ? person : project ? {
+        '@type': project.platform ? 'SoftwareApplication' : 'SoftwareSourceCode',
+        name: project.title, author: person, description, url: canonical,
+        operatingSystem: project.platform,
+        codeRepository: project.source,
+        sameAs: project.site && project.site !== '/' ? project.site : undefined,
+      } : {
+        '@type': 'ItemList',
+        itemListElement: projects.map((p, index) => ({
+          '@type': 'ListItem', position: index + 1, name: p.title, url: site.url + projectPath(p),
+        })),
+      },
+    },
+  ],
+};
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="author" content={site.author} />
+<meta name="robots" content={noindex ? 'noindex' : 'index, follow, max-image-preview:large'} />
+<link rel="canonical" href={canonical} />
+{Object.values(site.socials).map(href => <link rel="me" href={href} />)}
+<meta property="og:title" content={title} />
+<meta property="og:type" content={home ? 'profile' : 'website'} />
+<meta property="og:url" content={canonical} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={share} />
+<meta property="og:image:alt" content={site.title} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:creator" content="@manuja_me" />
+<meta name="twitter:image" content={share} />
+{!noindex && <script type="application/ld+json" is:inline set:html={JSON.stringify(graph).replace(/</g, '\\u003c')} />}

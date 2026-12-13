@@ -1,174 +1,169 @@
 ---
-import { ArrowUpRight, Github, Linkedin, FileText, Copy } from 'lucide-astro';
+import { ArrowDown, Globe2, Mail } from 'lucide-astro';
+import Socials from './Socials.astro';
 import { siteConfig } from '../data/site';
 ---
-
-<section id="hero" class="relative pt-20 pb-12 sm:pt-28 sm:pb-16 md:pt-36 md:pb-20 border-b border-border bg-background overflow-hidden">
-  <!-- Subtle Swiss Grid Pattern -->
-  <div class="absolute inset-0 swiss-grid-pattern opacity-40 dark:opacity-20 pointer-events-none"></div>
-
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-8 sm:space-y-12">
-    <!-- Full-Height ASCII Art Element (Positioned right, full height, layered behind name) -->
-    <div class="absolute right-0 sm:right-2 md:right-4 lg:right-6 top-1/2 -translate-y-1/2 h-[95%] sm:h-full max-h-[500px] sm:max-h-[620px] md:max-h-[720px] lg:max-h-[820px] aspect-square pointer-events-none select-none z-0 flex items-center justify-end overflow-hidden opacity-40 sm:opacity-55 md:opacity-75 lg:opacity-90">
-      <picture class="w-full h-full flex items-center justify-center">
-        <source srcset="/profile.svg" type="image/svg+xml" />
-        <source srcset="/profile.webp" type="image/webp" />
-        <img
-          src="/profile.jpg"
-          alt="Manuja Medhankara portrait in digital ASCII art"
-          width="1024"
-          height="1024"
-          class="w-full h-full object-contain mix-blend-multiply dark:mix-blend-screen"
-          loading="eager"
-          fetchpriority="high"
-        />
-      </picture>
-    </div>
-
-    <!-- Main Typographic Poster Block -->
-    <div class="relative z-10 space-y-4 sm:space-y-6 max-w-4xl">
-      <div class="font-mono text-xs font-bold tracking-widest text-primary uppercase">
-        // LINUX SYSTEMS ENGINEER &amp; FULL-STACK DEVELOPER
+<section id="hero" class="hero hero--split" data-enter aria-labelledby="hero-h">
+  <div class="wrap">
+    <div class="hero-text grid hero__grid">
+      <div class="hero__text span-7">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Available for work</p>
+        <h1 id="hero-h" aria-label={siteConfig.author}>Manuja <br />Medhankara<span class="period">.</span></h1>
+        <p class="hero__lead">I’m a Linux systems engineer and full-stack developer building web applications, desktop tools, and the infrastructure behind them.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#projects">View projects <ArrowDown size={18} /></a>
+          <a class="btn btn--secondary" href="#contact"><Mail size={18} /> Get in touch</a>
+        </div>
       </div>
-
-      <h1 
-        id="hero-main-title"
-        class="text-4xl sm:text-6xl md:text-8xl lg:text-[6.8rem] font-black uppercase tracking-tighter leading-[0.92] text-foreground cursor-pointer select-text relative z-20"
-        title="Click to scramble typography"
-      >
-        <span class="decrypt-line block" data-value="MANUJA">MANUJA</span>
-        <span class="decrypt-line block" data-value="MEDHANKARA">MEDHANKARA</span>
-      </h1>
-
-      <p class="text-base sm:text-xl text-muted-foreground font-normal max-w-2xl lg:max-w-3xl leading-relaxed pt-2 relative z-10">
-        {siteConfig.description}
-      </p>
-    </div>
-
-    <!-- Action & Connection Bar -->
-    <div class="relative z-10 pt-6 sm:pt-8 border-t border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <!-- Direct Actions -->
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-        <a
-          href={`mailto:${siteConfig.email}?subject=Engineering%20Inquiry%20from%20Portfolio`}
-          class="inline-flex items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors shadow-sm"
-          aria-label={`Send inquiry email to ${siteConfig.author}`}
-        >
-          <span>Initiate Contact</span>
-          <ArrowUpRight class="w-4 h-4" />
-        </a>
-
-        <a
-          href="/projects"
-          class="inline-flex items-center gap-2 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors"
-          aria-label="View full portfolio project archive"
-        >
-          <span>All Projects</span>
-          <ArrowUpRight class="w-3.5 h-3.5 text-primary" />
-        </a>
-
-        <a
-          href="/resume.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors"
-          aria-label={`Open ${siteConfig.author}'s resume in PDF format`}
-        >
-          <FileText class="w-3.5 h-3.5 text-primary" />
-          <span>Resume</span>
-        </a>
-
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-3 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-          title="Copy Email Address"
-          aria-label={`Copy ${siteConfig.author}'s email address to clipboard`}
-          data-copy={siteConfig.email}
-          data-copied-text="COPIED!"
-        >
-          <Copy class="w-3.5 h-3.5 text-primary" />
-          <span data-copy-label>Copy Email</span>
-        </button>
-      </div>
-
-      <!-- Social Links -->
-      <div class="flex items-center gap-2">
-        <a
-          href={siteConfig.socials.github}
-          target="_blank"
-          rel="me noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-semibold uppercase transition-colors"
-          aria-label={`Visit ${siteConfig.author}'s GitHub profile`}
-        >
-          <Github class="w-3.5 h-3.5" />
-          <span>GitHub</span>
-        </a>
-        <a
-          href={siteConfig.socials.linkedin}
-          target="_blank"
-          rel="me noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-border bg-card hover:bg-secondary text-foreground font-mono text-xs font-semibold uppercase transition-colors"
-          aria-label={`Visit ${siteConfig.author}'s LinkedIn profile`}
-        >
-          <Linkedin class="w-3.5 h-3.5" />
-          <span>LinkedIn</span>
-        </a>
+      <div class="hero__media span-5 m-zoom">
+        <img src="/profile.jpg" width="1013" height="1136" alt="Manuja Medhankara in front of green hills"
+          data-source="client" data-subject="portrait" fetchpriority="high" />
+        <svg class="signature" viewBox="0 0 250 112" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path class="sig-main" pathLength="100" stroke-width="3.2" d="M10 78C32 57 73 4 62 12S17 95 30 88C40 81 82 12 87 13S46 98 64 84C76 74 117 5 123 6C131 8 80 84 97 76L124 51C115 47 99 81 111 72L126 55Q113 83 136 58L143 49 134 68Q163 29 153 54C142 79 170 47 171 44Q153 77 183 44Q173 69 198 41C178 94 152 103 168 79Q179 66 219 36C211 29 192 61 204 55L221 36C212 53 217 54 240 34"/>
+            <path class="sig-flourish" pathLength="100" stroke-width="2.5" d="M199 30l3-5M40 104Q124 74 228 62Q170 69 134 82"/>
+          </g>
+        </svg>
       </div>
     </div>
-
-    <!-- Inline Domains Indicator -->
-    <div class="pt-4 border-t border-border/60 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-muted-foreground">
-      <span class="font-bold text-foreground">DOMAINS:</span>
-      <a href="#skill-sys-01" class="hover:text-primary transition-colors">Linux Systems</a>
-      <span class="text-border">/</span>
-      <a href="#skill-inf-02" class="hover:text-primary transition-colors">Server Infrastructure</a>
-      <span class="text-border">/</span>
-      <a href="#skill-web-03" class="hover:text-primary transition-colors">Full-Stack Web Dev</a>
-      <span class="text-border">/</span>
-      <a href="#skill-sec-05" class="hover:text-primary transition-colors">Security &amp; Hardening</a>
+    <div class="hero-meta">
+      <Socials />
+      <div class="location"><Globe2 size={18} strokeWidth={1.65} />{siteConfig.location}<span aria-hidden="true"></span><time id="local-time">UTC+05:30</time></div>
     </div>
   </div>
 </section>
-
 <script>
-  function initHero() {
-    // Decrypt scramble effect on click
-    const mainTitle = document.getElementById('hero-main-title');
-    if (mainTitle) {
-      const lineElements = mainTitle.querySelectorAll('.decrypt-line') as NodeListOf<HTMLElement>;
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$*-_+/';
-
-      function runDecrypt() {
-        lineElements.forEach((lineEl) => {
-          const original = lineEl.getAttribute('data-value') || lineEl.innerText.trim();
-          let iteration = 0;
-          const interval = setInterval(() => {
-            lineEl.innerText = original
-              .split('')
-              .map((char, index) => {
-                if (char === ' ') return ' ';
-                if (index < iteration) return original[index];
-                return chars[Math.floor(Math.random() * chars.length)];
-              })
-              .join('');
-
-            if (iteration >= original.length) {
-              clearInterval(interval);
-              lineEl.innerText = original;
-            }
-            iteration += 0.5;
-          }, 30);
-        });
-      }
-
-      mainTitle.addEventListener('click', runDecrypt);
-    }
-
+  const clock = document.querySelector<HTMLTimeElement>('#local-time')!;
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Colombo', hour: '2-digit', minute: '2-digit',
+  });
+  function tick() {
+    const now = new Date();
+    clock.dateTime = now.toISOString();
+    clock.textContent = format.format(now);
   }
+  tick();
+  setTimeout(() => {
+    tick();
+    setInterval(tick, 60_000);
+  }, 60_000 - (Date.now() % 60_000));
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initHero);
-  } else {
-    initHero();
+  const html = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const shot = /HeadlessChrome/.test(navigator.userAgent) && html.dataset.motion !== 'live';
+  if (!reduced && !shot && html.dataset.motion !== 'off' && html.classList.contains('m-enter') && !html.classList.contains('m-enter-done')) {
+    const main = document.querySelector<SVGPathElement>('.sig-main');
+    const flourish = document.querySelector<SVGPathElement>('.sig-flourish');
+    const ease = 'cubic-bezier(.22, 1, .36, 1)';
+    if (main) {
+      main.style.strokeDasharray = '102';
+      main.animate([{ strokeDashoffset: 102 }, { strokeDashoffset: 0 }], { duration: 780, delay: 420, easing: ease, fill: 'both' })
+        .finished.then(() => { main.style.strokeDasharray = ''; }, () => {});
+    }
+    if (flourish) {
+      flourish.style.strokeDasharray = '102';
+      flourish.animate([{ strokeDashoffset: 102 }, { strokeDashoffset: 0 }], { duration: 420, delay: 1020, easing: ease, fill: 'both' })
+        .finished.then(() => { flourish.style.strokeDasharray = ''; }, () => {});
+    }
   }
 </script>
+
+<style>
+  .hero > .wrap { gap: clamp(36px, 7.5svh, 84px); }
+  .hero .hero__grid { flex: 1 1 auto; min-height: 470px; }
+  .hero .hero__text { align-self: center; padding-bottom: 4px; }
+  .hero .hero__kicker { color: var(--ink); gap: 12px; font-size: 15px; font-weight: 500; padding-left: 0; }
+  .hero .dot { background: #16985b; width: 9px; height: 9px; box-shadow: 0 0 0 5px #23af711a; }
+  .hero h1 {
+    margin: clamp(24px, 3.6svh, 40px) 0 0 0;
+    font-size: min(8.45vw, 120px);
+    line-height: .96;
+    letter-spacing: -.048em;
+    text-wrap: initial;
+  }
+  .hero .hero__lead {
+    margin-top: clamp(24px, 3.6svh, 40px);
+    color: var(--copy);
+    font-size: clamp(18px, 1.48vw, 22px);
+    line-height: 1.55;
+    letter-spacing: -.016em;
+    max-width: 25em;
+  }
+  .hero .btn-row { margin-top: clamp(28px, 4.5svh, 48px); gap: 16px; }
+  .hero .hero__media {
+    border-radius: 18px;
+    max-height: 720px;
+    align-self: center;
+    width: 100%;
+    border: 1px solid var(--line);
+    box-shadow: 0 22px 50px -32px rgb(0 0 0 / .24);
+  }
+  .hero .hero__media img { object-position: center 39%; }
+  .signature { color: #1748e8; position: absolute; bottom: 5%; right: 5%; width: 43%; filter: drop-shadow(0 1px 10px rgb(255 255 255 / .45)); }
+  .hero-meta {
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+  .location { gap: 10px; font-size: 14px; color: var(--copy); }
+  .location span { height: 4px; width: 4px; border-radius: 50%; background: var(--muted); margin: 0 2px; }
+  time { font-variant-numeric: tabular-nums; text-align: right; }
+  @media (min-width: 1024px) {
+    .hero .hero__grid { align-items: stretch; }
+    .hero .hero__text {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-bottom: 0;
+    }
+    .hero h1 { margin-top: clamp(20px, 2.8svh, 32px); }
+    .hero .hero__lead { margin-top: clamp(18px, 2.4svh, 28px); }
+    .hero .btn-row { margin-top: auto; padding-top: clamp(24px, 3.2svh, 36px); }
+    .hero .hero__media { align-self: start; }
+  }
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .hero { --hgap: 32px; --hpadb: 14px; }
+    .hero > .wrap { gap: 32px; }
+    .hero h1 { font-size: min(7.8vw, 13svh); }
+    .hero .hero__lead { font-size: 18px; }
+    .hero-meta { padding-top: 10px; }
+  }
+  @media (max-width: 1023px) {
+    .hero > .wrap { gap: 28px; }
+    .hero .hero__grid { gap: 32px; }
+    .hero .hero__text { width: 100%; }
+    .hero h1 { font-size: min(12vw, 88px); margin-top: 20px; }
+    .hero .hero__lead { margin-top: 20px; max-width: 54ch; }
+    .hero .btn-row { margin-top: 24px; }
+    .hero .hero__media { margin: 0; min-height: 300px; flex: 1 0 300px; }
+    .hero .hero__media img { object-position: center 32%; }
+    .signature { width: 31%; }
+  }
+  @media (max-width: 639px) {
+    .hero > .wrap { gap: 20px; }
+    .hero .hero__grid { gap: 24px; }
+    .hero h1 { font-size: 15vw; margin-top: 18px; }
+    .hero .hero__kicker { font-size: 14px; }
+    .hero .hero__lead { font-size: 16px; line-height: 1.48; margin-top: 16px; }
+    .hero .btn-row { flex-direction: row; flex-wrap: nowrap; gap: 10px; margin-top: 20px; }
+    .hero .btn-row .btn { flex: 1; width: auto; padding: 0 6px; }
+    .hero .hero__media { min-height: 245px; flex-basis: 245px; border-radius: 14px; }
+    .hero-meta { padding-top: 10px; justify-content: start; }
+    .hero-meta :global(.networks) { display: none; }
+    .location { min-height: 32px; font-size: 13px; }
+    .signature { width: 40%; }
+  }
+  @media (max-width: 359px) {
+    .hero .btn-row :global(svg) { display: none; }
+    .location { gap: 6px; }
+  }
+  @media (max-width: 1023px), (max-height: 670px) {
+    main > #hero { height: auto; min-height: 100svh; display: flex; }
+    main > #hero > .wrap { height: auto; }
+    #hero .hero__grid { height: auto; }
+  }
+</style>

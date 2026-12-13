@@ -1,119 +1,14 @@
 ---
-import { Github, ArrowUpRight } from 'lucide-astro';
-import { projects } from '../data/site';
-
-const featuredProjects = projects.filter((p) => p.featured);
+import { ArrowRight } from 'lucide-astro';
+import { projects } from '../data/projects';
+import ProjectList from './projects/ProjectList.astro';
 ---
-
-<section id="projects" class="scroll-mt-16 py-16 sm:py-24 border-b border-border bg-background">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <!-- Section Index Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-border mb-8 sm:mb-12">
-      <div class="flex items-center gap-3">
-        <span class="swiss-number">03</span>
-        <h2 class="text-xs font-mono font-bold uppercase tracking-widest text-foreground">
-          // FEATURED PROJECTS
-        </h2>
-      </div>
-
-      <a
-        href="/projects"
-        class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary hover:underline"
-      >
-        <span>View All Projects ({String(projects.length).padStart(2, '0')})</span>
-        <ArrowUpRight class="w-3.5 h-3.5" />
-      </a>
+<section class="section ground-surface" id="projects" aria-labelledby="work-title">
+  <div class="wrap">
+    <div class="section-head section-head--row">
+      <h2 id="work-title">Selected projects<span class="period">.</span></h2>
+      <a class="inline-link m-link" href="/projects/">All projects <ArrowRight size={18} /></a>
     </div>
-
-    <!-- Clean Featured Projects List -->
-    <div class="border-t border-border divide-y divide-border">
-      {featuredProjects.map((project) => (
-        <article class="py-8 sm:py-10 space-y-6" itemscope itemtype="https://schema.org/SoftwareApplication">
-          <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-3">
-            <div class="flex flex-wrap items-baseline gap-3 sm:gap-4">
-              <span class="font-mono font-bold text-base text-primary">
-                {project.index}
-              </span>
-              <h3 class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-foreground" itemprop="name">
-                {project.title}
-              </h3>
-              <span class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border border-border bg-secondary/40 text-muted-foreground">
-                {project.categoryLabel}
-              </span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 font-mono text-xs sm:shrink-0">
-              <span class={`px-2 py-0.5 border text-[11px] font-semibold uppercase ${project.statusColor}`}>
-                {project.status}
-              </span>
-
-              {project.privateRepo ? (
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 border border-amber-500/40 bg-amber-500/10 text-amber-500 font-semibold uppercase text-[11px]">
-                  <Github class="w-3.5 h-3.5" />
-                  <span>Private Repo</span>
-                </span>
-              ) : (
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 px-3 py-1 border border-border bg-card hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold uppercase text-[11px]"
-                  aria-label={project.url.includes('github.com') ? `View ${project.title} source` : `Visit ${project.title}`}
-                  itemprop="url"
-                >
-                  {project.url.includes('github.com') ? (
-                    <>
-                      <Github class="w-3.5 h-3.5" />
-                      <span>Source ↗</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Live ↗</span>
-                      <ArrowUpRight class="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </a>
-              )}
-            </div>
-          </div>
-
-          <p class="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed" itemprop="description">
-            {project.description}
-          </p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 text-xs font-mono text-muted-foreground">
-            {project.highlights.map((highlight) => (
-              <div class="flex items-start gap-2">
-                <span class="text-primary font-bold">―</span>
-                <span>{highlight}</span>
-              </div>
-            ))}
-          </div>
-
-          <div class="flex flex-wrap gap-1.5 pt-2 font-mono text-[10px]">
-            {project.tags.map((tag) => (
-              <span class="px-2 py-0.5 border border-border bg-secondary/30 text-muted-foreground">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </article>
-      ))}
-    </div>
-
-    <!-- Bottom Archive Directory Callout -->
-    <div class="mt-8 sm:mt-10 pt-6 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <p class="font-mono text-xs text-muted-foreground">
-        Showing {featuredProjects.length} featured works across Linux, Web Development, Cybersecurity, and AI.
-      </p>
-      <a
-        href="/projects"
-        class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-mono text-xs font-bold uppercase tracking-wider hover:bg-swiss-redDark transition-colors"
-      >
-        <span>Explore Full Project Archive ({String(projects.length).padStart(2, '0')})</span>
-        <ArrowUpRight class="w-4 h-4" />
-      </a>
-    </div>
+    <ProjectList items={projects.filter(p => p.featured).slice(0, 3)} />
   </div>
 </section>
-

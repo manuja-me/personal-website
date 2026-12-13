@@ -1,231 +1,75 @@
 ---
-import ThemeToggle from './ThemeToggle.astro';
-import { Menu, X } from 'lucide-astro';
+import { ArrowUpRight, Menu, Moon, Sun } from 'lucide-astro';
+const home = Astro.url.pathname === '/';
+const links = [
+  ['Home', 'hero'], ['Projects', 'projects'], ['About', 'about'], ['Contact', 'contact'],
+];
 ---
-
-<header class="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-md border-b border-border transition-colors">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-    <!-- Brand / Identifier -->
-    <a href="/" class="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus-visible:ring-1 focus-visible:ring-primary" aria-label="Manuja Medhankara Home">
-      <div class="w-6 h-6 bg-primary flex items-center justify-center text-white font-bold select-none shrink-0 shadow-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-full h-full" fill="none">
-          <text x="32" y="32" dominant-baseline="central" text-anchor="middle" font-size="62" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', 'Sinhala Sangam MN', sans-serif" fill="#FFFFFF">&#x0db8;</text>
-        </svg>
-      </div>
-      <span class="font-sans font-extrabold text-xs sm:text-sm tracking-tight text-foreground group-hover:text-primary transition-colors uppercase truncate">
-        Manuja Medhankara
-      </span>
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href={home ? '#top' : '/'} aria-label="Manuja Medhankara home">
+      <svg width="48" height="32" viewBox="0 0 48 32" aria-hidden="true">
+        <path d="M0 30 11 2h8l2 15L32 2h8l-7 28h-8l5-16-11 16h-4l-2-16-6 16Z" fill="currentColor"/>
+        <circle cx="42" cy="26" r="4.5" fill="var(--accent)"/>
+      </svg>
     </a>
-
-    <!-- Desktop Nav Links (Numbered Swiss Index) -->
-    <nav class="hidden md:flex items-center gap-7 font-mono text-xs font-semibold tracking-wider text-muted-foreground">
-      <a href="/#about" data-section="about" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">01</span>
-        <span>About</span>
-      </a>
-      <a href="/#skills" data-section="skills" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">02</span>
-        <span>Capabilities</span>
-      </a>
-      <a href="/#projects" data-section="projects" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">03</span>
-        <span>Featured</span>
-      </a>
-      <a href="/projects" class="hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">04</span>
-        <span>All Projects</span>
-      </a>
-      <a href="/#contact" data-section="contact" class="nav-item-link hover:text-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 border-b border-transparent">
-        <span class="text-primary font-bold">05</span>
-        <span>Contact</span>
-      </a>
+    <nav id="site-links" class="nav__links" aria-label="Main">
+      {links.map(([label, id]) => (
+        <div class="nav__item">
+          <a class="nav__link" data-section={id}
+            href={home ? '#' + id : id === 'projects' ? '/projects/' : id === 'hero' ? '/' : '/#' + id}
+            aria-current={(home ? id === 'hero' : id === 'projects' && Astro.url.pathname.startsWith('/projects')) ? 'page' : undefined}
+          >{label}</a>
+        </div>
+      ))}
     </nav>
-
-    <!-- Controls -->
-    <div class="flex items-center gap-2.5 sm:gap-4">
-      <a
-        href="/resume.pdf"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 border border-border bg-card hover:border-primary text-foreground font-mono text-xs font-bold tracking-wider uppercase transition-colors"
-        title="View Resume / CV"
-      >
-        <span class="text-primary">Resume</span>
-        <span class="text-muted-foreground text-[10px]">↗</span>
-      </a>
-
-      <ThemeToggle />
-
-      <!-- Mobile Menu Button -->
-      <button
-        id="mobile-menu-toggle"
-        type="button"
-        aria-label="Toggle navigation menu"
-        aria-expanded="false"
-        class="md:hidden inline-flex items-center justify-center p-1.5 border border-border bg-card text-foreground hover:bg-secondary font-mono text-xs font-bold uppercase tracking-wider focus:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer"
-      >
-        <span id="menu-icon-open" class="flex items-center gap-1">
-          <Menu class="w-4 h-4" />
-          <span class="text-[11px]">Menu</span>
-        </span>
-        <span id="menu-icon-close" class="hidden items-center gap-1 text-primary">
-          <X class="w-4 h-4" />
-          <span class="text-[11px]">Close</span>
-        </span>
+    <div class="nav__actions">
+      <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+        <Moon size={20} class="moon" /><Sun size={21} class="sun" />
       </button>
+      <a class="btn btn--secondary resume" href="/resume.pdf" target="_blank" rel="noopener">Résumé <ArrowUpRight size={17} /></a>
     </div>
-  </div>
-
-  <!-- Mobile Dropdown Navigation Drawer -->
-  <div
-    id="mobile-menu-drawer"
-    class="grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden md:hidden border-t border-border bg-background/98 backdrop-blur-xl"
-  >
-    <div class="min-h-0 overflow-hidden px-4 py-5 space-y-3 font-mono text-xs shadow-xl">
-      <div class="grid grid-cols-1 divide-y divide-border border border-border bg-card">
-        <a
-          href="/#about"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>About</span>
-          <span class="text-primary font-bold">01</span>
-        </a>
-        <a
-          href="/#skills"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Capabilities</span>
-          <span class="text-primary font-bold">02</span>
-        </a>
-        <a
-          href="/#projects"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Featured Projects</span>
-          <span class="text-primary font-bold">03</span>
-        </a>
-        <a
-          href="/projects"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>All Projects Archive</span>
-          <span class="text-primary font-bold">04</span>
-        </a>
-        <a
-          href="/#contact"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-foreground hover:text-primary transition-colors font-semibold"
-        >
-          <span>Contact</span>
-          <span class="text-primary font-bold">05</span>
-        </a>
-        <a
-          href="/resume.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="mobile-nav-link flex items-center justify-between p-3.5 hover:bg-secondary text-primary transition-colors font-bold"
-        >
-          <span>Resume / CV</span>
-          <span class="text-primary font-bold">PDF ↗</span>
-        </a>
-      </div>
-    </div>
+    <button class="nav__toggle" type="button" aria-label="Menu" aria-controls="site-links" aria-expanded="false"><Menu size={21} /></button>
   </div>
 </header>
 
 <script>
-  function initNavbar() {
-    const toggle = document.getElementById('mobile-menu-toggle');
-    const drawer = document.getElementById('mobile-menu-drawer');
-    const iconOpen = document.getElementById('menu-icon-open');
-    const iconClose = document.getElementById('menu-icon-close');
-    const navLinks = document.querySelectorAll('.mobile-nav-link');
+  const root = document.documentElement;
+  const theme = document.querySelector<HTMLButtonElement>('.theme')!;
+  const header = document.querySelector('header')!;
+  const menu = header.querySelector<HTMLButtonElement>('.nav__toggle')!;
+  function syncTheme() {
+    const dark = root.dataset.theme === 'dark';
+    theme.setAttribute('aria-pressed', String(dark));
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#141518' : '#ffffff');
+  }
+  syncTheme();
+  theme.hidden = false;
+  theme.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    syncTheme();
+  });
 
-    if (!toggle || !drawer) return;
-
-    let isMenuOpen = false;
-
-    function setMenuState(open: boolean) {
-      isMenuOpen = open;
-      toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
-
-      if (open) {
-        drawer?.classList.remove('grid-rows-[0fr]', 'opacity-0');
-        drawer?.classList.add('grid-rows-[1fr]', 'opacity-100');
-        if (iconOpen) iconOpen.classList.add('hidden');
-        if (iconClose) {
-          iconClose.classList.remove('hidden');
-          iconClose.classList.add('flex');
-        }
-      } else {
-        drawer?.classList.remove('grid-rows-[1fr]', 'opacity-100');
-        drawer?.classList.add('grid-rows-[0fr]', 'opacity-0');
-        if (iconOpen) iconOpen.classList.remove('hidden');
-        if (iconClose) {
-          iconClose.classList.add('hidden');
-          iconClose.classList.remove('flex');
-        }
-      }
-    }
-
-    toggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setMenuState(!isMenuOpen);
-    });
-
-    navLinks.forEach((link) => {
-      link.addEventListener('click', () => {
-        setMenuState(false);
-      });
-    });
-
-    document.addEventListener('click', (e) => {
-      if (isMenuOpen && drawer && !drawer.contains(e.target as Node) && !toggle.contains(e.target as Node)) {
-        setMenuState(false);
-      }
-    });
-
-    // Keyboard a11y: Escape closes menu
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isMenuOpen) {
-        setMenuState(false);
-        toggle.focus();
-      }
-    });
-
-    // ScrollSpy: highlight active section in desktop navbar
-    const sections = document.querySelectorAll('section[id]');
-    const desktopLinks = document.querySelectorAll('.nav-item-link');
-
-    if ('IntersectionObserver' in window && sections.length > 0 && desktopLinks.length > 0) {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const currentId = entry.target.getAttribute('id');
-            desktopLinks.forEach((link) => {
-              const href = link.getAttribute('href');
-              if (href === `#${currentId}` || href === `/#${currentId}`) {
-                link.classList.add('text-foreground', '!border-primary');
-                link.classList.remove('text-muted-foreground', 'border-transparent');
-              } else {
-                link.classList.remove('text-foreground', '!border-primary');
-                link.classList.add('text-muted-foreground', 'border-transparent');
-              }
-            });
-          }
+  const links = header.querySelectorAll<HTMLAnchorElement>('[data-section]');
+  if (document.getElementById('hero')) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach(link => {
+          if (link.dataset.section === entry.target.id) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
         });
-      }, {
-        root: null,
-        rootMargin: '-20% 0px -60% 0px',
-        threshold: 0
-      });
-
-      sections.forEach((s) => observer.observe(s));
-    }
+      }
+    }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+    document.querySelectorAll('main > section, footer').forEach(section => observer.observe(section));
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initNavbar);
-  } else {
-    initNavbar();
-  }
+  // Keep keyboard focus inside the full-screen menu until it closes.
+  new MutationObserver(() => {
+    const open = menu.getAttribute('aria-expanded') === 'true';
+    document.querySelectorAll<HTMLElement>('main, footer').forEach(el => el.inert = open);
+    if (open) links[0].focus();
+  }).observe(menu, { attributes: true, attributeFilter: ['aria-expanded'] });
 </script>

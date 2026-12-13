@@ -1,0 +1,49 @@
+---
+import type { Project } from '../../data/projects';
+interface Props { project: Project }
+const { project } = Astro.props;
+const paths = Array.from({ length: 28 }, (_, i) => i);
+
+// Each cover is rendered at build time. All paths share a 200 × 140 viewBox.
+const contours: Record<string, (i: number) => string> = {
+  'linux-configs': i => `M-10 ${10+i*7}l110 -90 110 90`,
+  'vpn-gate': i => `M-20 ${i*6}Q100 ${240-i*11} 220 ${i*6}`,
+  'kumana-guest': i => `M-20 ${95+i*4}Q48 ${-130+i*10} 135 ${98+i*3}T230 ${30+i*4}`,
+  synapse: i => `M${i*8} -5C${200-i*8} 46 ${200-i*8} 94 ${i*8} 145`,
+  apex: i => `M${-65+i*8} 145l80 -145 42 85 48 -85`,
+  heckzar: i => `M-5 ${i*6}L100 ${95-i*2} 205 ${i*6}`,
+  'ieee-uwu': i => `M${i*8-10} 145Q${100+i*5} 70 ${i*8-10} -5`,
+  'lan-challenge': i => `M-10 ${i*6}h60l25 -22h45l25 22h65`,
+  'sinhala-explainer': i => `M-5 ${i*6}C55 ${-90+i*10} 135 ${230-i*10} 205 ${i*6}`,
+};
+const contour = contours[project.slug] ?? (i => `M-20 ${31+i*6}c84 65 120 -153 242 -80`);
+---
+<svg viewBox="0 0 200 140" class="art" data-project={project.slug} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g stroke="currentColor" fill="none" stroke-width="1.5">
+    {project.slug === 'g-helper-linux' ?
+      paths.map(i => <ellipse cx="100" cy="40" rx="15" ry="44" transform={`rotate(${i * 360 / paths.length} 100 70)`} />)
+    : project.slug === 'zenith' ?
+      Array.from({length: 180}, (_, i) => {
+        const x = i % 15;
+        const y = Math.floor(i / 15);
+        return <rect x={-3 + x * 14} y={-8 + y * 14} width="10" height="10" rx="2.5" opacity={0.55 + 0.45 * Math.sin(x * .64 + y * .55)} fill="currentColor" stroke="none" />;
+      })
+    : project.slug === 'vulnradar' ?
+      paths.map(i => <circle cx={98 + i * .9} cy={72 - i * 1.3} r={8 + i * 4.3} />)
+    : paths.map(i => <path d={contour(i)} />)}
+  </g>
+</svg>
+<style>
+  .art { width: 100%; height: 100%; color: #91bdff; background: #103fc3; }
+  [data-project="zenith"] { color: #235849; background: #cef1d7; }
+  [data-project="vulnradar"] { color: #ffc6a1; background: #b53813; }
+  [data-project="linux-configs"] { color: #e7dfb3; background: #494738; }
+  [data-project="vpn-gate"] { color: #8fdad3; background: #116557; }
+  [data-project="kumana-guest"] { color: #f8eab1; background: #48592a; }
+  [data-project="synapse"] { color: #1246ac; background: #c5e5ff; }
+  [data-project="apex"] { color: #dadcdb; background: #323434; }
+  [data-project="heckzar"] { color: #652814; background: #ff9759; }
+  [data-project="ieee-uwu"] { color: #96edff; background: #064e73; }
+  [data-project="lan-challenge"] { color: #ccfcb4; background: #26381b; }
+  [data-project="sinhala-explainer"] { color: #c33c05; background: #fcd8aa; }
+</style>

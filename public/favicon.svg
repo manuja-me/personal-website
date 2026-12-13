@@ -1,3 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <text x="32" y="34" dominant-baseline="central" text-anchor="middle" font-size="52" font-weight="900" font-family="'Nirmala UI', 'Iskoola Pota', 'Noto Sans Sinhala', 'Sinhala Sangam MN', sans-serif" fill="#E11D48">&#x0db8;</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="10" fill="#fff"/>
+  <path d="M3 36 12 12h7l2 13 9-13h7l-6 24h-7l4-13-9 13h-4l-2-13-4 13z" fill="#111"/>
+  <circle cx="40" cy="32" r="4" fill="#1a4be0"/>
 </svg>
