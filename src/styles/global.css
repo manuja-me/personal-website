@@ -53,7 +53,8 @@ main:focus-visible { outline-offset: -3px; }
 .period { color: var(--accent); }
 html .btn { padding-inline: 25px; gap: 12px; text-decoration: none; }
 html[data-buttons] .btn.btn--secondary { background: var(--bg); border: 1px solid var(--line-strong); text-decoration: none; }
-html .nav__logo { min-height: 44px; }
+html .nav__logo { min-height: 44px; transition: transform var(--m-press, 90ms) var(--m-ease, ease); }
+html .nav__logo:active { transform: scale(.97); }
 html .nav__logo svg { height: 34px; }
 .nav.nav--centre .nav__links { gap: clamp(8px, 1.4vw, 24px); }
 .nav .nav__link { height: 44px; color: var(--copy); }
@@ -62,14 +63,27 @@ html .nav__logo svg { height: 34px; }
 .nav .nav__link::before { bottom: 2px; }
 .nav .nav__actions { gap: 20px; }
 .nav .nav__actions .resume { height: 44px; padding-inline: 21px; gap: 10px; }
-.theme { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; transition: background .18s; }
-.theme:hover { background: var(--surface); }
-.theme[aria-pressed=false] .sun, .theme[aria-pressed=true] .moon { display: none; }
+.theme { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; transition: background-color 180ms var(--m-ease, ease), transform var(--m-press, 90ms) var(--m-ease, ease); }
+.theme:active { transform: scale(.94); }
+.theme .sun, .theme .moon { grid-area: 1 / 1; transition: opacity 180ms var(--m-ease, ease), transform 180ms var(--m-ease, ease); }
+.theme[aria-pressed=false] .sun, .theme[aria-pressed=true] .moon { opacity: 0; transform: scale(.75) rotate(-25deg); pointer-events: none; }
 .networks, .networks a, .location, .inline-link { display: flex; align-items: center; }
 .networks { gap: 30px; }
-.networks a, .inline-link { width: fit-content; gap: 6px; min-height: 44px; font-weight: 500; }
+.networks a, .inline-link { width: fit-content; gap: 6px; min-height: 44px; font-weight: 500; transition: color var(--m-out, 120ms) var(--m-ease, ease); }
+.networks a svg, .inline-link svg { transition: transform var(--m-out, 120ms) var(--m-ease, ease), color var(--m-out, 120ms) var(--m-ease, ease); }
 .networks a svg { color: var(--muted); }
 .networks a:hover, .inline-link:hover { color: var(--accent); }
+.networks a:focus-visible svg { transform: translate(2px, -2px); }
+.inline-link--back:focus-visible svg { transform: translateX(-3px); }
+.inline-link--up:focus-visible svg { transform: translateY(-3px); }
+.inline-link:not(.inline-link--back, .inline-link--up):focus-visible svg { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) {
+  .theme:hover { background: var(--surface); }
+  .networks a:hover svg { transform: translate(2px, -2px); }
+  .inline-link--back:hover svg { transform: translateX(-3px); }
+  .inline-link--up:hover svg { transform: translateY(-3px); }
+  .inline-link:not(.inline-link--back, .inline-link--up):hover svg { transform: translateX(3px); }
+}
 main > .section, footer.closing { min-height: 100svh; height: auto; }
 main > .section > .wrap, footer.closing > .wrap { min-height: calc(100svh - var(--padt) - var(--padb)); height: auto; }
 main > .inner-page { padding-top: var(--padt); padding-bottom: var(--padb); min-height: 85svh; }
