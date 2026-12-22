@@ -8,7 +8,7 @@ const Title = archive ? 'h2' : 'h3';
 ---
 <ul class:list={['work-list', {archive}]}>
   {items.map(item => (
-    <li data-category={item.category}>
+    <li data-category={item.category} data-reveal>
       <a class="project-link" href={projectPath(item)}>
         <div class="thumbnail"><ProjectArt project={item} /></div>
         <div class="name">
@@ -36,9 +36,14 @@ const Title = archive ? 'h2' : 'h3';
   .thumbnail { border-radius: 10px; overflow: clip; aspect-ratio: 2.05; }
   .project-link > :global(svg) { transition: transform 180ms var(--m-ease, ease); }
   .thumbnail :global(svg) { transition: transform var(--m-image-out, 400ms) var(--m-ease, ease); }
-  .project-link:is(:hover, :focus-visible) :is(h2, h3) { color: var(--accent); }
-  .project-link:is(:hover, :focus-visible) > :global(svg) { transform: translate(3px, -3px); }
-  .project-link:is(:hover, :focus-visible) .thumbnail :global(svg) { transform: scale(1.03); transition-duration: var(--m-image, 600ms); }
+  .project-link:focus-visible :is(h2, h3) { color: var(--accent); }
+  .project-link:focus-visible > :global(svg) { transform: translate(3px, -3px); }
+  .project-link:focus-visible .thumbnail :global(svg) { transform: scale(1.03); transition-duration: var(--m-image, 600ms); }
+  @media (hover: hover) and (pointer: fine) {
+    .project-link:hover :is(h2, h3) { color: var(--accent); }
+    .project-link:hover > :global(svg) { transform: translate(3px, -3px); }
+    .project-link:hover .thumbnail :global(svg) { transform: scale(1.03); transition-duration: var(--m-image, 600ms); }
+  }
   .archive .thumbnail { aspect-ratio: 1.3; }
   .archive .project-link { grid-template-columns: 92px 1fr 38% auto; }
   .archive h2 { font-size: clamp(24px, 2.25vw, 34px); }

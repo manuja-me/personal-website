@@ -1,0 +1,140 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const distDir = path.join(rootDir, 'dist');
+
+const htmlTargets = [
+  'index.html',
+  'projects/index.html',
+  'projects/g-helper-linux/index.html',
+  '404.html',
+];
+
+function walkFiles(dir, ext) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full, ext));
+    else if (entry.name.endsWith(ext)) out.push(full);
+  }
+  return out;
+}
+
+function readDist(rel) {
+  return fs.readFileSync(path.join(distDir, rel), 'utf8');
+}
+
+function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function extractInlineStyles(html) {
+  const blocks = [];
+  const re = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) blocks.push(m[1]);
+  return blocks;
+}
+
+function collectAllCssSources() {
+  const sources = [];
+  for (const file of walkFiles(distDir, '.css')) {
+    sources.push({
+      name: path.relative(rootDir, file),
+      css: stripCssComments(fs.readFileSync(file, 'utf8')),
+    });
+  }
+  for (const rel of htmlTargets) {
+    const html = readDist(rel);
+    extractInlineStyles(html).forEach((css, i) => {
+      sources.push({
+        name: `dist/${rel} <style #${i + 1}>`,
+        css: stripCssComments(css),
+      });
+    });
+  }
+  return sources;
+}
+
+function findRules(css) {
+  const rules = [];
+  const re = /([^{};]+)\{([^{}]*)\}/g;
+  let m;
+  while ((m = re.exec(css)) !== null) {
+    rules.push({ selector: m[1].trim(), body: m[2] });
+  }
+  return rules;
+}
+
+describe('Seam 3 motion contract (dist/)', () => {
+  it('marks key built HTML pages with data-reveal', () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.match(html, /\bdata-reveal\b/, `dist/${rel} missing data-reveal`);
+    }
+  });
+
+  it('ships dist/assets/motion/reveal.js exporting initReveals', () => {
+    const file = path.join(distDir, 'assets/motion/reveal.js');
+    assert.ok(fs.existsSync(file), 'dist/assets/motion/reveal.js does not exist');
+    const src = fs.readFileSync(file, 'utf8');
+    assert.match(
+      src,
+      /\bexport\s+(?:(?:async\s+)?function\s+initReveals\b|(?:const|let|var)\s+initReveals\b|\{[^}]*\binitReveals\b[^}]*\})/,
+      'reveal.js must export initReveals'
+    );
+  });
+
+  it('imports ./reveal.js from dist/assets/motion/motion.js', () => {
+    const src = readDist('assets/motion/motion.js');
+    assert.match(
+      src,
+      /\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]\.\/reveal\.js['"]|\bimport\s*\(\s*['"]\.\/reveal\.js['"]\s*\)/,
+      'motion.js must import ./reveal.js'
+    );
+  });
+
+  it('declares @view-transition, [data-reveal], and prefers-reduced-motion in motion.css', () => {
+    const css = stripCssComments(readDist('assets/motion/motion.css'));
+    assert.match(css, /@view-transition\b/, 'motion.css missing @view-transition');
+    assert.match(css, /\[data-reveal\b/, 'motion.css missing [data-reveal]');
+    assert.match(css, /prefers-reduced-motion/i, 'motion.css missing prefers-reduced-motion');
+  });
+
+  it('contains zero transition: all and zero exact scale(0) across built CSS and inline styles', () => {
+    const sources = collectAllCssSources();
+    assert.ok(sources.length > 0, 'no CSS sources found in dist/');
+    for (const { name, css } of sources) {
+      assert.doesNotMatch(css, /\btransition\s*:\s*all\b/i, `${name} contains transition: all`);
+      assert.doesNotMatch(css, /\bscale\(\s*0\s*\)/i, `${name} contains scale(0)`);
+    }
+  });
+
+  it('includes (hover: hover) and (pointer: fine) and prefers-reduced-motion in built CSS', () => {
+    const combined = collectAllCssSources().map((s) => s.css).join('\n');
+    assert.match(
+      combined,
+      /@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/i,
+      'built CSS missing @media (hover: hover) and (pointer: fine)'
+    );
+    assert.match(combined, /prefers-reduced-motion/i, 'built CSS missing prefers-reduced-motion');
+  });
+
+  it('does not swap theme or footer copy icons using display: none', () => {
+    const sources = collectAllCssSources();
+    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
+    const violations = [];
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (iconSwapSelector.test(selector) && /\bdisplay\s*:\s*none\b/i.test(body)) {
+          violations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+      }
+    }
+    assert.deepEqual(violations, [], `Icon swap rules still use display: none:\n${violations.join('\n')}`);
+  });
+});

@@ -26,6 +26,8 @@
     preventDefault().
   Under prefers-reduced-motion: no entrance, no indicator travel, no tick, no loops, no restart.
 */
+import { initReveals } from './reveal.js';
+
 const html = document.documentElement;
 const reducedQ = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => reducedQ.matches;
@@ -397,6 +399,7 @@ export function init() {
   try { tabs(); } catch (e) { console.warn('motion.js: tabs', e); }
   try { counts(); } catch (e) { console.warn('motion.js: counts', e); }
   try { loops(); } catch (e) { console.warn('motion.js: loops', e); }
+  try { initReveals(); } catch (e) { console.warn('motion.js: reveal', e); }
 }
 /** call again after the page adds markup (a tab list, a stat, a loop) */
 export const refresh = init;

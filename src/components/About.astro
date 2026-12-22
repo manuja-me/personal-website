@@ -4,15 +4,15 @@ import { skills } from '../data/site';
 ---
 <section id="about" class="section" aria-labelledby="about-h">
   <div class="wrap">
-    <h2 id="about-h">About me<span class="period">.</span></h2>
+    <h2 id="about-h" data-reveal>About me<span class="period">.</span></h2>
     <div class="bio">
       <div>
         <p class="mo-wh__text" data-moment="word-highlight" data-moment-opts='{"to":0.64}'>I build dashboards and backend services at <strong>Teskill</strong> and study Computer Science and Technology at Uva Wellassa University.</p>
-        <p class="story">I run Arch Linux on my workstation and manage Debian and Ubuntu servers.</p>
-        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener">View résumé <ArrowUpRight size={18} /></a>
+        <p class="story" data-reveal>I run Arch Linux on my workstation and manage Debian and Ubuntu servers.</p>
+        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener" data-reveal>View résumé <ArrowUpRight size={18} /></a>
       </div>
       <dl id="skills" aria-label="Technical skills">
-        {skills.map(([name, tools]) => <div><dt>{name}</dt><dd>{tools}</dd></div>)}
+        {skills.map(([name, tools]) => <div data-reveal><dt>{name}</dt><dd>{tools}</dd></div>)}
       </dl>
     </div>
   </div>
