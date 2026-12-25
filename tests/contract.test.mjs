@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,11 +99,11 @@ describe('Seam 3 motion contract (dist/)', () => {
     );
   });
 
-  it('declares @view-transition, [data-reveal], and prefers-reduced-motion in motion.css', () => {
-    const css = stripCssComments(readDist('assets/motion/motion.css'));
-    assert.match(css, /@view-transition\b/, 'motion.css missing @view-transition');
-    assert.match(css, /\[data-reveal\b/, 'motion.css missing [data-reveal]');
-    assert.match(css, /prefers-reduced-motion/i, 'motion.css missing prefers-reduced-motion');
+  it('declares @view-transition, [data-reveal], and prefers-reduced-motion in built CSS', () => {
+    const combined = collectAllCssSources().map((s) => s.css).join('\n');
+    assert.match(combined, /@view-transition\b/, 'built CSS missing @view-transition');
+    assert.match(combined, /\[data-reveal\b/, 'built CSS missing [data-reveal]');
+    assert.match(combined, /prefers-reduced-motion/i, 'built CSS missing prefers-reduced-motion');
   });
 
   it('contains zero transition: all and zero exact scale(0) across built CSS and inline styles', () => {
@@ -136,5 +137,37 @@ describe('Seam 3 motion contract (dist/)', () => {
       }
     }
     assert.deepEqual(violations, [], `Icon swap rules still use display: none:\n${violations.join('\n')}`);
+  });
+
+  it('bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget', () => {
+    const getStylesheetHrefs = (rel) => {
+      const html = readDist(rel);
+      const matches = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
+      return matches
+        .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
+        .filter(Boolean);
+    };
+
+    for (const rel of ['index.html', 'projects/index.html']) {
+      const hrefs = getStylesheetHrefs(rel);
+      assert.ok(hrefs.length > 0, `dist/${rel} should link at least one stylesheet`);
+      assert.ok(hrefs.length <= 2, `dist/${rel} linked ${hrefs.length} stylesheets (expected <= 2): ${hrefs.join(', ')}`);
+      for (const href of hrefs) {
+        assert.doesNotMatch(href, /^\/assets\/.*\.css$/i, `dist/${rel} still links static stylesheet ${href}`);
+        assert.match(href, /^\/_astro\/[^/]+\.css$/, `dist/${rel} stylesheet ${href} is not a hashed /_astro/ bundle`);
+      }
+    }
+
+    const homeHrefs = getStylesheetHrefs('index.html');
+    const totalGzippedBytes = homeHrefs.reduce((sum, href) => {
+      const file = path.join(distDir, href.replace(/^\//, ''));
+      assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
+      return sum + zlib.gzipSync(fs.readFileSync(file)).length;
+    }, 0);
+    const budgetBytes = 20 * 1024;
+    assert.ok(
+      totalGzippedBytes <= budgetBytes,
+      `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`,
+    );
   });
 });
