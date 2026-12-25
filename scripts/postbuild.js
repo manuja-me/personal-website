@@ -1,5 +1,154 @@
-import { copyFileSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const DIST_DIR = "dist";
+
+// Single shared CSP policy definition used for both HTML <meta> tags and dist/_headers.
+const CSP_BASE_DIRECTIVES = {
+  "default-src": ["'self'"],
+  "script-src-prefix": ["'self'"],
+  "script-src-suffix": [
+    "https://static.cloudflareinsights.com",
+    "https://www.googletagmanager.com",
+  ],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "font-src": ["'self'"],
+  "img-src": ["'self'", "data:", "https:"],
+  "connect-src": [
+    "'self'",
+    "https://cloudflareinsights.com",
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://*.googletagmanager.com",
+  ],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'"],
+};
+
+function buildCspPolicy({ scriptHashes = [], includeFrameAncestors = false }) {
+  const directives = [
+    `default-src ${CSP_BASE_DIRECTIVES["default-src"].join(" ")}`,
+    `script-src ${[
+      ...CSP_BASE_DIRECTIVES["script-src-prefix"],
+      ...scriptHashes,
+      ...CSP_BASE_DIRECTIVES["script-src-suffix"],
+    ].join(" ")}`,
+    `style-src ${CSP_BASE_DIRECTIVES["style-src"].join(" ")}`,
+    `font-src ${CSP_BASE_DIRECTIVES["font-src"].join(" ")}`,
+    `img-src ${CSP_BASE_DIRECTIVES["img-src"].join(" ")}`,
+    `connect-src ${CSP_BASE_DIRECTIVES["connect-src"].join(" ")}`,
+    `object-src ${CSP_BASE_DIRECTIVES["object-src"].join(" ")}`,
+    `base-uri ${CSP_BASE_DIRECTIVES["base-uri"].join(" ")}`,
+    `form-action ${CSP_BASE_DIRECTIVES["form-action"].join(" ")}`,
+  ];
+
+  if (includeFrameAncestors) {
+    directives.push("frame-ancestors 'none'");
+  }
+
+  return `${directives.join("; ")};`;
+}
+
+function walkHtmlFiles(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walkHtmlFiles(fullPath));
+    } else if (entry.name.endsWith(".html")) {
+      files.push(fullPath);
+    }
+  }
+  return files.sort();
+}
+
+function isExecutableScriptType(type) {
+  if (!type) return true;
+  const normalized = type.trim().toLowerCase();
+  return (
+    normalized === "module" ||
+    /^(?:text|application)\/(?:x-)?(?:java|ecma)script\b/.test(normalized)
+  );
+}
+
+function extractInlineScriptHashes(html) {
+  const hashes = [];
+  const seen = new Set();
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const content = match[2];
+
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+
+    const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const type = typeMatch ? (typeMatch[1] ?? typeMatch[2] ?? typeMatch[3] ?? "") : "";
+    if (!isExecutableScriptType(type)) continue;
+
+    const hash = `'sha256-${createHash("sha256").update(content, "utf8").digest("base64")}'`;
+    if (!seen.has(hash)) {
+      seen.add(hash);
+      hashes.push(hash);
+    }
+  }
+
+  return hashes;
+}
+
+function updateMetaCsp(html, policy, filePath) {
+  const metaRe = /(<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*>)/i;
+  if (!metaRe.test(html)) {
+    throw new Error(`Missing Content-Security-Policy <meta> tag in ${filePath}`);
+  }
+  return html.replace(metaRe, (tag) => {
+    if (!/\bcontent="[^"]*"/i.test(tag)) {
+      throw new Error(`Malformed Content-Security-Policy <meta> tag in ${filePath}`);
+    }
+    return tag.replace(/\bcontent="[^"]*"/i, `content="${policy}"`);
+  });
+}
+
+function syncCspHeaders() {
+  const htmlFiles = walkHtmlFiles(DIST_DIR);
+  const allHashes = new Set();
+
+  for (const filePath of htmlFiles) {
+    const html = readFileSync(filePath, "utf8");
+    const pageHashes = extractInlineScriptHashes(html);
+    for (const hash of pageHashes) {
+      allHashes.add(hash);
+    }
+
+    const metaPolicy = buildCspPolicy({
+      scriptHashes: pageHashes,
+      includeFrameAncestors: false,
+    });
+    const updatedHtml = updateMetaCsp(html, metaPolicy, filePath);
+    writeFileSync(filePath, updatedHtml, "utf8");
+  }
+
+  const headersPath = path.join(DIST_DIR, "_headers");
+  const headersContent = readFileSync(headersPath, "utf8");
+  const headerPolicy = buildCspPolicy({
+    scriptHashes: [...allHashes],
+    includeFrameAncestors: true,
+  });
+  const cspHeaderRe = /^([ \t]*Content-Security-Policy:).*$/m;
+
+  if (!cspHeaderRe.test(headersContent)) {
+    throw new Error(`Missing Content-Security-Policy header line in ${headersPath}`);
+  }
+
+  const updatedHeaders = headersContent.replace(cspHeaderRe, `$1 ${headerPolicy}`);
+  writeFileSync(headersPath, updatedHeaders, "utf8");
+}
 
 // Serve both security policy URLs from the same generated content.
 mkdirSync("dist/.well-known", { recursive: true });
 copyFileSync("dist/security.txt", "dist/.well-known/security.txt");
+
+syncCspHeaders();

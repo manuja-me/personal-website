@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -317,5 +318,158 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Built CSS hides hero h1 at opacity: 0:\n${violations.join("\n")}`
     );
+  });
+});
+
+function parseCspDirectives(csp) {
+  const directives = new Map();
+  for (const part of csp.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [name, ...values] = trimmed.split(/\s+/);
+    directives.set(name.toLowerCase(), values);
+  }
+  return directives;
+}
+
+function getExecutableInlineScriptHashes(html) {
+  const hashes = new Set();
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const type = typeMatch
+      ? (typeMatch[1] ?? typeMatch[2] ?? typeMatch[3] ?? "").toLowerCase()
+      : "";
+    if (type === "application/ld+json") continue;
+    const digest = crypto.createHash("sha256").update(body, "utf8").digest("base64");
+    hashes.add(`'sha256-${digest}'`);
+  }
+  return hashes;
+}
+
+describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
+  const unusedFontCdns = [
+    "cdn.jsdelivr.net",
+    "api.fontshare.com",
+    "cdn.fontshare.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+  ];
+
+  it("replaces unsafe-inline in script-src with exact SHA-256 hashes on all HTML pages and syncs dist/_headers", () => {
+    const htmlFiles = walkFiles(distDir, ".html").sort();
+    assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
+
+    const allInlineScriptHashes = new Set();
+    let sampleMetaDirectives = null;
+
+    for (const file of htmlFiles) {
+      const rel = path.relative(rootDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      const metaMatch = html.match(
+        /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
+      );
+      assert.ok(metaMatch, `${rel} is missing Content-Security-Policy <meta> tag`);
+
+      const directives = parseCspDirectives(metaMatch[1]);
+      if (!sampleMetaDirectives) sampleMetaDirectives = directives;
+
+      const scriptSrc = directives.get("script-src") ?? [];
+      assert.ok(
+        !scriptSrc.includes("'unsafe-inline'"),
+        `${rel} script-src must not allow 'unsafe-inline'`
+      );
+      assert.ok(scriptSrc.includes("'self'"), `${rel} script-src missing 'self'`);
+      assert.ok(
+        scriptSrc.includes("https://static.cloudflareinsights.com"),
+        `${rel} script-src missing Cloudflare Insights origin`
+      );
+      assert.ok(
+        scriptSrc.includes("https://www.googletagmanager.com"),
+        `${rel} script-src missing Google Tag Manager origin`
+      );
+      assert.ok(!directives.has("frame-ancestors"), `${rel} meta CSP should omit frame-ancestors`);
+
+      const expectedHashes = getExecutableInlineScriptHashes(html);
+      const actualHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
+      for (const hash of expectedHashes) {
+        allInlineScriptHashes.add(hash);
+        assert.ok(
+          actualHashes.has(hash),
+          `${rel} script-src is missing inline script hash ${hash}`
+        );
+      }
+      assert.deepEqual(
+        [...actualHashes].sort(),
+        [...expectedHashes].sort(),
+        `${rel} script-src hashes should exactly match its executable inline scripts`
+      );
+    }
+
+    assert.ok(allInlineScriptHashes.size > 0, "expected executable inline scripts in dist/");
+
+    for (const relPath of ["public/_headers", "dist/_headers"]) {
+      const content = fs.readFileSync(path.join(rootDir, relPath), "utf8");
+      const cspMatch = content.match(/^[ \t]*Content-Security-Policy:\s*(.+)$/m);
+      assert.ok(cspMatch, `${relPath} is missing Content-Security-Policy header`);
+
+      for (const cdn of unusedFontCdns) {
+        assert.ok(!content.includes(cdn), `${relPath} must not allowlist unused CDN ${cdn}`);
+      }
+
+      const directives = parseCspDirectives(cspMatch[1]);
+      const scriptSrc = directives.get("script-src") ?? [];
+      assert.ok(
+        !scriptSrc.includes("'unsafe-inline'"),
+        `${relPath} script-src must not allow 'unsafe-inline'`
+      );
+      assert.deepEqual(
+        directives.get("style-src"),
+        ["'self'", "'unsafe-inline'"],
+        `${relPath} style-src must be 'self' 'unsafe-inline'`
+      );
+      assert.deepEqual(
+        directives.get("font-src"),
+        ["'self'"],
+        `${relPath} font-src must be 'self'`
+      );
+      assert.deepEqual(
+        directives.get("frame-ancestors"),
+        ["'none'"],
+        `${relPath} frame-ancestors must be 'none'`
+      );
+
+      if (relPath === "dist/_headers") {
+        assert.ok(scriptSrc.includes("'self'"), `${relPath} script-src missing 'self'`);
+        assert.ok(
+          scriptSrc.includes("https://static.cloudflareinsights.com"),
+          `${relPath} script-src missing Cloudflare Insights origin`
+        );
+        assert.ok(
+          scriptSrc.includes("https://www.googletagmanager.com"),
+          `${relPath} script-src missing Google Tag Manager origin`
+        );
+
+        const headerHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
+        assert.deepEqual(
+          [...headerHashes].sort(),
+          [...allInlineScriptHashes].sort(),
+          "dist/_headers script-src hashes must equal the union of all page inline script hashes"
+        );
+
+        for (const [name, values] of sampleMetaDirectives.entries()) {
+          if (name === "script-src") continue;
+          assert.deepEqual(
+            directives.get(name),
+            values,
+            `dist/_headers directive ${name} drifted from HTML meta CSP`
+          );
+        }
+      }
+    }
   });
 });
