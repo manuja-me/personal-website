@@ -1,18 +1,18 @@
-import { describe, it } from 'node:test';
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const distDir = path.join(rootDir, 'dist');
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const distDir = path.join(rootDir, "dist");
 
 const htmlTargets = [
-  'index.html',
-  'projects/index.html',
-  'projects/g-helper-linux/index.html',
-  '404.html',
+  "index.html",
+  "projects/index.html",
+  "projects/g-helper-linux/index.html",
+  "404.html",
 ];
 
 function walkFiles(dir, ext) {
@@ -26,11 +26,11 @@ function walkFiles(dir, ext) {
 }
 
 function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), 'utf8');
+  return fs.readFileSync(path.join(distDir, rel), "utf8");
 }
 
 function stripCssComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
 function extractInlineStyles(html) {
@@ -43,10 +43,10 @@ function extractInlineStyles(html) {
 
 function collectAllCssSources() {
   const sources = [];
-  for (const file of walkFiles(distDir, '.css')) {
+  for (const file of walkFiles(distDir, ".css")) {
     sources.push({
       name: path.relative(rootDir, file),
-      css: stripCssComments(fs.readFileSync(file, 'utf8')),
+      css: stripCssComments(fs.readFileSync(file, "utf8")),
     });
   }
   for (const rel of htmlTargets) {
@@ -71,61 +71,65 @@ function findRules(css) {
   return rules;
 }
 
-describe('Seam 3 motion contract (dist/)', () => {
-  it('marks key built HTML pages with data-reveal', () => {
+describe("Seam 3 motion contract (dist/)", () => {
+  it("marks key built HTML pages with data-reveal", () => {
     for (const rel of htmlTargets) {
       const html = readDist(rel);
       assert.match(html, /\bdata-reveal\b/, `dist/${rel} missing data-reveal`);
     }
   });
 
-  it('ships dist/assets/motion/reveal.js exporting initReveals', () => {
-    const file = path.join(distDir, 'assets/motion/reveal.js');
-    assert.ok(fs.existsSync(file), 'dist/assets/motion/reveal.js does not exist');
-    const src = fs.readFileSync(file, 'utf8');
+  it("ships dist/assets/motion/reveal.js exporting initReveals", () => {
+    const file = path.join(distDir, "assets/motion/reveal.js");
+    assert.ok(fs.existsSync(file), "dist/assets/motion/reveal.js does not exist");
+    const src = fs.readFileSync(file, "utf8");
     assert.match(
       src,
       /\bexport\s+(?:(?:async\s+)?function\s+initReveals\b|(?:const|let|var)\s+initReveals\b|\{[^}]*\binitReveals\b[^}]*\})/,
-      'reveal.js must export initReveals'
+      "reveal.js must export initReveals"
     );
   });
 
-  it('imports ./reveal.js from dist/assets/motion/motion.js', () => {
-    const src = readDist('assets/motion/motion.js');
+  it("imports ./reveal.js from dist/assets/motion/motion.js", () => {
+    const src = readDist("assets/motion/motion.js");
     assert.match(
       src,
       /\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]\.\/reveal\.js['"]|\bimport\s*\(\s*['"]\.\/reveal\.js['"]\s*\)/,
-      'motion.js must import ./reveal.js'
+      "motion.js must import ./reveal.js"
     );
   });
 
-  it('declares @view-transition, [data-reveal], and prefers-reduced-motion in built CSS', () => {
-    const combined = collectAllCssSources().map((s) => s.css).join('\n');
-    assert.match(combined, /@view-transition\b/, 'built CSS missing @view-transition');
-    assert.match(combined, /\[data-reveal\b/, 'built CSS missing [data-reveal]');
-    assert.match(combined, /prefers-reduced-motion/i, 'built CSS missing prefers-reduced-motion');
+  it("declares @view-transition, [data-reveal], and prefers-reduced-motion in built CSS", () => {
+    const combined = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(combined, /@view-transition\b/, "built CSS missing @view-transition");
+    assert.match(combined, /\[data-reveal\b/, "built CSS missing [data-reveal]");
+    assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it('contains zero transition: all and zero exact scale(0) across built CSS and inline styles', () => {
+  it("contains zero transition: all and zero exact scale(0) across built CSS and inline styles", () => {
     const sources = collectAllCssSources();
-    assert.ok(sources.length > 0, 'no CSS sources found in dist/');
+    assert.ok(sources.length > 0, "no CSS sources found in dist/");
     for (const { name, css } of sources) {
       assert.doesNotMatch(css, /\btransition\s*:\s*all\b/i, `${name} contains transition: all`);
       assert.doesNotMatch(css, /\bscale\(\s*0\s*\)/i, `${name} contains scale(0)`);
     }
   });
 
-  it('includes (hover: hover) and (pointer: fine) and prefers-reduced-motion in built CSS', () => {
-    const combined = collectAllCssSources().map((s) => s.css).join('\n');
+  it("includes (hover: hover) and (pointer: fine) and prefers-reduced-motion in built CSS", () => {
+    const combined = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
     assert.match(
       combined,
       /@media\s*\(\s*hover\s*:\s*hover\s*\)\s*and\s*\(\s*pointer\s*:\s*fine\s*\)/i,
-      'built CSS missing @media (hover: hover) and (pointer: fine)'
+      "built CSS missing @media (hover: hover) and (pointer: fine)"
     );
-    assert.match(combined, /prefers-reduced-motion/i, 'built CSS missing prefers-reduced-motion');
+    assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it('does not swap theme or footer copy icons using display: none', () => {
+  it("does not swap theme or footer copy icons using display: none", () => {
     const sources = collectAllCssSources();
     const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
     const violations = [];
@@ -136,38 +140,51 @@ describe('Seam 3 motion contract (dist/)', () => {
         }
       }
     }
-    assert.deepEqual(violations, [], `Icon swap rules still use display: none:\n${violations.join('\n')}`);
+    assert.deepEqual(
+      violations,
+      [],
+      `Icon swap rules still use display: none:\n${violations.join("\n")}`
+    );
   });
 
-  it('bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget', () => {
+  it("bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget", () => {
     const getStylesheetHrefs = (rel) => {
       const html = readDist(rel);
       const matches = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
-      return matches
-        .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
-        .filter(Boolean);
+      return matches.map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1]).filter(Boolean);
     };
 
-    for (const rel of ['index.html', 'projects/index.html']) {
+    for (const rel of ["index.html", "projects/index.html"]) {
       const hrefs = getStylesheetHrefs(rel);
       assert.ok(hrefs.length > 0, `dist/${rel} should link at least one stylesheet`);
-      assert.ok(hrefs.length <= 2, `dist/${rel} linked ${hrefs.length} stylesheets (expected <= 2): ${hrefs.join(', ')}`);
+      assert.ok(
+        hrefs.length <= 2,
+        `dist/${rel} linked ${hrefs.length} stylesheets (expected <= 2): ${hrefs.join(", ")}`
+      );
       for (const href of hrefs) {
-        assert.doesNotMatch(href, /^\/assets\/.*\.css$/i, `dist/${rel} still links static stylesheet ${href}`);
-        assert.match(href, /^\/_astro\/[^/]+\.css$/, `dist/${rel} stylesheet ${href} is not a hashed /_astro/ bundle`);
+        assert.doesNotMatch(
+          href,
+          /^\/assets\/.*\.css$/i,
+          `dist/${rel} still links static stylesheet ${href}`
+        );
+        assert.match(
+          href,
+          /^\/_astro\/[^/]+\.css$/,
+          `dist/${rel} stylesheet ${href} is not a hashed /_astro/ bundle`
+        );
       }
     }
 
-    const homeHrefs = getStylesheetHrefs('index.html');
+    const homeHrefs = getStylesheetHrefs("index.html");
     const totalGzippedBytes = homeHrefs.reduce((sum, href) => {
-      const file = path.join(distDir, href.replace(/^\//, ''));
+      const file = path.join(distDir, href.replace(/^\//, ""));
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
     const budgetBytes = 20 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
-      `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`,
+      `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
   });
 });

@@ -1,9 +1,12 @@
 ---
-import { ArrowUpRight } from 'lucide-astro';
-import { siteConfig } from '../data/site';
+import { ArrowUpRight } from "lucide-astro";
+import { siteConfig } from "../data/site";
 ---
+
 <nav aria-label="Social profiles" class="networks">
   {Object.entries(siteConfig.socials).map(([name, href]) => (
-    <a href={href} target="_blank" rel="me noopener" class="m-link">{name} <ArrowUpRight size={16} strokeWidth={1.8} /></a>
+    <a href={href} target="_blank" rel="me noopener" class="m-link">
+      {name} <ArrowUpRight size={16} strokeWidth={1.8} />
+    </a>
   ))}
 </nav>

@@ -39,9 +39,9 @@ export function applyProjectFilter({
   activeAnimations = new Map(),
 }: ApplyProjectFilterOptions): ApplyProjectFilterResult {
   const controlList = Array.from(controls);
-  const selected = controlList.find(c => c.dataset.filter === category) ?? controlList[0];
-  const selectedKey = selected?.dataset.filter ?? 'all';
-  controlList.forEach(c => c.setAttribute('aria-pressed', String(c === selected)));
+  const selected = controlList.find((c) => c.dataset.filter === category) ?? controlList[0];
+  const selectedKey = selected?.dataset.filter ?? "all";
+  controlList.forEach((c) => c.setAttribute("aria-pressed", String(c === selected)));
 
   const visibleRows: FilterRow[] = [];
   for (const row of Array.from(rows)) {
@@ -50,28 +50,28 @@ export function applyProjectFilter({
       prev.cancel();
       activeAnimations.delete(row);
     }
-    const visible = selectedKey === 'all' || selectedKey === row.dataset.category;
+    const visible = selectedKey === "all" || selectedKey === row.dataset.category;
     row.hidden = !visible;
     if (visible) visibleRows.push(row);
   }
 
-  status.textContent = visibleRows.length === 1 ? '1 project' : `${visibleRows.length} projects`;
+  status.textContent = visibleRows.length === 1 ? "1 project" : `${visibleRows.length} projects`;
 
   let animatedCount = 0;
   if (animate && !reduced) {
     visibleRows.forEach((row, idx) => {
-      if (typeof row.animate !== 'function') return;
+      if (typeof row.animate !== "function") return;
       const anim = row.animate(
         [
-          { opacity: 0, transform: 'translateY(10px)' },
-          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 1, transform: "none" },
         ],
         {
           duration: 240,
           delay: Math.min(idx, maxStagger) * staggerMs,
-          easing: 'cubic-bezier(.22, 1, .36, 1)',
-          fill: 'both',
-        },
+          easing: "cubic-bezier(.22, 1, .36, 1)",
+          fill: "both",
+        }
       );
       activeAnimations.set(row, anim);
       animatedCount++;

@@ -1,47 +1,119 @@
 ---
-import { ArrowUpRight } from 'lucide-astro';
-import { skills } from '../data/site';
-import '../styles/word-highlight.css';
+import { ArrowUpRight } from "lucide-astro";
+import { skills } from "../data/site";
+import "../styles/word-highlight.css";
 ---
+
 <section id="about" class="section" aria-labelledby="about-h">
   <div class="wrap">
-    <h2 id="about-h" data-reveal>About me<span class="period">.</span></h2>
+    <h2 id="about-h" data-reveal>
+      About me<span class="period">.</span>
+    </h2>
     <div class="bio">
       <div>
-        <p class="mo-wh__text" data-moment="word-highlight" data-moment-opts='{"to":0.64}'>I build dashboards and backend services at <strong>Teskill</strong> and study Computer Science and Technology at Uva Wellassa University.</p>
-        <p class="story" data-reveal>I run Arch Linux on my workstation and manage Debian and Ubuntu servers.</p>
-        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener" data-reveal>View résumé <ArrowUpRight size={18} /></a>
+        <p class="mo-wh__text" data-moment="word-highlight" data-moment-opts='{"to":0.64}'>
+          I build dashboards and backend services at <strong>Teskill</strong> and study Computer
+          Science and Technology at Uva Wellassa University.
+        </p>
+        <p class="story" data-reveal>
+          I run Arch Linux on my workstation and manage Debian and Ubuntu servers.
+        </p>
+        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener" data-reveal>
+          View résumé <ArrowUpRight size={18} />
+        </a>
       </div>
       <dl id="skills" aria-label="Technical skills">
-        {skills.map(([name, tools]) => <div data-reveal><dt>{name}</dt><dd>{tools}</dd></div>)}
+        {skills.map(([name, tools]) => (
+          <div data-reveal>
+            <dt>{name}</dt>
+            <dd>{tools}</dd>
+          </div>
+        ))}
       </dl>
     </div>
   </div>
 </section>
 <style>
-  .bio { margin-top: clamp(40px, 8svh, 92px); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); }
-  @media (min-width: 1024px) {
-    .bio > div { grid-column: span 7; }
-    dl { grid-column: span 5; }
+  .bio {
+    margin-top: clamp(40px, 8svh, 92px);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
   }
-  .bio .mo-wh__text { max-width: 13em; font-size: clamp(30px, 2.85vw, 42px); letter-spacing: -.036em; }
-  .story { margin-block: 24px 16px; color: var(--copy); font-size: 17px; line-height: 1.65; max-width: 54ch; }
-  dl { margin: 0; scroll-margin-top: var(--padt); }
-  dl div { border-block-start: 1px solid var(--line-strong); padding: 22px 0; }
-  dl div:last-child { border-block-end: 1px solid var(--line-strong); }
-  dt { font-weight: 500; font-size: 19px; letter-spacing: -.02em; }
-  dd { margin: 6px 0 0; color: var(--copy); }
+  @media (min-width: 1024px) {
+    .bio > div {
+      grid-column: span 7;
+    }
+    dl {
+      grid-column: span 5;
+    }
+  }
+  .bio .mo-wh__text {
+    max-width: 13em;
+    font-size: clamp(30px, 2.85vw, 42px);
+    letter-spacing: -0.036em;
+  }
+  .story {
+    margin-block: 24px 16px;
+    color: var(--copy);
+    font-size: 17px;
+    line-height: 1.65;
+    max-width: 54ch;
+  }
+  dl {
+    margin: 0;
+    scroll-margin-top: var(--padt);
+  }
+  dl div {
+    border-block-start: 1px solid var(--line-strong);
+    padding: 22px 0;
+  }
+  dl div:last-child {
+    border-block-end: 1px solid var(--line-strong);
+  }
+  dt {
+    font-weight: 500;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+  dd {
+    margin: 6px 0 0;
+    color: var(--copy);
+  }
   @media (max-width: 1023px) {
-    .bio { grid-template-columns: auto; gap: 32px; }
-    .story { max-width: 64ch; }
-    dl div { padding-block: 16px; }
+    .bio {
+      grid-template-columns: auto;
+      gap: 32px;
+    }
+    .story {
+      max-width: 64ch;
+    }
+    dl div {
+      padding-block: 16px;
+    }
   }
   @media (max-width: 639px) {
-    .bio { margin-top: 18px; gap: 20px; }
-    .bio .mo-wh__text { font-size: 26px; }
-    .story { margin-block: 16px; font-size: 16px; line-height: 1.5; }
-    dl div { padding-block: 8px; }
-    dt { font-size: 16px; }
-    dd { font-size: 15px; margin-top: 3px; }
+    .bio {
+      margin-top: 18px;
+      gap: 20px;
+    }
+    .bio .mo-wh__text {
+      font-size: 26px;
+    }
+    .story {
+      margin-block: 16px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    dl div {
+      padding-block: 8px;
+    }
+    dt {
+      font-size: 16px;
+    }
+    dd {
+      font-size: 15px;
+      margin-top: 3px;
+    }
   }
 </style>
