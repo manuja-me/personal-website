@@ -1,7 +1,9 @@
 ---
+import { Picture } from "astro:assets";
 import { ArrowDown, Globe2, Mail } from "lucide-astro";
 import Socials from "./Socials.astro";
 import { siteConfig } from "../data/site";
+import profileImage from "../assets/profile.jpg";
 ---
 
 <section id="hero" class="hero hero--split" data-enter aria-labelledby="hero-h">
@@ -29,14 +31,19 @@ import { siteConfig } from "../data/site";
         </div>
       </div>
       <div class="hero__media span-5 m-zoom">
-        <img
-          src="/profile.jpg"
-          width="1013"
-          height="1136"
+        <Picture
+          src={profileImage}
+          formats={["avif", "webp"]}
+          widths={[400, 640, 800, 1013]}
+          sizes="(max-width: 1023px) calc(100vw - 40px), min(42vw, 510px)"
+          width={1013}
+          height={1136}
           alt="Manuja Medhankara in front of green hills"
           data-source="client"
           data-subject="portrait"
           fetchpriority="high"
+          loading="eager"
+          decoding="sync"
         />
         <svg class="signature" viewBox="0 0 250 112" fill="none" aria-hidden="true">
           <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
