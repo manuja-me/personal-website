@@ -1,4 +1,4 @@
-import { siteConfig } from '../data/site';
+import { siteConfig } from "../data/site";
 
 export const prerender = true;
 
@@ -12,7 +12,7 @@ Policy: ${siteConfig.url}/#contact
 
   return new Response(content, {
     headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
+      "Content-Type": "text/plain; charset=utf-8",
     },
   });
 }

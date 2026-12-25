@@ -1,19 +1,33 @@
 ---
-import { ArrowUp, ArrowUpRight, Copy, Check } from 'lucide-astro';
-import Socials from './Socials.astro';
-import { siteConfig as site } from '../data/site';
-interface Props { compact: boolean }
+import { ArrowUp, ArrowUpRight, Copy, Check } from "lucide-astro";
+import Socials from "./Socials.astro";
+import { siteConfig as site } from "../data/site";
+interface Props {
+  compact: boolean;
+}
 const { compact } = Astro.props;
 ---
-<footer class:list={['ground-inverse', {closing: !compact, compact}]} id="contact">
+
+<footer class:list={["ground-inverse", { closing: !compact, compact }]} id="contact">
   <div class="wrap">
     <div class="contact">
-      <h2 data-reveal>Get in touch<span>.</span></h2>
+      <h2 data-reveal>
+        Get in touch<span>.</span>
+      </h2>
       <p data-reveal>Have a project in mind or a question about my work? Send me an email.</p>
       <div class="email-row" data-reveal>
-        <a class="m-link" href={'mailto:' + site.email}>{site.email} <ArrowUpRight strokeWidth={1.4} /></a>
-        <button type="button" hidden data-email={site.email} aria-label="Copy email address" title="Copy email address">
-          <Copy size={19} class="copy-icon" /><Check size={20} class="check-icon" />
+        <a class="m-link" href={"mailto:" + site.email}>
+          {site.email} <ArrowUpRight strokeWidth={1.4} />
+        </a>
+        <button
+          type="button"
+          hidden
+          data-email={site.email}
+          aria-label="Copy email address"
+          title="Copy email address"
+        >
+          <Copy size={19} class="copy-icon" />
+          <Check size={20} class="check-icon" />
         </button>
       </div>
       <div role="status" class="status"></div>
@@ -21,77 +35,189 @@ const { compact } = Astro.props;
     <div class="directory">
       <div class="channels">
         <Socials />
-        <a href="#top" class="inline-link inline-link--up m-link">Back to top <ArrowUp size={17} /></a>
+        <a href="#top" class="inline-link inline-link--up m-link">
+          Back to top <ArrowUp size={17} />
+        </a>
       </div>
       <div class="legal">
-        <span>© {new Date().getFullYear()} {site.author}</span>
-        <a class="inline-link m-link" href="/security.txt">Security policy <ArrowUpRight size={15}/></a>
+        <span>
+          © {new Date().getFullYear()} {site.author}
+        </span>
+        <a class="inline-link m-link" href="/security.txt">
+          Security policy <ArrowUpRight size={15} />
+        </a>
       </div>
     </div>
   </div>
 </footer>
 <script>
-  const copy = document.querySelector<HTMLButtonElement>('button[data-email]')!;
-  const status = document.querySelector<HTMLElement>('.status')!;
+  const copy = document.querySelector<HTMLButtonElement>("button[data-email]")!;
+  const status = document.querySelector<HTMLElement>(".status")!;
   if (navigator.clipboard) {
     copy.hidden = false;
     let timer: number;
-    copy.addEventListener('click', async () => {
+    copy.addEventListener("click", async () => {
       clearTimeout(timer);
       try {
         await navigator.clipboard.writeText(copy.dataset.email!);
-        copy.classList.add('copied');
-        status.textContent = 'Email address copied';
+        copy.classList.add("copied");
+        status.textContent = "Email address copied";
       } catch {
-        status.textContent = 'Select the email address to copy it manually.';
+        status.textContent = "Select the email address to copy it manually.";
       }
       timer = window.setTimeout(() => {
-        copy.classList.remove('copied');
-        status.textContent = '';
+        copy.classList.remove("copied");
+        status.textContent = "";
       }, 2500);
     });
   }
 </script>
 <style>
-  .contact { align-self: center; }
-  .closing h2 { font-size: min(11vw, 150px); line-height: 1; }
-  .contact h2 { margin-bottom: 24px; }
-  h2 span { color: #83a3ff; }
-  .contact p { font-size: clamp(16px, 1.5vw, 21px); color: #c5c6c9; }
-  .email-row, .email-row a, .channels, .legal { display: flex; align-items: center; }
-  .email-row { margin-top: 48px; gap: 24px; }
-  .email-row a { min-height: 44px; font-family: var(--font-display); font-size: min(4.6vw, 66px); line-height: 1.2; letter-spacing: -.055em; gap: .2em; }
-  .email-row a :global(svg) { width: .8em; height: .8em; transition: transform var(--m-out, 120ms) var(--m-ease, ease); }
-  .email-row a:focus-visible :global(svg) { transform: translate(3px, -3px); }
+  .contact {
+    align-self: center;
+  }
+  .closing h2 {
+    font-size: min(11vw, 150px);
+    line-height: 1;
+  }
+  .contact h2 {
+    margin-bottom: 24px;
+  }
+  h2 span {
+    color: #83a3ff;
+  }
+  .contact p {
+    font-size: clamp(16px, 1.5vw, 21px);
+    color: #c5c6c9;
+  }
+  .email-row,
+  .email-row a,
+  .channels,
+  .legal {
+    display: flex;
+    align-items: center;
+  }
+  .email-row {
+    margin-top: 48px;
+    gap: 24px;
+  }
+  .email-row a {
+    min-height: 44px;
+    font-family: var(--font-display);
+    font-size: min(4.6vw, 66px);
+    line-height: 1.2;
+    letter-spacing: -0.055em;
+    gap: 0.2em;
+  }
+  .email-row a :global(svg) {
+    width: 0.8em;
+    height: 0.8em;
+    transition: transform var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .email-row a:focus-visible :global(svg) {
+    transform: translate(3px, -3px);
+  }
   .email-row button {
-    display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #555; border-radius: 50%;
-    transition: background-color 180ms var(--m-ease, ease), transform var(--m-press, 90ms) var(--m-ease, ease);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #555;
+    border-radius: 50%;
+    transition:
+      background-color 180ms var(--m-ease, ease),
+      transform var(--m-press, 90ms) var(--m-ease, ease);
   }
-  .email-row button:active { transform: scale(.94); }
-  .email-row button :global(.copy-icon), .email-row button :global(.check-icon) {
+  .email-row button:active {
+    transform: scale(0.94);
+  }
+  .email-row button :global(.copy-icon),
+  .email-row button :global(.check-icon) {
     grid-area: 1 / 1;
-    transition: opacity 150ms var(--m-ease, ease), transform 200ms var(--m-ease, ease);
+    transition:
+      opacity 150ms var(--m-ease, ease),
+      transform 200ms var(--m-ease, ease);
   }
-  button:not(.copied) :global(.check-icon), .copied :global(.copy-icon) { opacity: 0; transform: scale(.75); }
-  button:not(.copied) :global(.copy-icon), .copied :global(.check-icon) { opacity: 1; transform: scale(1); }
+  button:not(.copied) :global(.check-icon),
+  .copied :global(.copy-icon) {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  button:not(.copied) :global(.copy-icon),
+  .copied :global(.check-icon) {
+    opacity: 1;
+    transform: scale(1);
+  }
   @media (hover: hover) and (pointer: fine) {
-    .email-row a:hover :global(svg) { transform: translate(3px, -3px); }
-    .email-row button:hover { background: var(--surface); }
+    .email-row a:hover :global(svg) {
+      transform: translate(3px, -3px);
+    }
+    .email-row button:hover {
+      background: var(--surface);
+    }
   }
-  .status { min-height: 40px; padding-top: 8px; opacity: 0; transition: opacity 150ms var(--m-ease, ease); }
-  .status:not(:empty) { opacity: 1; }
-  .channels, .legal { justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; font-size: 15px; }
-  .legal { border-top: 1px solid #404040; margin-top: 24px; padding-top: 24px; color: #bcbcc0; font-size: 14px; }
-  @media (min-width: 640px) and (max-width: 1023px) { .closing .channels, .closing .legal { flex-direction: column; align-items: start; } }
-  .compact { padding-block: 64px 32px; }
-  .compact .email-row { margin-top: 20px; }
-  .compact .email-row a { font-size: min(7vw, 52px); }
-  .compact h2 { font-size: 38px; margin-bottom: 12px; }
+  .status {
+    min-height: 40px;
+    padding-top: 8px;
+    opacity: 0;
+    transition: opacity 150ms var(--m-ease, ease);
+  }
+  .status:not(:empty) {
+    opacity: 1;
+  }
+  .channels,
+  .legal {
+    justify-content: space-between;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+  .legal {
+    border-top: 1px solid #404040;
+    margin-top: 24px;
+    padding-top: 24px;
+    color: #bcbcc0;
+    font-size: 14px;
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .closing .channels,
+    .closing .legal {
+      flex-direction: column;
+      align-items: start;
+    }
+  }
+  .compact {
+    padding-block: 64px 32px;
+  }
+  .compact .email-row {
+    margin-top: 20px;
+  }
+  .compact .email-row a {
+    font-size: min(7vw, 52px);
+  }
+  .compact h2 {
+    font-size: 38px;
+    margin-bottom: 12px;
+  }
   @media (max-width: 639px) {
-    .email-row { gap: 10px; }
-    .email-row a, .compact .email-row a { font-size: 7.35vw; }
-    .email-row button { width: 44px; height: 44px; }
-    .channels, .legal { align-items: start; flex-direction: column; }
-    .directory { align-self: end; }
+    .email-row {
+      gap: 10px;
+    }
+    .email-row a,
+    .compact .email-row a {
+      font-size: 7.35vw;
+    }
+    .email-row button {
+      width: 44px;
+      height: 44px;
+    }
+    .channels,
+    .legal {
+      align-items: start;
+      flex-direction: column;
+    }
+    .directory {
+      align-self: end;
+    }
   }
 </style>

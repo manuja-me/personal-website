@@ -1,14 +1,22 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import ProjectList from '../../components/projects/ProjectList.astro';
-import { categories, projects } from '../../data/projects';
+import Layout from "../../layouts/Layout.astro";
+import ProjectList from "../../components/projects/ProjectList.astro";
+import { categories, projects } from "../../data/projects";
 ---
-<Layout title="Projects | Manuja Medhankara" description="Browse Manuja’s Linux utilities, web applications, security software and Sinhala language tools.">
+
+<Layout
+  title="Projects | Manuja Medhankara"
+  description="Browse Manuja’s Linux utilities, web applications, security software and Sinhala language tools."
+>
   <div class="inner-page wrap">
-    <h1 data-reveal>All projects<span class="period">.</span></h1>
+    <h1 data-reveal>
+      All projects<span class="period">.</span>
+    </h1>
     <div class="filters" role="group" aria-label="Filter projects" hidden data-reveal>
-      {Object.entries({ all: 'All', ...categories }).map(([key, label]) => (
-        <button type="button" data-filter={key} aria-pressed={key === 'all'}>{label}</button>
+      {Object.entries({ all: "All", ...categories }).map(([key, label]) => (
+        <button type="button" data-filter={key} aria-pressed={key === "all"}>
+          {label}
+        </button>
       ))}
       <span role="status">{projects.length} projects</span>
     </div>
@@ -16,20 +24,20 @@ import { categories, projects } from '../../data/projects';
   </div>
 </Layout>
 <script>
-  import { applyProjectFilter } from '../../lib/projectFilter';
+  import { applyProjectFilter } from "../../lib/projectFilter";
 
-  const filters = document.querySelector<HTMLElement>('.filters')!;
-  const controls = filters.querySelectorAll<HTMLButtonElement>('button');
-  const rows = document.querySelectorAll<HTMLElement>('[data-category]');
-  const status = filters.querySelector<HTMLElement>('[role=status]')!;
+  const filters = document.querySelector<HTMLElement>(".filters")!;
+  const controls = filters.querySelectorAll<HTMLButtonElement>("button");
+  const rows = document.querySelectorAll<HTMLElement>("[data-category]");
+  const status = filters.querySelector<HTMLElement>("[role=status]")!;
   const activeAnimations = new Map<unknown, { cancel(): void }>();
   const isReduced = () =>
-    matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.documentElement.dataset.motion === 'off';
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.dataset.motion === "off";
 
   function filterProjects(animate: boolean) {
     applyProjectFilter({
-      category: new URL(location.href).searchParams.get('category'),
+      category: new URL(location.href).searchParams.get("category"),
       controls,
       rows,
       status,
@@ -38,35 +46,75 @@ import { categories, projects } from '../../data/projects';
       activeAnimations,
     });
   }
-  controls.forEach(control => control.addEventListener('click', () => {
-    if (control.getAttribute('aria-pressed') === 'true') return;
-    const url = new URL(location.href);
-    const key = control.dataset.filter!;
-    if (key === 'all') url.searchParams.delete('category');
-    else url.searchParams.set('category', key);
-    history.pushState(null, '', url);
-    filterProjects(true);
-  }));
+  controls.forEach((control) =>
+    control.addEventListener("click", () => {
+      if (control.getAttribute("aria-pressed") === "true") return;
+      const url = new URL(location.href);
+      const key = control.dataset.filter!;
+      if (key === "all") url.searchParams.delete("category");
+      else url.searchParams.set("category", key);
+      history.pushState(null, "", url);
+      filterProjects(true);
+    })
+  );
   filters.hidden = false;
   filterProjects(false);
-  addEventListener('popstate', () => filterProjects(true));
+  addEventListener("popstate", () => filterProjects(true));
 </script>
 <style>
-  h1 { margin-bottom: 48px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; align-items: center; }
+  h1 {
+    margin-bottom: 48px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+    align-items: center;
+  }
   .filters button {
-    font-size: 15px; font-weight: 500; height: 44px; padding: 0 18px; border-radius: 100px; border: 1px solid var(--line-strong);
-    transition: background-color 150ms var(--m-ease, ease), color 150ms var(--m-ease, ease), border-color 150ms var(--m-ease, ease), transform 90ms var(--m-ease, ease);
+    font-size: 15px;
+    font-weight: 500;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 100px;
+    border: 1px solid var(--line-strong);
+    transition:
+      background-color 150ms var(--m-ease, ease),
+      color 150ms var(--m-ease, ease),
+      border-color 150ms var(--m-ease, ease),
+      transform 90ms var(--m-ease, ease);
   }
-  .filters button:active { transform: translateY(1px) scale(.985); }
-  .filters button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .filters button:active {
+    transform: translateY(1px) scale(0.985);
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
   @media (hover: hover) and (pointer: fine) {
-    .filters button:hover { background: var(--surface); transform: translateY(-1px); }
-    .filters button[aria-pressed=true]:hover { background: var(--ink); }
+    .filters button:hover {
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .filters button[aria-pressed="true"]:hover {
+      background: var(--ink);
+    }
   }
-  .filters span { color: var(--copy); margin-left: auto; font-size: 14px; }
+  .filters span {
+    color: var(--copy);
+    margin-left: auto;
+    font-size: 14px;
+  }
   @media (max-width: 639px) {
-    .filters button { padding-inline: 12px; font-size: 14px; }
-    .filters span { margin: 8px 0 0; width: 100%; }
+    .filters button {
+      padding-inline: 12px;
+      font-size: 14px;
+    }
+    .filters span {
+      margin: 8px 0 0;
+      width: 100%;
+    }
   }
 </style>
