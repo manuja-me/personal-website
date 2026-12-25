@@ -79,24 +79,76 @@ describe("Seam 3 motion contract (dist/)", () => {
     }
   });
 
-  it("ships dist/assets/motion/reveal.js exporting initReveals", () => {
-    const file = path.join(distDir, "assets/motion/reveal.js");
-    assert.ok(fs.existsSync(file), "dist/assets/motion/reveal.js does not exist");
-    const src = fs.readFileSync(file, "utf8");
-    assert.match(
-      src,
-      /\bexport\s+(?:(?:async\s+)?function\s+initReveals\b|(?:const|let|var)\s+initReveals\b|\{[^}]*\binitReveals\b[^}]*\})/,
-      "reveal.js must export initReveals"
+  it("bundles runtime scripts under /_astro/ with zero unbundled /assets/*.js references and zero createTreeWalker", () => {
+    const getExternalScriptSrcs = (rel) => {
+      const html = readDist(rel);
+      const matches = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)];
+      return matches.map((m) => m[1]);
+    };
+
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.doesNotMatch(
+        html,
+        /\/assets\/system\.js|\/assets\/motion\/motion\.js/i,
+        `dist/${rel} must not reference unbundled /assets/system.js or /assets/motion/motion.js`
+      );
+      const srcs = getExternalScriptSrcs(rel);
+      assert.ok(srcs.length > 0, `dist/${rel} should load at least one Astro-bundled script`);
+      assert.ok(
+        srcs.length <= 2,
+        `dist/${rel} loads ${srcs.length} external scripts (expected <= 2): ${srcs.join(", ")}`
+      );
+      for (const src of srcs) {
+        assert.match(
+          src,
+          /^\/_astro\/[^/]+\.js$/,
+          `dist/${rel} script ${src} is not a hashed /_astro/ bundle`
+        );
+      }
+    }
+
+    const jsFiles = walkFiles(distDir, ".js");
+    assert.ok(jsFiles.length > 0, "expected built JS chunks in dist/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      assert.doesNotMatch(
+        rel,
+        /^dist\/assets\//,
+        `superseded unbundled JS file still exists in dist: ${rel}`
+      );
+      const src = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        src,
+        /\bcreateTreeWalker\b/,
+        `${rel} contains createTreeWalker placeholder scan`
+      );
+    }
+
+    const homeSrcs = getExternalScriptSrcs("index.html");
+    const homeGzippedBytes = homeSrcs.reduce((sum, src) => {
+      const file = path.join(distDir, src.replace(/^\//, ""));
+      assert.ok(fs.existsSync(file), `Missing built script ${file}`);
+      return sum + zlib.gzipSync(fs.readFileSync(file)).length;
+    }, 0);
+    assert.ok(
+      homeGzippedBytes < 5 * 1024,
+      `Initial gzipped JS on / is ${homeGzippedBytes} B (exceeds 5 KiB budget)`
     );
   });
 
-  it("imports ./reveal.js from dist/assets/motion/motion.js", () => {
-    const src = readDist("assets/motion/motion.js");
+  it("exports initReveals from src/scripts/reveal.ts and wires m-reveal-ready in bundled JS", () => {
+    const revealSrc = fs.readFileSync(path.join(rootDir, "src/scripts/reveal.ts"), "utf8");
     assert.match(
-      src,
-      /\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]\.\/reveal\.js['"]|\bimport\s*\(\s*['"]\.\/reveal\.js['"]\s*\)/,
-      "motion.js must import ./reveal.js"
+      revealSrc,
+      /\bexport\s+function\s+initReveals\b/,
+      "src/scripts/reveal.ts must export initReveals"
     );
+    const bundledJs = walkFiles(path.join(distDir, "_astro"), ".js")
+      .map((f) => fs.readFileSync(f, "utf8"))
+      .join("\n");
+    assert.match(bundledJs, /m-reveal-ready/, "built /_astro/ JS missing reveal initialization");
+    assert.match(bundledJs, /is-revealed/, "built /_astro/ JS missing is-revealed class toggle");
   });
 
   it("declares @view-transition, [data-reveal], and prefers-reduced-motion in built CSS", () => {

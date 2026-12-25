@@ -97,7 +97,8 @@ const home = Astro.url.pathname === "/";
       <slot />
     </main>
     <Footer compact={!home} />
-    <script type="module" src="/assets/system.js" is:inline></script>
-    <script type="module" src="/assets/motion/motion.js" is:inline></script>
+    <script>
+      import "../scripts/runtime";
+    </script>
   </body>
 </html>

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { split } from "../public/assets/moments/lib.js";
+import { split } from "../src/scripts/word-highlight.ts";
 
 function createFakeDocument() {
   class FakeNode {
@@ -109,7 +109,7 @@ function createFakeDocument() {
   };
 }
 
-describe("moments/lib.js split()", () => {
+describe("word-highlight.ts split()", () => {
   it("keeps words accessible without aria-label or aria-hidden and preserves spaces and <strong>", () => {
     const prevDoc = globalThis.document;
     const doc = createFakeDocument();
@@ -120,12 +120,12 @@ describe("moments/lib.js split()", () => {
       strong.append("Teskill");
       p.append("I build services at ", strong, " every day.");
 
-      const inners = split(p, "words");
+      const words = split(p);
 
       assert.equal(p.getAttribute("aria-label"), null);
       const wordSpans = p.querySelectorAll(".mo-w");
       assert.equal(wordSpans.length, 7);
-      assert.equal(inners.length, 7);
+      assert.equal(words.length, 7);
       for (const span of wordSpans) {
         assert.equal(span.getAttribute("aria-hidden"), null);
       }
@@ -137,25 +137,6 @@ describe("moments/lib.js split()", () => {
       const strongChild = p.childNodes.find((n) => n.nodeType === 1 && n.tagName === "STRONG");
       assert.ok(strongChild, "<strong> element should remain intact");
       assert.equal(strongChild.textContent, "Teskill");
-    } finally {
-      globalThis.document = prevDoc;
-    }
-  });
-
-  it("hides .mo-w spans when unit is 'chars' without adding aria-label to generic container", () => {
-    const prevDoc = globalThis.document;
-    const doc = createFakeDocument();
-    globalThis.document = doc;
-    try {
-      const p = doc.createElement("p");
-      p.append("Hi");
-
-      split(p, "chars");
-
-      assert.equal(p.getAttribute("aria-label"), null);
-      const wordSpans = p.querySelectorAll(".mo-w");
-      assert.equal(wordSpans.length, 1);
-      assert.equal(wordSpans[0].getAttribute("aria-hidden"), "true");
     } finally {
       globalThis.document = prevDoc;
     }
