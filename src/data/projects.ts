@@ -203,7 +203,6 @@ export const projects: Project[] = [
       "One project list supplies the homepage, archive, individual project pages and machine-readable summaries.",
       "Every project has its own URL. The pages work without JavaScript, with client-side enhancements for filtering and navigation.",
     ],
-    site: "/",
   },
   {
     slug: "sinhala-explainer",

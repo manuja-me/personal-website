@@ -27,7 +27,13 @@ const links = [
             class="nav__link"
             data-section={id}
             href={
-              home ? "#" + id : id === "projects" ? "/projects/" : id === "hero" ? "/" : "/#" + id
+              home || id === "contact"
+                ? "#" + id
+                : id === "projects"
+                  ? "/projects/"
+                  : id === "hero"
+                    ? "/"
+                    : "/#" + id
             }
             aria-current={
               (
