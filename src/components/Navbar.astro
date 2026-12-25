@@ -45,7 +45,7 @@ const links = [
       ))}
     </nav>
     <div class="nav__actions">
-      <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false" hidden>
+      <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false">
         <Moon size={20} class="moon" />
         <Sun size={21} class="sun" />
       </button>
@@ -78,7 +78,6 @@ const links = [
       ?.setAttribute("content", dark ? "#141518" : "#ffffff");
   }
   syncTheme();
-  theme.hidden = false;
   theme.addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
     try {
