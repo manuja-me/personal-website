@@ -35,6 +35,10 @@ const home = Astro.url.pathname === "/";
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     <noscript>
       <style is:inline>
+        .filters,
+        .theme {
+          display: none !important;
+        }
         @media (max-width: 1023px) {
           html[data-type] {
             --nav: 112px;
