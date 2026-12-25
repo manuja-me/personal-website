@@ -187,4 +187,49 @@ describe("Seam 3 motion contract (dist/)", () => {
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
   });
+
+  it("preloads a compact Source Serif 4 woff2 (<= 60,000 B) and declares fallback metric overrides", () => {
+    const html = readDist("index.html");
+    const preloadLinks = [...html.matchAll(/<link\b[^>]*rel=["']preload["'][^>]*>/gi)].map(
+      (m) => m[0]
+    );
+    const fontPreloadHrefs = preloadLinks
+      .filter((tag) => /\bas=["']font["']/i.test(tag))
+      .map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1])
+      .filter(Boolean);
+
+    assert.doesNotMatch(
+      html,
+      /source-serif-4-latin-standard-normal/i,
+      "dist/index.html must not preload the dual-axis source-serif-4-latin-standard-normal font"
+    );
+
+    const serifHrefs = fontPreloadHrefs.filter((href) => /source-serif-4.*\.woff2$/i.test(href));
+    assert.equal(
+      serifHrefs.length,
+      1,
+      `Expected exactly 1 preloaded Source Serif 4 .woff2 in dist/index.html, found: ${serifHrefs.join(", ")}`
+    );
+
+    const serifHref = serifHrefs[0];
+    const serifFile = path.join(distDir, serifHref.replace(/^\//, ""));
+    assert.ok(fs.existsSync(serifFile), `Preloaded Source Serif 4 file missing: ${serifFile}`);
+
+    const serifBytes = fs.statSync(serifFile).size;
+    assert.ok(
+      serifBytes <= 60_000,
+      `Preloaded Source Serif 4 file ${serifHref} is ${serifBytes} B (exceeds 60,000 B budget)`
+    );
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.ok(
+      combinedCss.includes(serifHref),
+      `Built CSS does not reference preloaded font URL ${serifHref}`
+    );
+    assert.match(combinedCss, /\bsize-adjust\s*:/i, "built CSS missing size-adjust");
+    assert.match(combinedCss, /\bascent-override\s*:/i, "built CSS missing ascent-override");
+    assert.match(combinedCss, /\bdescent-override\s*:/i, "built CSS missing descent-override");
+  });
 });
