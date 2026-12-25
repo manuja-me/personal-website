@@ -239,4 +239,38 @@ describe("Seam 3 motion contract (dist/)", () => {
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
   });
+
+  it("renders hero text immediately without m-enter HTML class or opacity: 0 on hero h1", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.doesNotMatch(html, /\bm-enter\b/, `dist/${rel} must not reference m-enter`);
+    }
+    const homeHtml = readDist("index.html");
+    assert.doesNotMatch(
+      homeHtml,
+      /<section\b[^>]*id=["']hero["'][^>]*\bdata-enter\b/i,
+      "dist/index.html #hero section must not have data-enter"
+    );
+    assert.match(homeHtml, /\bmo-js\b/, "dist/index.html should keep mo-js for moments.js");
+    assert.match(homeHtml, /\bmo-safe\b/, "dist/index.html should keep mo-safe fallback timer");
+
+    const sources = collectAllCssSources();
+    const violations = [];
+    for (const { name, css } of sources) {
+      assert.doesNotMatch(css, /\.m-enter\b/, `${name} must not contain .m-enter rules`);
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /(?:\.hero|#hero)\b[^,{]*\bh1\b/i.test(selector) &&
+          /\bopacity\s*:\s*0(?:\s*;|\s*$)/i.test(body)
+        ) {
+          violations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+      }
+    }
+    assert.deepEqual(
+      violations,
+      [],
+      `Built CSS hides hero h1 at opacity: 0:\n${violations.join("\n")}`
+    );
+  });
 });
