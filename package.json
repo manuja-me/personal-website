@@ -21,6 +21,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.6",
     "@types/node": "^22.16.5",
+    "purgecss": "^9.1.0",
     "typescript": "^5.8.3"
   },
   "overrides": {
