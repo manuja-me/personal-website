@@ -4,7 +4,7 @@ import Socials from "./Socials.astro";
 import { siteConfig } from "../data/site";
 ---
 
-<section id="hero" class="hero hero--split" data-enter aria-labelledby="hero-h">
+<section id="hero" class="hero hero--split" aria-labelledby="hero-h">
   <div class="wrap">
     <div class="hero-text grid hero__grid">
       <div class="hero__text span-7">
@@ -91,13 +91,7 @@ import { siteConfig } from "../data/site";
   const html = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const shot = /HeadlessChrome/.test(navigator.userAgent) && html.dataset.motion !== "live";
-  if (
-    !reduced &&
-    !shot &&
-    html.dataset.motion !== "off" &&
-    html.classList.contains("m-enter") &&
-    !html.classList.contains("m-enter-done")
-  ) {
+  if (!reduced && !shot && html.dataset.motion !== "off") {
     const main = document.querySelector<SVGPathElement>(".sig-main");
     const flourish = document.querySelector<SVGPathElement>(".sig-flourish");
     const ease = "cubic-bezier(.22, 1, .36, 1)";
