@@ -5,6 +5,9 @@ import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
 import serif from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-normal.woff2?url";
 import sans from "@fontsource-variable/libre-franklin/files/libre-franklin-latin-wght-normal.woff2?url";
+import "../styles/system.css";
+import "../styles/motion.css";
+import "../styles/layout.css";
 import "../styles/global.css";
 
 type Props = ComponentProps<typeof Metadata>;
@@ -30,10 +33,6 @@ const home = Astro.url.pathname === "/";
     <Metadata {...Astro.props} />
     <link rel="preload" href={serif} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/assets/system.css" />
-    <link rel="stylesheet" href="/assets/motion/motion.css" />
-    <link rel="stylesheet" href="/assets/layout/layout.css" />
-    {home && <link rel="stylesheet" href="/assets/moments/word-highlight/moment.css" />}
     <noscript>
       <style is:inline>
         @media (max-width: 1023px) {
