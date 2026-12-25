@@ -1,6 +1,8 @@
 ---
+import { getImage } from "astro:assets";
 import { siteConfig as site, skills } from "../data/site";
 import { projects, projectPath, type Project } from "../data/projects";
+import profileImage from "../assets/profile.jpg";
 interface Props {
   title?: string;
   description?: string;
@@ -10,6 +12,8 @@ interface Props {
 const { title = site.title, description = site.description, project, noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const share = site.url + "/share.jpg";
+const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
+const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
 const home = Astro.url.pathname === "/";
 const graph = {
@@ -35,7 +39,7 @@ const graph = {
         "Rajapakshage Manuja Medhankara Kulathunga",
       ],
       jobTitle: "Linux Systems Engineer & Full-Stack Developer",
-      image: site.url + "/profile.jpg",
+      image: personImage,
       email: "mailto:" + site.email,
       sameAs: Object.values(site.socials),
       knowsLanguage: ["en", "si"],
