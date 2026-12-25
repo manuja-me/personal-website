@@ -19,6 +19,8 @@ export interface RevealRootElement {
 export interface RevealRoot {
   documentElement?: RevealRootElement;
   querySelectorAll?: (selector: string) => Iterable<RevealElement>;
+  addEventListener?: (type: string, listener: (event: unknown) => void) => void;
+  removeEventListener?: (type: string, listener: (event: unknown) => void) => void;
 }
 
 export interface RevealObserverEntry {
@@ -106,16 +108,35 @@ export function initReveals(
   }
 
   rootEl?.classList?.add("m-reveal-ready");
+  const pending = new Set(els);
+  const reveal = (el: RevealElement) => {
+    el.classList.add("is-revealed");
+    io.unobserve(el);
+    pending.delete(el);
+  };
   const io = new Observer(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-revealed");
-        io.unobserve(entry.target);
+        reveal(entry.target);
       }
     },
     { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
   );
+
+  const onFocusIn = (event: unknown) => {
+    let node = (event as { target?: unknown } | null)?.target as
+      | { closest?: (selector: string) => RevealElement | null; parentElement?: unknown }
+      | null
+      | undefined;
+    while (node && typeof node.closest === "function") {
+      const target = node.closest("[data-reveal]");
+      if (!target) break;
+      if (pending.has(target)) reveal(target);
+      node = target.parentElement as typeof node;
+    }
+  };
+  root?.addEventListener?.("focusin", onFocusIn);
 
   for (const el of els) io.observe(el);
   return {
@@ -123,6 +144,7 @@ export function initReveals(
     immediate: false,
     destroy() {
       io.disconnect();
+      root?.removeEventListener?.("focusin", onFocusIn);
     },
   };
 }

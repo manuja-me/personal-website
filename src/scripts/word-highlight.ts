@@ -3,14 +3,11 @@ const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
 const reduced = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function split(el: HTMLElement): HTMLElement[] {
-  if (!el.getAttribute("aria-label")) {
-    el.setAttribute("aria-label", (el.textContent ?? "").replace(/\s+/g, " ").trim());
-  }
+export function split(el: HTMLElement): HTMLElement[] {
   const words: HTMLElement[] = [];
   const walk = (node: Node) => {
     for (const n of [...node.childNodes]) {
-      if (n.nodeType === Node.TEXT_NODE) {
+      if (n.nodeType === 3) {
         const frag = document.createDocumentFragment();
         (n.textContent ?? "").split(/(\s+)/).forEach((part) => {
           if (!part) return;
@@ -20,7 +17,6 @@ function split(el: HTMLElement): HTMLElement[] {
           }
           const outer = document.createElement("span");
           outer.className = "mo-w";
-          outer.setAttribute("aria-hidden", "true");
           const inner = document.createElement("span");
           inner.className = "mo-i";
           inner.textContent = part;
@@ -28,15 +24,12 @@ function split(el: HTMLElement): HTMLElement[] {
           words.push(outer);
           frag.append(outer);
         });
-        n.parentNode?.replaceChild(frag, n);
-      } else if (n instanceof HTMLElement && !n.classList.contains("mo-w")) {
-        if (
-          n.matches("a[href], button") &&
-          !n.getAttribute("aria-label") &&
-          n.textContent?.trim()
-        ) {
-          n.setAttribute("aria-label", n.textContent.replace(/\s+/g, " ").trim());
+        if (typeof (n as ChildNode).replaceWith === "function") {
+          (n as ChildNode).replaceWith(frag);
+        } else {
+          n.parentNode?.replaceChild(frag, n);
         }
+      } else if (n.nodeType === 1 && !(n as HTMLElement).classList.contains("mo-w")) {
         walk(n);
       }
     }

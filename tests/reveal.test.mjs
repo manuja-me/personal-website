@@ -257,4 +257,55 @@ describe("initReveals", () => {
     assert.equal(root.rootEl.classList.contains("m-reveal-ready"), false);
     assert.doesNotThrow(() => res.destroy());
   });
+
+  it("reveals and unobserves [data-reveal] elements on focusin and cleans up listener on destroy", () => {
+    const listeners = new Map();
+    const container = makeEl(null);
+    container.closest = (sel) => (sel === "[data-reveal]" ? container : null);
+    const childButton = {
+      parentElement: container,
+      closest: (sel) => (sel === "[data-reveal]" ? container : null),
+    };
+    const directControl = makeEl(null);
+    directControl.closest = (sel) => (sel === "[data-reveal]" ? directControl : null);
+
+    const root = {
+      ...makeRoot([container, directControl]),
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      removeEventListener(type, fn) {
+        if (listeners.get(type) === fn) listeners.delete(type);
+      },
+    };
+    const { FakeIO, instances } = makeFakeObserver();
+
+    const res = initReveals(root, {
+      reduced: false,
+      shot: false,
+      motionOff: false,
+      Observer: FakeIO,
+    });
+
+    assert.equal(listeners.has("focusin"), true);
+    const onFocusIn = listeners.get("focusin");
+    const io = instances[0];
+
+    // Focus inside a [data-reveal] container
+    onFocusIn({ target: childButton });
+    assert.equal(container.classList.contains("is-revealed"), true);
+    assert.deepEqual(io.unobserved, [container]);
+
+    // Focus directly on a [data-reveal] control
+    onFocusIn({ target: directControl });
+    assert.equal(directControl.classList.contains("is-revealed"), true);
+    assert.deepEqual(io.unobserved, [container, directControl]);
+
+    // Subsequent focusin on already revealed element does not unobserve again
+    onFocusIn({ target: childButton });
+    assert.equal(io.unobserved.length, 2);
+
+    res.destroy();
+    assert.equal(listeners.has("focusin"), false);
+  });
 });
