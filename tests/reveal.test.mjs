@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { initReveals } from "../public/assets/motion/reveal.js";
+import { initReveals } from "../src/scripts/reveal.js";
 
 function makeClassList() {
   const set = new Set();

@@ -79,9 +79,9 @@ describe("Seam 3 motion contract (dist/)", () => {
     }
   });
 
-  it("ships dist/assets/motion/reveal.js exporting initReveals", () => {
-    const file = path.join(distDir, "assets/motion/reveal.js");
-    assert.ok(fs.existsSync(file), "dist/assets/motion/reveal.js does not exist");
+  it("ships src/scripts/reveal.js exporting initReveals", () => {
+    const file = path.join(rootDir, "src/scripts/reveal.js");
+    assert.ok(fs.existsSync(file), "src/scripts/reveal.js does not exist");
     const src = fs.readFileSync(file, "utf8");
     assert.match(
       src,
@@ -90,8 +90,8 @@ describe("Seam 3 motion contract (dist/)", () => {
     );
   });
 
-  it("imports ./reveal.js from dist/assets/motion/motion.js", () => {
-    const src = readDist("assets/motion/motion.js");
+  it("imports ./reveal.js from src/scripts/motion.js", () => {
+    const src = fs.readFileSync(path.join(rootDir, "src/scripts/motion.js"), "utf8");
     assert.match(
       src,
       /\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]\.\/reveal\.js['"]|\bimport\s*\(\s*['"]\.\/reveal\.js['"]\s*\)/,
@@ -186,5 +186,92 @@ describe("Seam 3 motion contract (dist/)", () => {
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
+  });
+
+  it("loads all first-party CSS and JS from hashed /_astro/* with zero /assets/* references across all built HTML", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "no built HTML files found in dist/");
+
+    for (const file of htmlFiles) {
+      const rel = path.relative(distDir, file);
+      const html = fs.readFileSync(file, "utf8");
+
+      const linkTags = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+      for (const tag of linkTags) {
+        const href = tag.match(/href=["']([^"']+)["']/i)?.[1] ?? "";
+        assert.doesNotMatch(
+          href,
+          /^\/assets\//i,
+          `dist/${rel} references unbundled stylesheet/link ${href}`
+        );
+      }
+
+      const scriptSrcs = [...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(
+        (m) => m[1]
+      );
+      assert.ok(scriptSrcs.length > 0, `dist/${rel} should load bundled scripts from /_astro/`);
+      for (const src of scriptSrcs) {
+        assert.doesNotMatch(src, /^\/assets\//i, `dist/${rel} references unbundled script ${src}`);
+        if (src.startsWith("/")) {
+          assert.match(
+            src,
+            /^\/_astro\/[^/]+\.js$/,
+            `dist/${rel} first-party script ${src} is not a hashed /_astro/ bundle`
+          );
+        }
+      }
+    }
+  });
+
+  it("does not load word-highlight CSS or JS on inner pages", () => {
+    const innerPages = htmlTargets.filter((rel) => rel !== "index.html");
+    for (const rel of innerPages) {
+      const html = readDist(rel);
+      const assetRefs = [
+        ...[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)]
+          .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
+          .filter(Boolean),
+        ...[...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map((m) => m[1]),
+      ];
+
+      for (const ref of assetRefs) {
+        if (!ref.startsWith("/_astro/")) continue;
+        const content = readDist(ref.replace(/^\//, ""));
+        assert.doesNotMatch(
+          content,
+          /word-highlight|\.mo-wh\b/,
+          `Inner page dist/${rel} unexpectedly loads word-highlight code via ${ref}`
+        );
+      }
+    }
+  });
+
+  it("excludes guards, PLACEHOLDER, getImageData, and unused widget initializers from built JS bundles", () => {
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+
+    const forbidden = [
+      /\bguards\b/,
+      /\bPLACEHOLDER\b/,
+      /\bgetImageData\b/,
+      /\bactionbar\b/,
+      /\bdata-peek\b/,
+      /\brole=["']tablist["']/,
+      /\.faq\s+details/,
+      /\bdl\.hours\b/,
+      /\bform\.form\b/,
+    ];
+
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      for (const pattern of forbidden) {
+        assert.doesNotMatch(
+          code,
+          pattern,
+          `${rel} contains forbidden dead code matching ${pattern}`
+        );
+      }
+    }
   });
 });
