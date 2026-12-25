@@ -24,8 +24,9 @@
                        for opts.rescue ms (3000), or the observer has not reported at all after 1.5 s of a
                        visible page. Nothing waits for ever. Returns { destroy }.
   split(el, unit)      wraps the words ('words') or letters ('chars') of el in spans
-                       (.mo-w, .mo-c, each with an inner .mo-i that moves) and keeps the text readable:
-                       the host gets aria-label, the spans aria-hidden. Returns the inner spans.
+                       (.mo-w, .mo-c, each with an inner .mo-i that moves). Word splits stay
+                       visible to assistive technology with spaces and child semantics intact;
+                       char splits hide .mo-w spans behind aria-hidden. Returns the inner spans.
   lines(words)         groups word spans into lines by their offsetTop; returns an array of arrays.
   fontsReady(ms)       resolves when the fonts are loaded, or after ms.
   clamp, lerp, ease    the maths.
@@ -98,7 +99,6 @@ export function once(el, fn, { threshold = 0.35, margin = '0px', rescue = 3000 }
 }
 
 export function split(el, unit = 'words') {
-  if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
   const inners = [];
   const wrap = (text, cls) => {
     const s = document.createElement('span');
@@ -126,14 +126,14 @@ export function split(el, unit = 'words') {
         });
         n.replaceWith(frag);
       } else if (n.nodeType === 1 && !n.classList.contains('mo-w')) {
-        // a link or button inside keeps its name: its words are hidden with the rest, so it is named first
-        if (n.matches('a[href], button') && !n.getAttribute('aria-label') && n.textContent.trim()) n.setAttribute('aria-label', n.textContent.replace(/\s+/g, ' ').trim());
+        // a link or button inside keeps its name when char splits hide its words
+        if (unit === 'chars' && n.matches('a[href], button') && !n.getAttribute('aria-label') && n.textContent.trim()) n.setAttribute('aria-label', n.textContent.replace(/\s+/g, ' ').trim());
         walk(n);
       }
     });
   };
   walk(el);
-  el.querySelectorAll('.mo-w').forEach(w => w.setAttribute('aria-hidden', 'true'));
+  if (unit === 'chars') el.querySelectorAll('.mo-w').forEach(w => w.setAttribute('aria-hidden', 'true'));
   return inners;
 }
 

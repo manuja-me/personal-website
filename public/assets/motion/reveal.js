@@ -30,14 +30,37 @@ export function initReveals(root = globalThis.document, opts = {}) {
   }
 
   rootEl?.classList?.add('m-reveal-ready');
+  const pending = new Set(els);
+  const reveal = el => {
+    el.classList.add('is-revealed');
+    io.unobserve(el);
+    pending.delete(el);
+  };
   const io = new Observer(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.classList.add('is-revealed');
-      io.unobserve(entry.target);
+      reveal(entry.target);
     }
   }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
+  const onFocusIn = event => {
+    let node = event.target;
+    while (node && typeof node.closest === 'function') {
+      const target = node.closest('[data-reveal]');
+      if (!target) break;
+      if (pending.has(target)) reveal(target);
+      node = target.parentElement;
+    }
+  };
+  root?.addEventListener?.('focusin', onFocusIn);
+
   for (const el of els) io.observe(el);
-  return { count: els.length, immediate: false, destroy() { io.disconnect(); } };
+  return {
+    count: els.length,
+    immediate: false,
+    destroy() {
+      io.disconnect();
+      root?.removeEventListener?.('focusin', onFocusIn);
+    },
+  };
 }

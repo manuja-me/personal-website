@@ -262,6 +262,7 @@ html[data-radius] .panel {
 .ground-inverse {
   --line: color-mix(in oklab, var(--ink) 11%, transparent);
   --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
+  --control-border: color-mix(in oklab, var(--ink) 50%, var(--bg));
   /* effects (fx.js) and UI fragments (assets/ui) take the colours of the ground they sit on */
   --fx-bg: var(--bg);
   --fx-surface: var(--surface);
@@ -998,7 +999,7 @@ main > :is(.hero, .section--hero) {
 .btn--secondary {
   background: var(--bg);
   color: var(--ink);
-  border-color: var(--line-strong);
+  border-color: var(--control-border);
 }
 .btn--secondary:hover {
   background: color-mix(in oklab, var(--bg) 94%, var(--ink));

@@ -93,7 +93,7 @@ html .btn {
 }
 html[data-buttons] .btn.btn--secondary {
   background: var(--bg);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   text-decoration: none;
 }
 html .nav__logo {
