@@ -12,7 +12,7 @@ const Title = archive ? "h2" : "h3";
 
 <ul class:list={["work-list", { archive }]}>
   {items.map((item) => (
-    <li data-category={item.category} data-reveal>
+    <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
       <a class="project-link" href={projectPath(item)}>
         <div class="thumbnail">
           <ProjectArt project={item} />

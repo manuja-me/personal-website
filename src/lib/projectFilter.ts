@@ -3,10 +3,15 @@ export interface FilterControl {
   setAttribute(name: string, value: string): void;
 }
 
+export interface FilterAnimationHandle {
+  cancel(): void;
+  finished?: Promise<unknown>;
+}
+
 export interface FilterRow {
   dataset: { category?: string };
   hidden: boolean;
-  animate?: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => { cancel(): void };
+  animate?: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => FilterAnimationHandle;
 }
 
 export interface ApplyProjectFilterOptions {
@@ -18,7 +23,7 @@ export interface ApplyProjectFilterOptions {
   reduced?: boolean;
   staggerMs?: number;
   maxStagger?: number;
-  activeAnimations?: Map<unknown, { cancel(): void }>;
+  activeAnimations?: Map<unknown, FilterAnimationHandle>;
 }
 
 export interface ApplyProjectFilterResult {
@@ -70,10 +75,16 @@ export function applyProjectFilter({
           duration: 240,
           delay: Math.min(idx, maxStagger) * staggerMs,
           easing: "cubic-bezier(.22, 1, .36, 1)",
-          fill: "both",
+          fill: "backwards",
         }
       );
       activeAnimations.set(row, anim);
+      const cleanup = () => {
+        if (activeAnimations.get(row) === anim) {
+          activeAnimations.delete(row);
+        }
+      };
+      anim.finished?.then(cleanup, cleanup);
       animatedCount++;
     });
   }
