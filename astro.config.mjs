@@ -12,11 +12,7 @@ function purgeCssIntegration() {
       "astro:build:done": async ({ dir }) => {
         const distDir = fileURLToPath(dir);
         const results = await new PurgeCSS().purge({
-          content: [
-            path.join(distDir, "**/*.html"),
-            "src/**/*.{astro,ts,tsx,js,mjs}",
-            "public/assets/**/*.js",
-          ],
+          content: [path.join(distDir, "**/*.html"), "src/**/*.{astro,ts,tsx,js,mjs}"],
           css: [path.join(distDir, "_astro/*.css")],
           safelist: {
             standard: [

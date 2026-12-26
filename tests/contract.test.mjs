@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -79,24 +80,76 @@ describe("Seam 3 motion contract (dist/)", () => {
     }
   });
 
-  it("ships dist/assets/motion/reveal.js exporting initReveals", () => {
-    const file = path.join(distDir, "assets/motion/reveal.js");
-    assert.ok(fs.existsSync(file), "dist/assets/motion/reveal.js does not exist");
-    const src = fs.readFileSync(file, "utf8");
-    assert.match(
-      src,
-      /\bexport\s+(?:(?:async\s+)?function\s+initReveals\b|(?:const|let|var)\s+initReveals\b|\{[^}]*\binitReveals\b[^}]*\})/,
-      "reveal.js must export initReveals"
+  it("bundles runtime scripts under /_astro/ with zero unbundled /assets/*.js references and zero createTreeWalker", () => {
+    const getExternalScriptSrcs = (rel) => {
+      const html = readDist(rel);
+      const matches = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)];
+      return matches.map((m) => m[1]);
+    };
+
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.doesNotMatch(
+        html,
+        /\/assets\/system\.js|\/assets\/motion\/motion\.js/i,
+        `dist/${rel} must not reference unbundled /assets/system.js or /assets/motion/motion.js`
+      );
+      const srcs = getExternalScriptSrcs(rel);
+      assert.ok(srcs.length > 0, `dist/${rel} should load at least one Astro-bundled script`);
+      assert.ok(
+        srcs.length <= 2,
+        `dist/${rel} loads ${srcs.length} external scripts (expected <= 2): ${srcs.join(", ")}`
+      );
+      for (const src of srcs) {
+        assert.match(
+          src,
+          /^\/_astro\/[^/]+\.js$/,
+          `dist/${rel} script ${src} is not a hashed /_astro/ bundle`
+        );
+      }
+    }
+
+    const jsFiles = walkFiles(distDir, ".js");
+    assert.ok(jsFiles.length > 0, "expected built JS chunks in dist/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      assert.doesNotMatch(
+        rel,
+        /^dist\/assets\//,
+        `superseded unbundled JS file still exists in dist: ${rel}`
+      );
+      const src = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        src,
+        /\bcreateTreeWalker\b/,
+        `${rel} contains createTreeWalker placeholder scan`
+      );
+    }
+
+    const homeSrcs = getExternalScriptSrcs("index.html");
+    const homeGzippedBytes = homeSrcs.reduce((sum, src) => {
+      const file = path.join(distDir, src.replace(/^\//, ""));
+      assert.ok(fs.existsSync(file), `Missing built script ${file}`);
+      return sum + zlib.gzipSync(fs.readFileSync(file)).length;
+    }, 0);
+    assert.ok(
+      homeGzippedBytes < 5 * 1024,
+      `Initial gzipped JS on / is ${homeGzippedBytes} B (exceeds 5 KiB budget)`
     );
   });
 
-  it("imports ./reveal.js from dist/assets/motion/motion.js", () => {
-    const src = readDist("assets/motion/motion.js");
+  it("exports initReveals from src/scripts/reveal.ts and wires m-reveal-ready in bundled JS", () => {
+    const revealSrc = fs.readFileSync(path.join(rootDir, "src/scripts/reveal.ts"), "utf8");
     assert.match(
-      src,
-      /\bimport\s+(?:[\s\S]*?\s+from\s+)?['"]\.\/reveal\.js['"]|\bimport\s*\(\s*['"]\.\/reveal\.js['"]\s*\)/,
-      "motion.js must import ./reveal.js"
+      revealSrc,
+      /\bexport\s+function\s+initReveals\b/,
+      "src/scripts/reveal.ts must export initReveals"
     );
+    const bundledJs = walkFiles(path.join(distDir, "_astro"), ".js")
+      .map((f) => fs.readFileSync(f, "utf8"))
+      .join("\n");
+    assert.match(bundledJs, /m-reveal-ready/, "built /_astro/ JS missing reveal initialization");
+    assert.match(bundledJs, /is-revealed/, "built /_astro/ JS missing is-revealed class toggle");
   });
 
   it("declares @view-transition, [data-reveal], and prefers-reduced-motion in built CSS", () => {
@@ -188,6 +241,51 @@ describe("Seam 3 motion contract (dist/)", () => {
     );
   });
 
+  it("preloads a compact Source Serif 4 woff2 (<= 60,000 B) and declares fallback metric overrides", () => {
+    const html = readDist("index.html");
+    const preloadLinks = [...html.matchAll(/<link\b[^>]*rel=["']preload["'][^>]*>/gi)].map(
+      (m) => m[0]
+    );
+    const fontPreloadHrefs = preloadLinks
+      .filter((tag) => /\bas=["']font["']/i.test(tag))
+      .map((tag) => tag.match(/href=["']([^"']+)["']/i)?.[1])
+      .filter(Boolean);
+
+    assert.doesNotMatch(
+      html,
+      /source-serif-4-latin-standard-normal/i,
+      "dist/index.html must not preload the dual-axis source-serif-4-latin-standard-normal font"
+    );
+
+    const serifHrefs = fontPreloadHrefs.filter((href) => /source-serif-4.*\.woff2$/i.test(href));
+    assert.equal(
+      serifHrefs.length,
+      1,
+      `Expected exactly 1 preloaded Source Serif 4 .woff2 in dist/index.html, found: ${serifHrefs.join(", ")}`
+    );
+
+    const serifHref = serifHrefs[0];
+    const serifFile = path.join(distDir, serifHref.replace(/^\//, ""));
+    assert.ok(fs.existsSync(serifFile), `Preloaded Source Serif 4 file missing: ${serifFile}`);
+
+    const serifBytes = fs.statSync(serifFile).size;
+    assert.ok(
+      serifBytes <= 60_000,
+      `Preloaded Source Serif 4 file ${serifHref} is ${serifBytes} B (exceeds 60,000 B budget)`
+    );
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.ok(
+      combinedCss.includes(serifHref),
+      `Built CSS does not reference preloaded font URL ${serifHref}`
+    );
+    assert.match(combinedCss, /\bsize-adjust\s*:/i, "built CSS missing size-adjust");
+    assert.match(combinedCss, /\bascent-override\s*:/i, "built CSS missing ascent-override");
+    assert.match(combinedCss, /\bdescent-override\s*:/i, "built CSS missing descent-override");
+  });
+
   it("renders hero text immediately without m-enter HTML class or opacity: 0 on hero h1", () => {
     for (const rel of htmlTargets) {
       const html = readDist(rel);
@@ -220,5 +318,158 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Built CSS hides hero h1 at opacity: 0:\n${violations.join("\n")}`
     );
+  });
+});
+
+function parseCspDirectives(csp) {
+  const directives = new Map();
+  for (const part of csp.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [name, ...values] = trimmed.split(/\s+/);
+    directives.set(name.toLowerCase(), values);
+  }
+  return directives;
+}
+
+function getExecutableInlineScriptHashes(html) {
+  const hashes = new Set();
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const type = typeMatch
+      ? (typeMatch[1] ?? typeMatch[2] ?? typeMatch[3] ?? "").toLowerCase()
+      : "";
+    if (type === "application/ld+json") continue;
+    const digest = crypto.createHash("sha256").update(body, "utf8").digest("base64");
+    hashes.add(`'sha256-${digest}'`);
+  }
+  return hashes;
+}
+
+describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
+  const unusedFontCdns = [
+    "cdn.jsdelivr.net",
+    "api.fontshare.com",
+    "cdn.fontshare.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+  ];
+
+  it("replaces unsafe-inline in script-src with exact SHA-256 hashes on all HTML pages and syncs dist/_headers", () => {
+    const htmlFiles = walkFiles(distDir, ".html").sort();
+    assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
+
+    const allInlineScriptHashes = new Set();
+    let sampleMetaDirectives = null;
+
+    for (const file of htmlFiles) {
+      const rel = path.relative(rootDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      const metaMatch = html.match(
+        /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
+      );
+      assert.ok(metaMatch, `${rel} is missing Content-Security-Policy <meta> tag`);
+
+      const directives = parseCspDirectives(metaMatch[1]);
+      if (!sampleMetaDirectives) sampleMetaDirectives = directives;
+
+      const scriptSrc = directives.get("script-src") ?? [];
+      assert.ok(
+        !scriptSrc.includes("'unsafe-inline'"),
+        `${rel} script-src must not allow 'unsafe-inline'`
+      );
+      assert.ok(scriptSrc.includes("'self'"), `${rel} script-src missing 'self'`);
+      assert.ok(
+        scriptSrc.includes("https://static.cloudflareinsights.com"),
+        `${rel} script-src missing Cloudflare Insights origin`
+      );
+      assert.ok(
+        scriptSrc.includes("https://www.googletagmanager.com"),
+        `${rel} script-src missing Google Tag Manager origin`
+      );
+      assert.ok(!directives.has("frame-ancestors"), `${rel} meta CSP should omit frame-ancestors`);
+
+      const expectedHashes = getExecutableInlineScriptHashes(html);
+      const actualHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
+      for (const hash of expectedHashes) {
+        allInlineScriptHashes.add(hash);
+        assert.ok(
+          actualHashes.has(hash),
+          `${rel} script-src is missing inline script hash ${hash}`
+        );
+      }
+      assert.deepEqual(
+        [...actualHashes].sort(),
+        [...expectedHashes].sort(),
+        `${rel} script-src hashes should exactly match its executable inline scripts`
+      );
+    }
+
+    assert.ok(allInlineScriptHashes.size > 0, "expected executable inline scripts in dist/");
+
+    for (const relPath of ["public/_headers", "dist/_headers"]) {
+      const content = fs.readFileSync(path.join(rootDir, relPath), "utf8");
+      const cspMatch = content.match(/^[ \t]*Content-Security-Policy:\s*(.+)$/m);
+      assert.ok(cspMatch, `${relPath} is missing Content-Security-Policy header`);
+
+      for (const cdn of unusedFontCdns) {
+        assert.ok(!content.includes(cdn), `${relPath} must not allowlist unused CDN ${cdn}`);
+      }
+
+      const directives = parseCspDirectives(cspMatch[1]);
+      const scriptSrc = directives.get("script-src") ?? [];
+      assert.ok(
+        !scriptSrc.includes("'unsafe-inline'"),
+        `${relPath} script-src must not allow 'unsafe-inline'`
+      );
+      assert.deepEqual(
+        directives.get("style-src"),
+        ["'self'", "'unsafe-inline'"],
+        `${relPath} style-src must be 'self' 'unsafe-inline'`
+      );
+      assert.deepEqual(
+        directives.get("font-src"),
+        ["'self'"],
+        `${relPath} font-src must be 'self'`
+      );
+      assert.deepEqual(
+        directives.get("frame-ancestors"),
+        ["'none'"],
+        `${relPath} frame-ancestors must be 'none'`
+      );
+
+      if (relPath === "dist/_headers") {
+        assert.ok(scriptSrc.includes("'self'"), `${relPath} script-src missing 'self'`);
+        assert.ok(
+          scriptSrc.includes("https://static.cloudflareinsights.com"),
+          `${relPath} script-src missing Cloudflare Insights origin`
+        );
+        assert.ok(
+          scriptSrc.includes("https://www.googletagmanager.com"),
+          `${relPath} script-src missing Google Tag Manager origin`
+        );
+
+        const headerHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
+        assert.deepEqual(
+          [...headerHashes].sort(),
+          [...allInlineScriptHashes].sort(),
+          "dist/_headers script-src hashes must equal the union of all page inline script hashes"
+        );
+
+        for (const [name, values] of sampleMetaDirectives.entries()) {
+          if (name === "script-src") continue;
+          assert.deepEqual(
+            directives.get(name),
+            values,
+            `dist/_headers directive ${name} drifted from HTML meta CSP`
+          );
+        }
+      }
+    }
   });
 });

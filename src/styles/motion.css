@@ -594,7 +594,8 @@ html:not([data-motion="off"]) .field :is(input, select, textarea):focus,
 
 /* ---------------------------------------------------------------- scroll reveals */
 @media screen and (prefers-reduced-motion: no-preference) {
-  html.m-reveal-ready:not([data-motion="off"]) [data-reveal]:not(.is-revealed) {
+  html.m-reveal-ready:not([data-motion="off"])
+    [data-reveal]:not(.is-revealed, :focus, :focus-within) {
     opacity: 0;
     transform: translateY(14px);
   }
@@ -603,7 +604,8 @@ html:not([data-motion="off"]) .field :is(input, select, textarea):focus,
       opacity 360ms var(--m-ease-enter) var(--reveal-delay, 0ms),
       transform 360ms var(--m-ease-enter) var(--reveal-delay, 0ms);
   }
-  html.m-reveal-ready:not([data-motion="off"]) [data-reveal].is-revealed {
+  html.m-reveal-ready:not([data-motion="off"])
+    [data-reveal]:is(.is-revealed, :focus, :focus-within) {
     opacity: 1;
     transform: none;
   }

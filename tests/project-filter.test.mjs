@@ -133,7 +133,7 @@ test("animates visible rows with capped stagger only when animate && !reduced", 
     duration: 240,
     delay: 0,
     easing: "cubic-bezier(.22, 1, .36, 1)",
-    fill: "both",
+    fill: "backwards",
   });
   assert.equal(rows[5].calls[0].options.delay, 200);
   assert.equal(rows[6].calls[0].options.delay, 240);
@@ -185,5 +185,106 @@ test("cancels in-flight animations on rapid re-filter and clears hidden/reduced 
     activeAnimations,
   });
   assert.ok(secondHandles.every((h) => h.cancelled === true));
+  assert.equal(activeAnimations.size, 0);
+});
+
+test("removes completed handles from activeAnimations when finished resolves", async () => {
+  const controls = [makeControl("all")];
+  const resolvers = [];
+  const rows = [makeRow("linux", { withAnimate: false }), makeRow("web", { withAnimate: false })];
+  for (const row of rows) {
+    row.animate = () => {
+      let resolveFinished;
+      const finished = new Promise((resolve) => {
+        resolveFinished = resolve;
+      });
+      resolvers.push(resolveFinished);
+      return {
+        cancel() {},
+        finished,
+      };
+    };
+  }
+  const status = { textContent: "" };
+  const activeAnimations = new Map();
+
+  applyProjectFilter({
+    category: "all",
+    controls,
+    rows,
+    status,
+    animate: true,
+    reduced: false,
+    activeAnimations,
+  });
+  assert.equal(activeAnimations.size, 2);
+
+  resolvers[0]();
+  await Promise.resolve();
+  assert.equal(activeAnimations.has(rows[0]), false);
+  assert.equal(activeAnimations.has(rows[1]), true);
+
+  resolvers[1]();
+  await Promise.resolve();
+  assert.equal(activeAnimations.size, 0);
+});
+
+test("keeps newer handle when rapid re-filtering cancels an earlier animation", async () => {
+  const controls = [makeControl("all"), makeControl("linux")];
+  const row = makeRow("linux", { withAnimate: false });
+  const deferreds = [];
+  row.animate = () => {
+    let resolveFinished;
+    let rejectFinished;
+    const finished = new Promise((resolve, reject) => {
+      resolveFinished = resolve;
+      rejectFinished = reject;
+    });
+    const handle = {
+      cancelled: false,
+      cancel() {
+        this.cancelled = true;
+        rejectFinished(new Error("AbortError"));
+      },
+      finished,
+    };
+    deferreds.push({ handle, resolveFinished, rejectFinished });
+    return handle;
+  };
+  const status = { textContent: "" };
+  const activeAnimations = new Map();
+
+  applyProjectFilter({
+    category: "all",
+    controls,
+    rows: [row],
+    status,
+    animate: true,
+    reduced: false,
+    activeAnimations,
+  });
+  const firstHandle = activeAnimations.get(row);
+
+  applyProjectFilter({
+    category: "linux",
+    controls,
+    rows: [row],
+    status,
+    animate: true,
+    reduced: false,
+    activeAnimations,
+  });
+  const secondHandle = activeAnimations.get(row);
+
+  assert.equal(firstHandle.cancelled, true);
+  assert.notEqual(secondHandle, firstHandle);
+
+  // Flush microtasks so the canceled first animation's rejection handler runs
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(activeAnimations.get(row), secondHandle);
+  assert.equal(activeAnimations.size, 1);
+
+  deferreds[1].resolveFinished();
+  await Promise.resolve();
   assert.equal(activeAnimations.size, 0);
 });
