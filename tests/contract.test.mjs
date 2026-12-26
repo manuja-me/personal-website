@@ -241,6 +241,101 @@ describe("Seam 3 motion contract (dist/)", () => {
     );
   });
 
+  it("loads all first-party CSS and JS from hashed /_astro/* with zero /assets/* references across all built HTML", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "no built HTML files found in dist/");
+
+    for (const file of htmlFiles) {
+      const rel = path.relative(distDir, file);
+      const html = fs.readFileSync(file, "utf8");
+
+      const linkTags = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+      for (const tag of linkTags) {
+        const href = tag.match(/href=["']([^"']+)["']/i)?.[1] ?? "";
+        assert.doesNotMatch(
+          href,
+          /^\/assets\//i,
+          `dist/${rel} references unbundled stylesheet/link ${href}`
+        );
+      }
+
+      const scriptSrcs = [...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(
+        (m) => m[1]
+      );
+      assert.ok(scriptSrcs.length > 0, `dist/${rel} should load bundled scripts from /_astro/`);
+      for (const src of scriptSrcs) {
+        assert.doesNotMatch(src, /^\/assets\//i, `dist/${rel} references unbundled script ${src}`);
+        if (src.startsWith("/")) {
+          assert.match(
+            src,
+            /^\/_astro\/[^/]+\.js$/,
+            `dist/${rel} first-party script ${src} is not a hashed /_astro/ bundle`
+          );
+        }
+      }
+    }
+  });
+
+  it("does not load word-highlight CSS on inner pages", () => {
+    const innerPages = htmlTargets.filter((rel) => rel !== "index.html");
+    for (const rel of innerPages) {
+      const html = readDist(rel);
+      const cssRefs = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)]
+        .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
+        .filter(Boolean);
+
+      for (const ref of cssRefs) {
+        if (!ref.startsWith("/_astro/")) continue;
+        const content = readDist(ref.replace(/^\//, ""));
+        assert.doesNotMatch(
+          content,
+          /word-highlight|\.mo-wh\b/,
+          `Inner page dist/${rel} unexpectedly loads word-highlight CSS via ${ref}`
+        );
+      }
+
+      const scriptSrcs = [...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(
+        (m) => m[1]
+      );
+      for (const src of scriptSrcs) {
+        assert.doesNotMatch(
+          src,
+          /word-highlight/i,
+          `Inner page dist/${rel} eagerly loads word-highlight script ${src}`
+        );
+      }
+    }
+  });
+
+  it("excludes guards, PLACEHOLDER, getImageData, and unused widget initializers from built JS bundles", () => {
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+
+    const forbidden = [
+      /\bguards\b/,
+      /\bPLACEHOLDER\b/,
+      /\bgetImageData\b/,
+      /\bactionbar\b/,
+      /\bdata-peek\b/,
+      /\brole=["']tablist["']/,
+      /\.faq\s+details/,
+      /\bdl\.hours\b/,
+      /\bform\.form\b/,
+    ];
+
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      for (const pattern of forbidden) {
+        assert.doesNotMatch(
+          code,
+          pattern,
+          `${rel} contains forbidden dead code matching ${pattern}`
+        );
+      }
+    }
+  });
+
   it("preloads a compact Source Serif 4 woff2 (<= 60,000 B) and declares fallback metric overrides", () => {
     const html = readDist("index.html");
     const preloadLinks = [...html.matchAll(/<link\b[^>]*rel=["']preload["'][^>]*>/gi)].map(
