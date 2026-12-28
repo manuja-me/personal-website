@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowUpRight, Lock } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
 import ProjectArt from "./ProjectArt.astro";
 interface Props {
@@ -11,143 +11,269 @@ const Title = archive ? "h2" : "h3";
 ---
 
 <ul class:list={["work-list", { archive }]}>
-  {items.map((item) => (
-    <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
-      <a class="project-link" href={projectPath(item)}>
-        <div class="thumbnail">
-          <ProjectArt project={item} />
+  {items.map((item) => {
+    const visibleStack = item.stack.slice(0, 4);
+    const overflowCount = item.stack.length - visibleStack.length;
+    const showPrivate = Boolean(item.privateRepo && !item.source);
+    const hasActions = Boolean(item.site || item.source || showPrivate);
+    return (
+      <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
+        <div class="row">
+          <div class="thumb">
+            <ProjectArt project={item} />
+          </div>
+          <div class="name">
+            <span class="cat">
+              {categories[item.category]}
+              {archive && item.release && " · " + item.release}
+            </span>
+            <Title class="title">
+              <a class="project-link" href={projectPath(item)}>
+                {item.title}
+              </a>
+            </Title>
+            {visibleStack.length > 0 && (
+              <div class="stack" aria-label="Technologies">
+                {visibleStack.map((tech) => (
+                  <span class="stack-pill">{tech}</span>
+                ))}
+                {overflowCount > 0 && (
+                  <span
+                    class="stack-pill stack-pill--more"
+                    aria-label={`${overflowCount} more technologies`}
+                  >
+                    +{overflowCount}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <div class="desc">
+            <p>{item.description}</p>
+            {hasActions && (
+              <div class="actions">
+                {item.site && (
+                  <a
+                    class="action-link"
+                    href={item.site}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Live site for ${item.title}`}
+                  >
+                    Live <ArrowUpRight size={14} stroke-width={1.75} aria-hidden="true" />
+                  </a>
+                )}
+                {item.source && (
+                  <a
+                    class="action-link"
+                    href={item.source}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`GitHub repository for ${item.title}`}
+                  >
+                    GitHub <ArrowUpRight size={14} stroke-width={1.75} aria-hidden="true" />
+                  </a>
+                )}
+                {showPrivate && (
+                  <span class="priv">
+                    <Lock size={13} stroke-width={1.75} aria-hidden="true" /> Private repo
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+          <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" />
         </div>
-        <div class="name">
-          <span>
-            {categories[item.category]}
-            {archive && item.release && " · " + item.release}
-          </span>
-          <Title>{item.title}</Title>
-        </div>
-        <p>{item.description}</p>
-        <ArrowUpRight size={28} stroke-width={1.5} />
-      </a>
-    </li>
-  ))}
+      </li>
+    );
+  })}
 </ul>
 <style>
   .work-list {
+    --e: var(--m-ease, ease);
+    --t: var(--m-out, 120ms) var(--e);
+    --ti: var(--m-image, 600ms);
     display: flex;
     flex-direction: column;
     flex: 1;
+    border-bottom: 1px solid var(--line-strong);
   }
   li {
     display: flex;
     flex: 1;
     border-top: 1px solid var(--line-strong);
   }
-  .work-list {
-    border-bottom: 1px solid var(--line-strong);
-  }
-  .project-link {
-    padding-block: clamp(16px, 2.5svh, 24px);
+  .row {
+    position: relative;
+    padding: clamp(16px, 2.5svh, 24px) 0;
     width: 100%;
     display: grid;
     grid-template-columns: 22% 1fr 34% auto;
     align-items: center;
     gap: clamp(24px, 3vw, 56px);
   }
-  .name span {
+  .name,
+  .desc {
+    min-width: 0;
+  }
+  .cat {
     display: block;
-    margin-bottom: 8px;
+    margin: 0 0 8px;
     font-size: 14px;
     color: var(--copy);
   }
-  .name :is(h2, h3) {
+  .title {
     font-size: var(--t-h3);
     line-height: 1.1;
-    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+    transition: color var(--t);
+  }
+  .project-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .stack,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .stack {
+    gap: 6px;
+  }
+  .action-link,
+  .priv {
+    display: inline-flex;
+    align-items: center;
+  }
+  .stack-pill {
+    padding: 2px 10px;
+    border-radius: 99px;
+    font: 500 12px/1.45 var(--font-text);
+    color: var(--copy);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    white-space: nowrap;
   }
   p {
     color: var(--copy);
     max-width: 46ch;
   }
-  .thumbnail {
+  .actions {
+    position: relative;
+    z-index: 1;
+    gap: 16px;
+    width: fit-content;
+    font: 500 13px/1.4 var(--font-text);
+  }
+  .action-link {
+    gap: 4px;
+    color: var(--ink);
+    transition: color var(--t);
+  }
+  .action-link :global(svg) {
+    transition: transform var(--t);
+  }
+  .action-link:focus-visible :global(svg) {
+    transform: translate(2px, -2px);
+  }
+  .priv {
+    gap: 5px;
+    color: var(--muted);
+  }
+  .thumb {
     border-radius: 10px;
     overflow: clip;
     aspect-ratio: 2.05;
   }
-  .project-link > :global(svg) {
-    transition: transform 180ms var(--m-ease, ease);
+  .row > :global(svg) {
+    transition: transform 180ms var(--e);
   }
-  .thumbnail :global(svg) {
-    transition: transform var(--m-image-out, 400ms) var(--m-ease, ease);
+  .thumb :global(svg) {
+    transition: transform var(--m-image-out, 400ms) var(--e);
   }
-  .project-link:focus-visible :is(h2, h3) {
+  .action-link:focus-visible,
+  .row:has(.project-link:focus-visible) .title {
     color: var(--accent);
   }
-  .project-link:focus-visible > :global(svg) {
+  .row:has(.project-link:focus-visible) > :global(svg) {
     transform: translate(3px, -3px);
   }
-  .project-link:focus-visible .thumbnail :global(svg) {
+  .row:has(.project-link:focus-visible) .thumb :global(svg) {
     transform: scale(1.03);
-    transition-duration: var(--m-image, 600ms);
+    transition-duration: var(--ti);
   }
   @media (hover: hover) and (pointer: fine) {
-    .project-link:hover :is(h2, h3) {
+    .action-link:hover,
+    .row:has(.project-link:hover) .title {
       color: var(--accent);
     }
-    .project-link:hover > :global(svg) {
+    .action-link:hover :global(svg) {
+      transform: translate(2px, -2px);
+    }
+    .row:has(.project-link:hover) > :global(svg) {
       transform: translate(3px, -3px);
     }
-    .project-link:hover .thumbnail :global(svg) {
+    .row:has(.project-link:hover) .thumb :global(svg) {
       transform: scale(1.03);
-      transition-duration: var(--m-image, 600ms);
+      transition-duration: var(--ti);
     }
   }
-  .archive .thumbnail {
-    aspect-ratio: 1.3;
-  }
-  .archive .project-link {
-    grid-template-columns: 92px 1fr 38% auto;
-  }
-  .archive h2 {
-    font-size: clamp(24px, 2.25vw, 34px);
+  @media (min-width: 1024px) {
+    .archive .thumb {
+      aspect-ratio: 1.3;
+    }
+    .archive .row {
+      grid-template-columns: 92px 1fr 38% auto;
+    }
+    .archive .title {
+      font-size: clamp(24px, 2.25vw, 34px);
+    }
   }
   @media (min-width: 640px) and (max-width: 1023px) {
-    .project-link > :global(svg) {
+    .row > :global(svg) {
       grid-area: 1 / 3;
     }
   }
   @media (max-width: 1023px) {
-    .work-list .project-link {
+    .row {
       grid-template-columns: 23% 1fr auto;
       gap: 12px 24px;
       align-content: center;
     }
-    .thumbnail {
+    .thumb {
       grid-row: span 2;
       aspect-ratio: 1;
     }
-    p {
+    .desc {
       grid-column: 2 / -1;
     }
-    .name :is(h2, h3) {
+    .title {
       font-size: 32px;
     }
   }
   @media (max-width: 639px) {
-    .work-list .project-link {
+    .row {
       grid-template-columns: 54px 1fr 22px;
       gap: 12px;
-      padding-block: 20px;
+      padding: 20px 0;
     }
-    .thumbnail {
+    .thumb {
       grid-row: auto;
     }
-    .name :is(h2, h3) {
+    .title {
       font-size: 24px;
     }
-    .name span {
+    .cat {
       font-size: 13px;
-      margin-bottom: 4px;
+      margin: 0 0 4px;
     }
-    p {
+    .stack-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+    .desc {
       grid-column: 1 / -1;
       grid-row: 2;
     }
