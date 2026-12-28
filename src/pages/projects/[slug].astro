@@ -11,7 +11,7 @@ export function getStaticPaths() {
   }));
 }
 const { project, next } = Astro.props;
-const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.source);
+const showContactFallback = !project.site && !project.source;
 ---
 
 <Layout
@@ -34,35 +34,33 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
           <span class="period">.</span>
         </h1>
         <p>{project.description}</p>
-        {project.site || project.source || isPrivateOnly ? (
-          <div class="btn-row">
-            {project.site && (
-              <a
-                class="btn btn--primary"
-                href={project.site}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Visit website <ArrowUpRight size={18} />
-              </a>
-            )}
-            {project.source && (
-              <a
-                class:list={["btn", project.site ? "btn--secondary" : "btn--primary"]}
-                href={project.source}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on GitHub <ArrowUpRight size={18} />
-              </a>
-            )}
-            {isPrivateOnly && (
-              <a class="btn btn--primary" href="#contact">
-                <Mail size={18} /> Get in touch
-              </a>
-            )}
-          </div>
-        ) : null}
+        <div class="btn-row">
+          {project.site && (
+            <a
+              class="btn btn--primary"
+              href={project.site}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit website <ArrowUpRight size={18} />
+            </a>
+          )}
+          {project.source && (
+            <a
+              class:list={["btn", project.site ? "btn--secondary" : "btn--primary"]}
+              href={project.source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on GitHub <ArrowUpRight size={18} />
+            </a>
+          )}
+          {showContactFallback && (
+            <a class="btn btn--primary" href="#contact">
+              <Mail size={18} /> Get in touch
+            </a>
+          )}
+        </div>
         {project.privateRepo && !project.source && (
           <div class="private">
             <Lock size={17} /> Private repository

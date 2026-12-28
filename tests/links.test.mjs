@@ -73,10 +73,19 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     }
   });
 
-  it("omits self-referential Visit website CTA on /projects/portfolio/", () => {
+  it("renders View on GitHub CTA and omits Visit website on /projects/portfolio/", () => {
     const portfolio = readDist("projects/portfolio/index.html");
-    assert.equal(extractBtnRow(portfolio), null, "portfolio should not render .btn-row");
+    const btnRow = extractBtnRow(portfolio);
+    assert.ok(btnRow, "portfolio should render .btn-row");
+    const anchors = [...btnRow.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map((m) => m[0]);
+    assert.equal(anchors.length, 1, "portfolio should render only one CTA button");
+    assert.match(anchors[0], /\bclass="[^"]*\bbtn--primary\b[^"]*"/i);
+    assert.match(anchors[0], /\bhref="https:\/\/github\.com\/manuja-me\/personal-website"/i);
+    assert.match(anchors[0], /View on GitHub/i);
+    assert.match(anchors[0], /\btarget="_blank"/i);
+    assert.match(anchors[0], /\brel="noopener noreferrer"/i);
     assert.doesNotMatch(portfolio, /Visit website/i);
+    assert.doesNotMatch(btnRow, /Get in touch/i);
   });
 
   it("renders a #contact Get in touch CTA for private-only projects", () => {
