@@ -61,7 +61,7 @@ function initWordHighlight() {
         mountWordHighlight(target);
       })
       .catch(() => {
-        target.classList.add("mo-safe", "is-done");
+        target.classList.add("mo-safe");
       });
   };
 

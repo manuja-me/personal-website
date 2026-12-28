@@ -17,10 +17,7 @@ export function split(el: HTMLElement): HTMLElement[] {
           }
           const outer = document.createElement("span");
           outer.className = "mo-w";
-          const inner = document.createElement("span");
-          inner.className = "mo-i";
-          inner.textContent = part;
-          outer.append(inner);
+          outer.textContent = part;
           words.push(outer);
           frag.append(outer);
         });
@@ -116,8 +113,6 @@ export function mountWordHighlight(root: HTMLElement): { destroy?: () => void } 
 
   if (reduced()) {
     words.forEach((w) => w.classList.add("is-on"));
-    root.classList.add("is-done");
-    root.dataset.momentStill = "reduced";
     return {};
   }
 
