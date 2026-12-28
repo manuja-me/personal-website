@@ -18,7 +18,7 @@ export async function getStaticPaths() {
   );
 }
 const { project, next, stats } = Astro.props;
-const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.source);
+const showContactFallback = !project.site && !project.source;
 const releaseTag = stats?.latestRelease ?? project.release;
 const releaseUrl = stats?.latestRelease && stats?.releaseUrl ? stats.releaseUrl : undefined;
 const showStars = Boolean(stats && stats.stars > 0);
@@ -46,6 +46,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
               {releaseUrl ? (
                 <a class="meta-link" href={releaseUrl} target="_blank" rel="noopener noreferrer">
                   {releaseTag}
+                  <span class="sr-only"> (opens in new tab)</span>
                 </a>
               ) : (
                 releaseTag
@@ -58,35 +59,35 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
           <span class="period">.</span>
         </h1>
         <p>{project.description}</p>
-        {project.site || project.source || isPrivateOnly ? (
-          <div class="btn-row">
-            {project.site && (
-              <a
-                class="btn btn--primary"
-                href={project.site}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Visit website <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
-              </a>
-            )}
-            {project.source && (
-              <a
-                class:list={["btn", project.site ? "btn--secondary" : "btn--primary"]}
-                href={project.source}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on GitHub <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
-              </a>
-            )}
-            {isPrivateOnly && (
-              <a class="btn btn--primary" href="#contact">
-                <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
-              </a>
-            )}
-          </div>
-        ) : null}
+        <div class="btn-row">
+          {project.site && (
+            <a
+              class="btn btn--primary"
+              href={project.site}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit website<span class="sr-only"> (opens in new tab)</span>
+              <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+            </a>
+          )}
+          {project.source && (
+            <a
+              class:list={["btn", project.site ? "btn--secondary" : "btn--primary"]}
+              href={project.source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on GitHub<span class="sr-only"> (opens in new tab)</span>
+              <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+            </a>
+          )}
+          {showContactFallback && (
+            <a class="btn btn--primary" href="#contact">
+              <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
+            </a>
+          )}
+        </div>
         {hasRepoMeta && stats && (
           <div class="repo-meta">
             {showStars && (
@@ -110,6 +111,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
                   rel="noopener noreferrer"
                 >
                   Release {stats.latestRelease}
+                  <span class="sr-only"> (opens in new tab)</span>
                 </a>
               </span>
             )}
