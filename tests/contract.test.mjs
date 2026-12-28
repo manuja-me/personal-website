@@ -236,11 +236,59 @@ describe("Seam 3 motion contract (dist/)", () => {
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
-    const budgetBytes = 20 * 1024;
+    const budgetBytes = 10 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
+  });
+
+  it("prunes dead template selectors from built CSS while preserving active state and theme selectors", () => {
+    const cssFiles = walkFiles(path.join(distDir, "_astro"), ".css");
+    assert.ok(cssFiles.length > 0, "no built CSS files found in dist/_astro/");
+
+    const combinedCss = cssFiles
+      .map((f) => stripCssComments(fs.readFileSync(f, "utf8")))
+      .join("\n");
+
+    const deadSelectors = [
+      /data-type\s*=\s*["']?place\b/i,
+      /data-tone\b/i,
+      /data-radius\s*=\s*["']?(?:sharp|round)\b/i,
+      /data-ground\b/i,
+      /data-buttons\s*=\s*["']?(?:arrow|block)\b/i,
+      /\.photo-band\b/,
+      /\.nav--split\b/,
+      /(?:^|[,}\s])\.link(?:\b|:)/,
+      /(?:^|[,}\s])\.footer(?:\b|:)/,
+      /(?:^|[,}\s])\.card(?:\s|\{|h3)/,
+    ];
+    for (const pattern of deadSelectors) {
+      assert.doesNotMatch(
+        combinedCss,
+        pattern,
+        `Built CSS still contains dead template selector matching ${pattern}`
+      );
+    }
+
+    const activeSelectors = [
+      /\[data-theme=["']?dark["']?\]/,
+      /\[data-buttons=["']?tonal["']?\]/,
+      /\[aria-current=["']?page["']?\]/,
+      /\[aria-pressed=["']?true["']?\]/,
+      /\.is-open\b/,
+      /\.nav-locked\b/,
+      /\.m-reveal-ready\b/,
+      /\.is-revealed\b/,
+      /\.copied\b/,
+    ];
+    for (const pattern of activeSelectors) {
+      assert.match(
+        combinedCss,
+        pattern,
+        `Built CSS is missing required active selector matching ${pattern}`
+      );
+    }
   });
 
   it("loads all first-party CSS and JS from hashed /_astro/* with zero /assets/* references across all built HTML", () => {
