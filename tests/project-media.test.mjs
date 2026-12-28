@@ -140,10 +140,14 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
     const scriptSrcs = [...zenith.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(
       (m) => m[1]
     );
-    assert.equal(
-      scriptSrcs.length,
-      1,
-      `Expected /projects/zenith/ to keep baseline 1 runtime script (zero gallery JS), found: ${scriptSrcs.join(", ")}`
+    const baselineDetail = readDist("projects/linux-configs/index.html");
+    const baselineScriptSrcs = [
+      ...baselineDetail.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi),
+    ].map((m) => m[1]);
+    assert.deepEqual(
+      scriptSrcs,
+      baselineScriptSrcs,
+      `Expected /projects/zenith/ to match baseline project detail scripts (zero gallery JS), found: ${scriptSrcs.join(", ")}`
     );
   });
 

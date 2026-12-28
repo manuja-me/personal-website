@@ -2,6 +2,7 @@
 import { getImage } from "astro:assets";
 import { siteConfig as site, skills } from "../data/site";
 import { projects, projectPath, type Project } from "../data/projects";
+import { getProjectMedia } from "../data/projectMedia";
 import profileImage from "../assets/profile.jpg";
 interface ArticleMetadata {
   title: string;
@@ -31,18 +32,19 @@ const {
   noindex,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
-const socialImageSource = project?.ogImage
-  ? "src" in project.ogImage
-    ? project.ogImage.src
-    : project.ogImage
-  : project?.image?.src;
+const media = getProjectMedia(project);
+const socialImageSource = media.ogImage
+  ? "src" in media.ogImage
+    ? media.ogImage.src
+    : media.ogImage
+  : media.image?.src;
 const optimizedShare = socialImageSource
   ? await getImage({ src: socialImageSource, format: "jpg", width: 1200 })
   : undefined;
 const share = optimizedShare ? new URL(optimizedShare.src, site.url).href : site.url + "/share.jpg";
 const shareAlt = socialImageSource
-  ? ((project?.ogImage && "alt" in project.ogImage ? project.ogImage.alt : undefined) ??
-    project?.image?.alt ??
+  ? ((media.ogImage && "alt" in media.ogImage ? media.ogImage.alt : undefined) ??
+    media.image?.alt ??
     project?.title ??
     site.title)
   : site.title;
@@ -50,6 +52,7 @@ const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
 const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
 const home = Astro.url.pathname === "/";
+const projectsIndex = Astro.url.pathname.replace(/\/$/, "") === "/projects";
 const pageNode = article
   ? {
       "@type": "BlogPosting",
@@ -70,7 +73,7 @@ const pageNode = article
       isPartOf: { "@id": site.url + "/#website" },
     }
   : {
-      "@type": home ? "ProfilePage" : project ? "WebPage" : "CollectionPage",
+      "@type": home ? "ProfilePage" : projectsIndex || writingItems ? "CollectionPage" : "WebPage",
       name: title,
       url: canonical,
       description,
@@ -99,15 +102,17 @@ const pageNode = article
                   url: item.url,
                 })),
               }
-            : {
-                "@type": "ItemList",
-                itemListElement: projects.map((p, index) => ({
-                  "@type": "ListItem",
-                  position: index + 1,
-                  name: p.title,
-                  url: site.url + projectPath(p),
-                })),
-              },
+            : projectsIndex
+              ? {
+                  "@type": "ItemList",
+                  itemListElement: projects.map((p, index) => ({
+                    "@type": "ListItem",
+                    position: index + 1,
+                    name: p.title,
+                    url: site.url + projectPath(p),
+                  })),
+                }
+              : person,
     };
 const graph = {
   "@context": "https://schema.org",

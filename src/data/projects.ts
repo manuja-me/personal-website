@@ -1,9 +1,4 @@
 import type { ImageMetadata } from "astro";
-import gHelperLinuxImage from "../assets/projects/g-helper-linux.png";
-import zenithHeatmapImage from "../assets/projects/zenith-heatmap.png";
-import zenithPlannerImage from "../assets/projects/zenith-planner.png";
-import zenithPinImage from "../assets/projects/zenith-pin.png";
-import vulnRadarImage from "../assets/projects/vulnradar.png";
 
 export const categories = {
   linux: "Linux & systems",
@@ -34,6 +29,10 @@ export interface Project {
   image?: ProjectImage;
   gallery?: ProjectImage[];
   ogImage?: ImageMetadata | ProjectImage;
+  related?: {
+    label: string;
+    href: string;
+  };
 }
 
 export const projectPath = (project: Project) => `/projects/${project.slug}/`;
@@ -54,10 +53,6 @@ export const projects: Project[] = [
     ],
     platform: "Linux",
     privateRepo: true,
-    image: {
-      src: gHelperLinuxImage,
-      alt: "G-Helper Linux desktop window showing thermal profile controls, an eight-point CPU and GPU fan curve editor, and an 80 percent battery charge limit slider",
-    },
   },
   {
     slug: "zenith",
@@ -75,23 +70,6 @@ export const projects: Project[] = [
     platform: "Web",
     site: "https://habits.manuja.dev",
     source: "https://github.com/manuja-me/habit-tracker",
-    image: {
-      src: zenithHeatmapImage,
-      alt: "Zenith Habit Tracker interface showing a 52-week green consistency heatmap and daily habits checklist with streak counters",
-      caption: "52-week consistency heatmap",
-    },
-    gallery: [
-      {
-        src: zenithPlannerImage,
-        alt: "Zenith Habit Tracker daily planner view displaying a time-blocked schedule, focus progress summary, and keyboard navigation hints",
-        caption: "Daily planner schedule",
-      },
-      {
-        src: zenithPinImage,
-        alt: "Zenith Habit Tracker privacy lock screen requesting a 6-digit Scrypt PIN to unlock the local habit log",
-        caption: "6-digit PIN lock screen",
-      },
-    ],
   },
   {
     slug: "vulnradar",
@@ -109,10 +87,6 @@ export const projects: Project[] = [
     ],
     platform: "Linux, macOS, Windows",
     source: "https://github.com/manuja-me/vuln-radar",
-    image: {
-      src: vulnRadarImage,
-      alt: "VulnRadar desktop security report displaying an A+ grade, HTTP response header checks, TLS 1.3 cipher details, and SPF and DMARC audit findings",
-    },
   },
   {
     slug: "linux-configs",
@@ -127,6 +101,10 @@ export const projects: Project[] = [
       "The Arch Linux setup brings together Hyprland, Waybar, Neovim and SDDM/GRUB themes with one-line bootstrap and snapshot rollback scripts.",
     ],
     source: "https://github.com/manuja-me/Linux-Configs",
+    related: {
+      label: "Daily setup & tools",
+      href: "/uses/",
+    },
   },
   {
     slug: "vpn-gate",
@@ -244,6 +222,8 @@ export const projects: Project[] = [
       "One project list supplies the homepage, archive, individual project pages and machine-readable summaries.",
       "Every project has its own URL. The pages work without JavaScript, with client-side enhancements for filtering and navigation.",
     ],
+    platform: "Web",
+    source: "https://github.com/manuja-me/personal-website",
   },
   {
     slug: "sinhala-explainer",

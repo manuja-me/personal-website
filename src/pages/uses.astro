@@ -1,0 +1,198 @@
+---
+import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
+import Layout from "../layouts/Layout.astro";
+import { usesCategories, usesPage } from "../data/uses";
+---
+
+<Layout title={usesPage.title} description={usesPage.description}>
+  <article class="inner-page wrap">
+    <header class="uses-hero">
+      <a href="/" class="inline-link inline-link--back m-link back">
+        <ArrowLeft size={18} aria-hidden="true" focusable="false" /> Home
+      </a>
+      <h1 data-reveal>
+        Uses<span class="period">.</span>
+      </h1>
+      <div class="uses-hero__row" data-reveal>
+        <p class="uses-hero__lead">{usesPage.intro}</p>
+        <a class="inline-link m-link uses-hero__crosslink" href="/projects/linux-configs/">
+          Linux Hardening &amp; Configs{" "}
+          <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
+        </a>
+      </div>
+    </header>
+
+    <div class="uses-sections">
+      {usesCategories.map((category) => (
+        <section class="uses-group" aria-labelledby={category.id}>
+          <div class="uses-group__title">
+            <h2 id={category.id} data-reveal>
+              {category.title}
+            </h2>
+          </div>
+          <dl class="uses-list">
+            {category.items.map((item) => (
+              <div class="uses-row" data-reveal>
+                <dt>
+                  <span>{item.name}</span>
+                  {item.href && (
+                    <a
+                      class="uses-row__link m-link"
+                      href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
+                    >
+                      {item.linkLabel ?? "Details"}
+                      {item.external && <span class="sr-only"> (opens in new tab)</span>}
+                      <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+                    </a>
+                  )}
+                </dt>
+                <dd>{item.role}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  </article>
+</Layout>
+
+<style>
+  .uses-hero {
+    padding-bottom: clamp(36px, 5svh, 52px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .uses-hero h1 {
+    margin-bottom: 24px;
+  }
+  .uses-hero__row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+  }
+  .uses-hero__lead {
+    color: var(--copy);
+    font-size: clamp(17px, 1.45vw, 20px);
+    line-height: 1.55;
+    max-width: 56ch;
+  }
+  .uses-hero__crosslink {
+    color: var(--accent);
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+  .uses-sections {
+    display: flex;
+    flex-direction: column;
+  }
+  .uses-group {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px var(--gutter);
+    padding-block: clamp(36px, 5.5svh, 56px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .uses-group:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .uses-group__title {
+    grid-column: span 4;
+  }
+  .uses-group h2 {
+    font-size: clamp(26px, 2.3vw, 34px);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+  .uses-list {
+    grid-column: span 8;
+    margin: 0;
+  }
+  .uses-row {
+    border-top: 1px solid var(--line-strong);
+    padding-block: 22px;
+  }
+  .uses-row:last-child {
+    padding-bottom: 4px;
+  }
+  .uses-row dt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .uses-row__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+    min-height: 32px;
+    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .uses-row__link :global(svg) {
+    transition: transform var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .uses-row__link:focus-visible :global(svg) {
+    transform: translate(2px, -2px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .uses-row__link:hover :global(svg) {
+      transform: translate(2px, -2px);
+    }
+  }
+  .uses-row dd {
+    margin: 6px 0 0;
+    color: var(--copy);
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 62ch;
+  }
+  @media (max-width: 899px) {
+    .uses-hero__row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .uses-group {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .uses-group__title,
+    .uses-list {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 639px) {
+    .uses-hero {
+      padding-bottom: 28px;
+    }
+    .uses-hero h1 {
+      margin-bottom: 16px;
+    }
+    .uses-group {
+      padding-block: 28px;
+    }
+    .uses-group h2 {
+      font-size: 24px;
+    }
+    .uses-row {
+      padding-block: 16px;
+    }
+    .uses-row dt {
+      font-size: 16px;
+    }
+    .uses-row dd {
+      font-size: 15px;
+      line-height: 1.55;
+    }
+  }
+</style>

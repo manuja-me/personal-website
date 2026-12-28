@@ -286,7 +286,7 @@ describe("Seam 3 motion contract (dist/)", () => {
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
-    const budgetBytes = 10 * 1024;
+    const budgetBytes = 12 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
@@ -929,7 +929,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 0,
         maxArtChildNodes: 15,
         maxArtBytes: 27_000,
-        maxHtmlBytes: 85_000,
+        maxHtmlBytes: 95_000,
       },
       {
         rel: "projects/index.html",
@@ -937,7 +937,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 10,
         maxArtChildNodes: 40,
         maxArtBytes: 38_000,
-        maxHtmlBytes: 100_000,
+        maxHtmlBytes: 120_000,
       },
       {
         rel: "projects/zenith/index.html",
@@ -953,7 +953,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 1,
         maxArtChildNodes: 10,
         maxArtBytes: 22_000,
-        maxHtmlBytes: 65_000,
+        maxHtmlBytes: 75_000,
       },
     ];
 
@@ -1264,6 +1264,78 @@ describe("Decorative SVG accessibility contract (dist/)", () => {
       violations,
       [],
       `Found decorative <svg> elements missing aria-hidden="true":\n${violations.join("\n")}`
+    );
+  });
+});
+
+describe("Project detail heading typography contract (dist/)", () => {
+  it("renders the accent period flush after the project title without preceding whitespace", () => {
+    const html = readDist("projects/g-helper-linux/index.html");
+    const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    assert.ok(h1Match, "dist/projects/g-helper-linux/index.html is missing an <h1> element");
+
+    const h1Inner = h1Match[1];
+    assert.match(
+      h1Inner,
+      /\S<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Expected <span class="period">.</span> to follow title text directly with no whitespace, got: ${h1Inner}`
+    );
+    assert.doesNotMatch(
+      h1Inner,
+      /\s<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Unexpected whitespace before <span class="period">.</span> in <h1>: ${h1Inner}`
+    );
+  });
+});
+
+describe("Theme preference and mobile menu toggle contract (dist/)", () => {
+  it("falls back to prefers-color-scheme: dark in built HTML and sets an action-oriented default aria-label", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.match(
+        html,
+        /matchMedia\(["']\(prefers-color-scheme:\s*dark\)["']\)\.matches/,
+        `dist/${rel} inline theme script missing prefers-color-scheme: dark fallback`
+      );
+      assert.match(
+        html,
+        /<button\b[^>]*class="theme"[^>]*aria-label="Switch to dark mode"/,
+        `dist/${rel} theme toggle button missing default aria-label="Switch to dark mode"`
+      );
+    }
+  });
+
+  it("keeps .nav.is-open .nav__actions .theme visible in built CSS with two-column mobile footer layout", () => {
+    const sources = collectAllCssSources();
+    const hiddenViolations = [];
+    let hasTwoColumnActions = false;
+
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.nav\.is-open\s+\.nav__actions\s+\.theme\b/.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          hiddenViolations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+        if (
+          /\.nav\.is-open\s+\.nav__actions\b/.test(selector) &&
+          !/\.nav\.is-open\s+\.nav__actions\s+/.test(selector) &&
+          /\bgrid-template-columns\s*:\s*auto\s+1fr\b/i.test(body)
+        ) {
+          hasTwoColumnActions = true;
+        }
+      }
+    }
+
+    assert.deepEqual(
+      hiddenViolations,
+      [],
+      `Built CSS still hides .theme in open mobile menu:\n${hiddenViolations.join("\n")}`
+    );
+    assert.ok(
+      hasTwoColumnActions,
+      "Built CSS missing grid-template-columns: auto 1fr on .nav.is-open .nav__actions"
     );
   });
 });

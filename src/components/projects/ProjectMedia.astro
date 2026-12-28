@@ -1,5 +1,6 @@
 ---
 import { Picture } from "astro:assets";
+import { getProjectMedia } from "../../data/projectMedia";
 import type { Project, ProjectImage } from "../../data/projects";
 import ProjectArt from "./ProjectArt.astro";
 
@@ -14,7 +15,7 @@ interface Props {
 
 const {
   project,
-  image = project.image,
+  image = getProjectMedia(project).image,
   widths = [400, 640, 960, 1200],
   sizes = "(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)",
   priority = false,

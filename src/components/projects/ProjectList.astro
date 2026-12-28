@@ -1,6 +1,9 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowUpRight, Star } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
+import { getProjectMedia } from "../../data/projectMedia";
+import { buildProjectSearchText, buildProjectStackValue } from "../../lib/projectFilter";
+import { getGitHubRepoStats } from "../../lib/githubStats";
 import ProjectMedia from "./ProjectMedia.astro";
 interface Props {
   items: Project[];
@@ -12,27 +15,99 @@ const widths = archive ? [160, 320, 480] : [240, 480, 720];
 const sizes = archive
   ? "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 92px"
   : "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 270px";
+const rows = await Promise.all(
+  items.map(async (item) => ({
+    item,
+    stats: await getGitHubRepoStats(item.source),
+  }))
+);
 ---
 
 <ul class:list={["work-list", { archive }]}>
-  {items.map((item) => (
-    <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
-      <a class="project-link" href={projectPath(item)}>
-        <div class:list={["thumbnail", { "thumbnail--framed": Boolean(item.image) }]}>
-          <ProjectMedia project={item} widths={widths} sizes={sizes} />
-        </div>
-        <div class="name">
-          <span>
-            {categories[item.category]}
-            {archive && item.release && " · " + item.release}
-          </span>
-          <Title>{item.title}</Title>
-        </div>
-        <p>{item.description}</p>
-        <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
-      </a>
-    </li>
-  ))}
+  {rows.map(({ item, stats }) => {
+    const categoryLabel = categories[item.category];
+    const searchText = buildProjectSearchText({
+      title: item.title,
+      description: item.description,
+      categoryLabel,
+      platform: item.platform,
+      stack: item.stack,
+    });
+    const stackValue = buildProjectStackValue(item.stack);
+    const releaseTag = stats?.latestRelease ?? item.release;
+    const showStars = Boolean(stats && stats.stars > 0);
+    const updatedLabel = stats?.updatedLabel;
+    return (
+      <li
+        data-category={item.category}
+        data-search={archive ? searchText : undefined}
+        data-stack={archive ? stackValue : undefined}
+        data-reveal={!archive ? "" : undefined}
+      >
+        <a class="project-link" href={projectPath(item)}>
+          <div
+            class:list={[
+              "thumbnail",
+              { "thumbnail--framed": Boolean(getProjectMedia(item).image) },
+            ]}
+          >
+            <ProjectMedia project={item} widths={widths} sizes={sizes} />
+          </div>
+          <div class="name">
+            <span class="meta">
+              <span>{categoryLabel}</span>
+              {releaseTag && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{releaseTag}</span>
+                </>
+              )}
+              {showStars && stats && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    class="meta-stars"
+                    aria-label={`${stats.stars.toLocaleString("en-US")} ${stats.stars === 1 ? "star" : "stars"}`}
+                  >
+                    <Star size={12} stroke-width={1.9} aria-hidden="true" focusable="false" />
+                    {stats.stars.toLocaleString("en-US")}
+                  </span>
+                </>
+              )}
+              {updatedLabel && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {updatedLabel}</span>
+                </>
+              )}
+            </span>
+            <Title>{item.title}</Title>
+          </div>
+          <div class="details">
+            <p class="desc">{item.description}</p>
+            {archive && item.stack.length > 0 && (
+              <p class="stack">
+                {item.stack.map((tech, index) => (
+                  <>
+                    {index > 0 && (
+                      <span class="stack-sep" aria-hidden="true">
+                        {" "}
+                        ·{" "}
+                      </span>
+                    )}
+                    <span class="stack-item" data-stack-item={tech.toLowerCase()}>
+                      {tech}
+                    </span>
+                  </>
+                ))}
+              </p>
+            )}
+          </div>
+          <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
+        </a>
+      </li>
+    );
+  })}
 </ul>
 <style>
   .work-list {
@@ -56,20 +131,44 @@ const sizes = archive
     align-items: center;
     gap: clamp(24px, 3vw, 56px);
   }
-  .name span {
-    display: block;
+  .name .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em;
     margin-bottom: 8px;
     font-size: 0.875rem;
     color: var(--copy);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .meta-stars :global(svg) {
+    flex-shrink: 0;
   }
   .name :is(h2, h3) {
     font-size: var(--t-h3);
     line-height: 1.1;
     transition: color var(--m-out, 120ms) var(--m-ease, ease);
   }
-  p {
-    color: var(--copy);
+  .details {
     max-width: 46ch;
+  }
+  .desc {
+    color: var(--copy);
+  }
+  .stack {
+    margin-top: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .stack-item.is-match {
+    color: var(--accent);
+    font-weight: 500;
   }
   .thumbnail {
     border-radius: 10px;
@@ -131,7 +230,7 @@ const sizes = archive
       grid-row: span 2;
       aspect-ratio: 1;
     }
-    p {
+    .details {
       grid-column: 2 / -1;
     }
     .name :is(h2, h3) {
@@ -150,11 +249,11 @@ const sizes = archive
     .name :is(h2, h3) {
       font-size: 1.5rem;
     }
-    .name span {
+    .name .meta {
       font-size: 0.8125rem;
       margin-bottom: 4px;
     }
-    p {
+    .details {
       grid-column: 1 / -1;
       grid-row: 2;
     }
