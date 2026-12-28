@@ -8,7 +8,7 @@ import { usesCategories, usesPage } from "../data/uses";
   <article class="inner-page wrap">
     <header class="uses-hero">
       <a href="/" class="inline-link inline-link--back m-link back">
-        <ArrowLeft size={18} /> Home
+        <ArrowLeft size={18} aria-hidden="true" focusable="false" /> Home
       </a>
       <h1 data-reveal>
         Uses<span class="period">.</span>
@@ -16,7 +16,8 @@ import { usesCategories, usesPage } from "../data/uses";
       <div class="uses-hero__row" data-reveal>
         <p class="uses-hero__lead">{usesPage.intro}</p>
         <a class="inline-link m-link uses-hero__crosslink" href="/projects/linux-configs/">
-          Linux Hardening &amp; Configs <ArrowUpRight size={17} />
+          Linux Hardening &amp; Configs{" "}
+          <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
         </a>
       </div>
     </header>
@@ -41,7 +42,8 @@ import { usesCategories, usesPage } from "../data/uses";
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
                     >
-                      {item.linkLabel ?? "Details"} <ArrowUpRight size={15} />
+                      {item.linkLabel ?? "Details"}{" "}
+                      <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
                     </a>
                   )}
                 </dt>
