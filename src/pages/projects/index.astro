@@ -24,7 +24,11 @@ import { categories, projects } from "../../data/projects";
   </div>
 </Layout>
 <script>
-  import { applyProjectFilter, type FilterAnimationHandle } from "../../lib/projectFilter";
+  import {
+    applyProjectFilter,
+    saveSelectedCategory,
+    type FilterAnimationHandle,
+  } from "../../lib/projectFilter";
   import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
 
   const filters = document.querySelector<HTMLElement>(".filters")!;
@@ -35,7 +39,7 @@ import { categories, projects } from "../../data/projects";
   const isReduced = () => prefersReducedMotion() || isMotionOff();
 
   function filterProjects(animate: boolean) {
-    applyProjectFilter({
+    const { selectedKey } = applyProjectFilter({
       category: new URL(location.href).searchParams.get("category"),
       controls,
       rows,
@@ -44,6 +48,7 @@ import { categories, projects } from "../../data/projects";
       reduced: isReduced(),
       activeAnimations,
     });
+    saveSelectedCategory(selectedKey);
   }
   controls.forEach((control) =>
     control.addEventListener("click", () => {
