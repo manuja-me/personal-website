@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const DIST_DIR = "dist";
+const CHECKSUM_MANIFEST_REL = ".well-known/checksums.sha256";
 
 // Single shared CSP policy definition used for both HTML <meta> tags and dist/_headers.
 const CSP_BASE_DIRECTIVES = {
@@ -147,4 +148,38 @@ function syncCspHeaders() {
   writeFileSync(headersPath, updatedHeaders, "utf8");
 }
 
+function walkAllFiles(dir) {
+  const files = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...walkAllFiles(fullPath));
+    } else if (entry.isFile()) {
+      files.push(fullPath);
+    }
+  }
+  return files;
+}
+
+function generateChecksumsManifest() {
+  const manifestPath = path.join(DIST_DIR, CHECKSUM_MANIFEST_REL);
+  mkdirSync(path.dirname(manifestPath), { recursive: true });
+
+  const entries = walkAllFiles(DIST_DIR)
+    .map((fullPath) => ({
+      fullPath,
+      relPath: path.relative(DIST_DIR, fullPath).split(path.sep).join("/"),
+    }))
+    .filter(({ relPath }) => relPath !== CHECKSUM_MANIFEST_REL)
+    .sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
+
+  const lines = entries.map(({ fullPath, relPath }) => {
+    const digest = createHash("sha256").update(readFileSync(fullPath)).digest("hex");
+    return `${digest}  ${relPath}`;
+  });
+
+  writeFileSync(manifestPath, `${lines.join("\n")}\n`, "utf8");
+}
+
 syncCspHeaders();
+generateChecksumsManifest();
