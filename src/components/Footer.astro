@@ -75,6 +75,8 @@ const { compact } = Astro.props;
 <style>
   .contact {
     align-self: center;
+    min-width: 0;
+    max-width: 100%;
   }
   .closing h2 {
     font-size: min(11vw, 150px);
@@ -98,18 +100,24 @@ const { compact } = Astro.props;
     align-items: center;
   }
   .email-row {
+    flex-wrap: wrap;
+    max-width: 100%;
     margin-top: 48px;
     gap: 24px;
   }
   .email-row a {
+    min-width: 0;
+    max-width: 100%;
     min-height: 44px;
     font-family: var(--font-display);
     font-size: min(4.6vw, 66px);
     line-height: 1.2;
     letter-spacing: -0.055em;
+    overflow-wrap: anywhere;
     gap: 0.2em;
   }
   .email-row a :global(svg) {
+    flex-shrink: 0;
     width: 0.8em;
     height: 0.8em;
     transition: transform var(--m-out, 120ms) var(--m-ease, ease);
@@ -120,6 +128,7 @@ const { compact } = Astro.props;
   .email-row button {
     display: grid;
     place-items: center;
+    flex-shrink: 0;
     width: 48px;
     height: 48px;
     border: 1px solid var(--control-border);
