@@ -23,6 +23,11 @@ function getMetaContent(html, attr, key) {
   return html.match(re)?.[1] ?? html.match(reverseRe)?.[1] ?? null;
 }
 
+function findProjectRow(html, slug) {
+  const rows = html.match(/<li\b[^>]*>[\s\S]*?<\/li>/gi) ?? [];
+  return rows.find((row) => row.includes(`href="/projects/${slug}/"`)) ?? null;
+}
+
 describe("Project screenshots, Picture optimization, SVG fallback, and OG metadata (dist/)", () => {
   const featuredWithScreenshots = ["g-helper-linux", "zenith", "vulnradar"];
   const fallbackProjects = ["linux-configs", "sinhala-explainer", "portfolio"];
@@ -30,11 +35,8 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
   it("renders AVIF and WebP <picture> elements with explicit dimensions and alt text for featured projects on /", () => {
     const home = readDist("index.html");
     for (const slug of featuredWithScreenshots) {
-      const linkMatch = home.match(
-        new RegExp(`<a\\b[^>]*href="/projects/${slug}/"[^>]*>([\\s\\S]*?)<\\/a>`, "i")
-      );
-      assert.ok(linkMatch, `Homepage missing project card for ${slug}`);
-      const card = linkMatch[1];
+      const card = findProjectRow(home, slug);
+      assert.ok(card, `Homepage missing project card for ${slug}`);
       assert.match(card, /<picture\b/i, `Homepage card for ${slug} missing <picture>`);
       assert.match(
         card,
@@ -112,9 +114,7 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
         `/projects/${slug}/ should not render <picture> when no screenshot is configured`
       );
 
-      const archiveCard = archive.match(
-        new RegExp(`<a\\b[^>]*href="/projects/${slug}/"[^>]*>([\\s\\S]*?)<\\/a>`, "i")
-      )?.[1];
+      const archiveCard = findProjectRow(archive, slug);
       assert.ok(archiveCard, `Archive missing row for ${slug}`);
       assert.match(
         archiveCard,
