@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
@@ -671,5 +672,206 @@ describe("security.txt contract (dist/)", () => {
     );
     assert.match(text, /^Policy: https:\/\/.+\/#contact$/m, "security.txt missing Policy field");
     assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
+  });
+});
+
+function extractGtagInlineScript(html) {
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    if (body.includes("googletagmanager.com/gtag/js")) {
+      return body;
+    }
+  }
+  return null;
+}
+
+function runGtagScript(
+  scriptBody,
+  { hostname = "manuja.dev", readyState = "loading", withIdleCallback = true } = {}
+) {
+  const listeners = new Map();
+  const appendedTags = [];
+  const idleCalls = [];
+  const timeoutCalls = [];
+
+  const windowObj = {
+    dataLayer: undefined,
+    addEventListener(type, fn, opts) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push({ fn, opts });
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type);
+      if (!list) return;
+      listeners.set(
+        type,
+        list.filter((entry) => entry.fn !== fn)
+      );
+    },
+    setTimeout(fn, delay) {
+      timeoutCalls.push({ fn, delay });
+      return timeoutCalls.length;
+    },
+  };
+
+  if (withIdleCallback) {
+    windowObj.requestIdleCallback = (fn, opts) => {
+      idleCalls.push({ fn, opts });
+      return idleCalls.length;
+    };
+  }
+
+  const documentObj = {
+    readyState,
+    createElement(tagName) {
+      return { tagName: tagName.toUpperCase(), async: false, src: "" };
+    },
+    head: {
+      append(node) {
+        appendedTags.push(node);
+      },
+    },
+  };
+
+  const sandbox = {
+    window: windowObj,
+    document: documentObj,
+    location: { hostname },
+    Date,
+  };
+
+  vm.runInNewContext(scriptBody, sandbox);
+
+  const dispatch = (type) => {
+    const list = [...(listeners.get(type) ?? [])];
+    for (const entry of list) {
+      if (entry.opts?.once) {
+        windowObj.removeEventListener(type, entry.fn);
+      }
+      entry.fn();
+    }
+  };
+
+  return { windowObj, listeners, appendedTags, idleCalls, timeoutCalls, dispatch };
+}
+
+describe("Deferred analytics loader contract (dist/)", () => {
+  it("queues window.dataLayer inline and defers gtag.js injection until load idle or interaction", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const scriptBody = extractGtagInlineScript(html);
+      assert.ok(scriptBody, `dist/${rel} is missing the inline analytics script`);
+      assert.match(
+        scriptBody,
+        /location\.hostname\s*===\s*["']manuja\.dev["']/,
+        `dist/${rel} analytics script missing manuja.dev hostname guard`
+      );
+      assert.match(
+        scriptBody,
+        /window\.dataLayer\s*=/,
+        `dist/${rel} analytics script missing window.dataLayer initialization`
+      );
+    }
+
+    const scriptBody = extractGtagInlineScript(readDist("index.html"));
+
+    // 1. Default load path with requestIdleCallback
+    const idleRun = runGtagScript(scriptBody);
+    assert.ok(Array.isArray(idleRun.windowObj.dataLayer), "window.dataLayer should be initialized");
+    assert.equal(
+      idleRun.windowObj.dataLayer.length,
+      2,
+      "window.dataLayer should immediately queue js and config calls"
+    );
+    assert.equal(idleRun.windowObj.dataLayer[0][0], "js");
+    assert.equal(idleRun.windowObj.dataLayer[1][0], "config");
+    assert.equal(idleRun.windowObj.dataLayer[1][1], "G-QPWZ92Z5SS");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js must not be appended eagerly during <head> parsing"
+    );
+
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      const entries = idleRun.listeners.get(evt) ?? [];
+      assert.equal(entries.length, 1, `expected one ${evt} listener`);
+      assert.equal(entries[0].opts?.once, true, `${evt} listener must be once-only`);
+      assert.equal(entries[0].opts?.passive, true, `${evt} listener must be passive`);
+    }
+
+    idleRun.dispatch("load");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js should wait for idle callback after load"
+    );
+    assert.equal(idleRun.idleCalls.length, 1, "load should schedule requestIdleCallback");
+    assert.equal(idleRun.idleCalls[0].opts?.timeout, 2000);
+
+    idleRun.idleCalls[0].fn();
+    assert.equal(idleRun.appendedTags.length, 1, "gtag.js should be appended once when idle fires");
+    assert.equal(idleRun.appendedTags[0].async, true, "gtag.js script must set async = true");
+    assert.equal(
+      idleRun.appendedTags[0].src,
+      "https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS"
+    );
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (idleRun.listeners.get(evt) ?? []).length,
+        0,
+        `${evt} listener should be removed after loading gtag.js`
+      );
+    }
+
+    // 2. First user interaction loads once and prevents duplicate injection
+    const interactionRun = runGtagScript(scriptBody);
+    interactionRun.dispatch("pointerdown");
+    assert.equal(interactionRun.appendedTags.length, 1, "pointerdown should inject gtag.js once");
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (interactionRun.listeners.get(evt) ?? []).length,
+        0,
+        `remaining ${evt} listener should be cleaned up on first interaction`
+      );
+    }
+    interactionRun.dispatch("keydown");
+    interactionRun.dispatch("scroll");
+    interactionRun.dispatch("load");
+    assert.equal(
+      interactionRun.idleCalls.length,
+      0,
+      "load after interaction should not reschedule"
+    );
+    assert.equal(interactionRun.appendedTags.length, 1, "gtag.js must only be injected once");
+
+    // 3. Fallback to setTimeout when requestIdleCallback is unavailable
+    const fallbackRun = runGtagScript(scriptBody, { withIdleCallback: false });
+    fallbackRun.dispatch("load");
+    assert.equal(fallbackRun.appendedTags.length, 0);
+    assert.equal(fallbackRun.timeoutCalls.length, 1, "should fall back to setTimeout");
+    assert.equal(fallbackRun.timeoutCalls[0].delay, 2000);
+    fallbackRun.timeoutCalls[0].fn();
+    assert.equal(fallbackRun.appendedTags.length, 1);
+
+    // 4. Schedules immediately when document.readyState === "complete"
+    const completeRun = runGtagScript(scriptBody, { readyState: "complete" });
+    assert.equal(
+      completeRun.idleCalls.length,
+      1,
+      "complete readyState should schedule immediately"
+    );
+    assert.equal(completeRun.appendedTags.length, 0);
+    completeRun.idleCalls[0].fn();
+    assert.equal(completeRun.appendedTags.length, 1);
+
+    // 5. Non-production hostname remains a no-op
+    const previewRun = runGtagScript(scriptBody, { hostname: "localhost" });
+    assert.equal(previewRun.windowObj.dataLayer, undefined);
+    assert.equal(previewRun.appendedTags.length, 0);
+    assert.equal(previewRun.listeners.size, 0);
   });
 });
