@@ -62,7 +62,7 @@ function initWordHighlight() {
         mountWordHighlight(target);
       })
       .catch(() => {
-        target.classList.add("mo-safe", "is-done");
+        target.classList.add("is-done");
       });
   };
 
@@ -98,7 +98,6 @@ function init() {
     }
   }
   initWordHighlight();
-  html.dataset.ready = "1";
 }
 
 if (document.readyState === "loading") {
