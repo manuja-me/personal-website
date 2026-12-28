@@ -196,3 +196,132 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     assert.match(combinedCss, /\.sr-only\b/, "built CSS is missing .sr-only utility rule");
   });
 });
+
+function decodeEntities(str) {
+  return str.replace(/&#38;|&amp;/g, "&");
+}
+
+function extractProjectRows(html) {
+  return [...html.matchAll(/<li\b[^>]*\bdata-category="[^"]+"[^>]*>([\s\S]*?)<\/li>/gi)].map(
+    (m) => m[1]
+  );
+}
+
+function assertNoNestedAnchors(html, label) {
+  let depth = 0;
+  const tagRe = /<\/?a(?:\s[^>]*)?>/gi;
+  let m;
+  while ((m = tagRe.exec(html)) !== null) {
+    if (m[0].startsWith("</")) {
+      depth = Math.max(0, depth - 1);
+    } else {
+      depth += 1;
+      assert.equal(depth, 1, `${label} contains nested <a> tags near: ${m[0]}`);
+    }
+  }
+}
+
+describe("ProjectList stack pills and direct action links (dist/)", () => {
+  it("renders capped stack pills, valid external action links, and zero nested anchors on / and /projects/", () => {
+    for (const [rel, expectedRowCount] of [
+      ["index.html", 3],
+      ["projects/index.html", 13],
+    ]) {
+      const html = readDist(rel);
+      assertNoNestedAnchors(html, `dist/${rel}`);
+
+      const rows = extractProjectRows(html);
+      assert.equal(
+        rows.length,
+        expectedRowCount,
+        `dist/${rel} should render ${expectedRowCount} project rows`
+      );
+
+      for (const row of rows) {
+        const titleMatch = row.match(
+          /<a\b[^>]*class="[^"]*\bproject-link\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i
+        );
+        assert.ok(titleMatch, `dist/${rel} row missing .project-link`);
+        const title = decodeEntities(titleMatch[1].replace(/<[^>]+>/g, "").trim());
+
+        const pills = [
+          ...row.matchAll(/<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi),
+        ].map((m) => m[1].trim());
+        assert.ok(pills.length >= 1, `dist/${rel} row "${title}" missing stack pills`);
+        const techPills = pills.filter((p) => !/^\+\d+$/.test(p));
+        const overflowPills = pills.filter((p) => /^\+\d+$/.test(p));
+        assert.ok(
+          techPills.length <= 4,
+          `dist/${rel} row "${title}" rendered ${techPills.length} tech pills (max 4)`
+        );
+        assert.ok(
+          overflowPills.length <= 1,
+          `dist/${rel} row "${title}" rendered multiple overflow pills`
+        );
+
+        const actionLinks = [
+          ...row.matchAll(/<a\b[^>]*class="[^"]*\baction-link\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi),
+        ].map((m) => m[0]);
+        for (const anchor of actionLinks) {
+          assert.match(
+            anchor,
+            /\btarget="_blank"/i,
+            `dist/${rel} "${title}" missing target="_blank"`
+          );
+          assert.match(
+            anchor,
+            /\brel="noopener noreferrer"/i,
+            `dist/${rel} "${title}" missing rel="noopener noreferrer"`
+          );
+          const ariaMatch = anchor.match(/\baria-label="([^"]+)"/i);
+          assert.ok(ariaMatch, `dist/${rel} "${title}" action link missing aria-label`);
+          assert.ok(
+            decodeEntities(ariaMatch[1]).includes(title),
+            `dist/${rel} "${title}" action link aria-label "${ariaMatch[1]}" should include project title`
+          );
+        }
+      }
+    }
+  });
+
+  it("caps overflow pills accurately and renders Live, GitHub, and Private repo combinations on /projects/", () => {
+    const archiveHtml = readDist("projects/index.html");
+    const rows = extractProjectRows(archiveHtml);
+    const bySlug = new Map();
+    for (const row of rows) {
+      const slug = row.match(/href="\/projects\/([^/"]+)\/"/i)?.[1];
+      if (slug) bySlug.set(slug, row);
+    }
+
+    // 4-item stack: no overflow pill, private repo indicator
+    const gHelper = bySlug.get("g-helper-linux");
+    assert.ok(gHelper, "missing g-helper-linux row");
+    assert.doesNotMatch(gHelper, /stack-pill--more/);
+    assert.match(gHelper, /Private repo/);
+
+    // 5-item stack: +1 overflow pill, both Live and GitHub links
+    const zenith = bySlug.get("zenith");
+    assert.ok(zenith, "missing zenith row");
+    assert.match(zenith, />\s*\+1\s*</);
+    assert.match(zenith, /href="https:\/\/habits\.manuja\.dev"/i);
+    assert.match(zenith, /href="https:\/\/github\.com\/manuja-me\/habit-tracker"/i);
+
+    // 6-item stack: +2 overflow pill
+    const kumana = bySlug.get("kumana-guest");
+    assert.ok(kumana, "missing kumana-guest row");
+    assert.match(kumana, />\s*\+2\s*</);
+    assert.match(kumana, /href="https:\/\/kumanaguest\.com"/i);
+
+    // Private repo + Live site: renders both Live link and Private repo label
+    const heckzar = bySlug.get("heckzar");
+    assert.ok(heckzar, "missing heckzar row");
+    assert.match(heckzar, /href="https:\/\/heckzar\.app"/i);
+    assert.match(heckzar, /Private repo/);
+
+    // Portfolio: renders GitHub link without Live link
+    const portfolio = bySlug.get("portfolio");
+    assert.ok(portfolio, "missing portfolio row");
+    assert.match(portfolio, /href="https:\/\/github\.com\/manuja-me\/personal-website"/i);
+    assert.doesNotMatch(portfolio, />Live\b/);
+  });
+});
