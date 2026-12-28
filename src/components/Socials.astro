@@ -7,7 +7,9 @@ import { siteConfig } from "../data/site";
   {Object.entries(siteConfig.socials).map(([name, href]) => (
     <li>
       <a href={href} target="_blank" rel="me noopener" class="m-link">
-        {name} <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" focusable="false" />
+        {name}
+        <span class="sr-only"> (opens in new tab)</span>
+        <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" focusable="false" />
       </a>
     </li>
   ))}
