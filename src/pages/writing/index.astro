@@ -1,0 +1,260 @@
+---
+import { ArrowUpRight, Rss } from "@lucide/astro";
+import Layout from "../../layouts/Layout.astro";
+import { categories } from "../../data/projects";
+import { siteConfig as site } from "../../data/site";
+import {
+  formatIsoDate,
+  formatWritingDate,
+  formatWritingMonthYear,
+  getPublishedWriting,
+  writingPath,
+} from "../../lib/writing";
+
+const articles = await getPublishedWriting();
+const featuredArticles = articles.filter((post) => post.data.featured);
+const writingItems = articles.map((post) => ({
+  title: post.data.title,
+  url: site.url + writingPath(post),
+}));
+---
+
+<Layout
+  title="Writing | Manuja Medhankara"
+  description="Technical articles on Linux systems, Rust utilities, security auditing, and reproducible infrastructure."
+  writingItems={writingItems}
+>
+  <div class="inner-page wrap">
+    <header class="writing-head" data-reveal>
+      <h1>
+        Writing<span class="period">.</span>
+      </h1>
+      <a class="btn btn--secondary rss-pill" href="/rss.xml">
+        <Rss size={16} aria-hidden="true" />
+        <span>RSS feed</span>
+      </a>
+    </header>
+
+    {featuredArticles.length > 0 && (
+      <section class="featured-section" aria-labelledby="featured-heading">
+        <h2 id="featured-heading" class="section-eyebrow" data-reveal>
+          Featured
+        </h2>
+        <div class="featured-grid">
+          {featuredArticles.map((post) => (
+            <article class="featured-card" data-reveal>
+              <a class="featured-link" href={writingPath(post)}>
+                <p class="card-meta">
+                  {categories[post.data.category]} · {formatWritingMonthYear(post.data.publishedAt)}{" "}
+                  · {post.data.readingTime}
+                </p>
+                <h3>{post.data.title}</h3>
+                <p class="card-excerpt">{post.data.description}</p>
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="archive-section" aria-labelledby="all-articles-heading">
+      <h2 id="all-articles-heading" class="section-eyebrow" data-reveal>
+        All articles
+      </h2>
+      <div class="article-list">
+        {articles.map((post) => (
+          <article class="article-row" data-reveal>
+            <a class="article-link" href={writingPath(post)}>
+              <time datetime={formatIsoDate(post.data.publishedAt)}>
+                {formatWritingDate(post.data.publishedAt)}
+              </time>
+              <div class="article-body">
+                <h3>{post.data.title}</h3>
+                <p>{post.data.description}</p>
+              </div>
+              <ArrowUpRight size={20} stroke-width={1.6} class="row-arrow" aria-hidden="true" />
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .writing-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 56px;
+  }
+  .rss-pill {
+    height: 44px;
+    padding-inline: 18px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--copy);
+    flex-shrink: 0;
+    transition:
+      border-color 150ms var(--m-ease, ease),
+      color 150ms var(--m-ease, ease),
+      background-color 150ms var(--m-ease, ease);
+  }
+  .rss-pill:focus-visible {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .section-eyebrow {
+    font-family: var(--font-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .featured-section {
+    margin-bottom: 64px;
+  }
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .featured-card {
+    border: 1px solid var(--control-border);
+    border-radius: 14px;
+    background: var(--bg);
+    transition: border-color 150ms var(--m-ease, ease);
+  }
+  .featured-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 28px;
+  }
+  .card-meta {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .featured-card h3 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2vw, 28px);
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    margin-bottom: 12px;
+    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .card-excerpt {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--copy);
+  }
+  .featured-link:focus-visible h3 {
+    color: var(--accent);
+  }
+  .article-list {
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .article-row + .article-row {
+    border-top: 1px solid var(--line-strong);
+  }
+  .article-link {
+    display: grid;
+    grid-template-columns: minmax(140px, 22%) 1fr auto;
+    align-items: baseline;
+    gap: 12px clamp(20px, 3vw, 48px);
+    padding-block: 28px;
+  }
+  .article-link time {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .article-body h3 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2vw, 28px);
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    margin-bottom: 6px;
+    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .article-body p {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--copy);
+    max-width: 60ch;
+  }
+  .article-link :global(.row-arrow) {
+    align-self: center;
+    color: var(--muted);
+    transition:
+      transform 180ms var(--m-ease, ease),
+      color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .article-link:focus-visible h3 {
+    color: var(--accent);
+  }
+  .article-link:focus-visible :global(.row-arrow) {
+    color: var(--ink);
+    transform: translate(3px, -3px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rss-pill:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+    .featured-card:hover {
+      border-color: var(--ink);
+    }
+    .featured-card:hover h3 {
+      color: var(--accent);
+    }
+    .article-link:hover h3 {
+      color: var(--accent);
+    }
+    .article-link:hover :global(.row-arrow) {
+      color: var(--ink);
+      transform: translate(3px, -3px);
+    }
+  }
+  @media (max-width: 767px) {
+    .writing-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .featured-section {
+      margin-bottom: 48px;
+    }
+    .featured-grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .featured-link {
+      padding: 22px;
+    }
+    .article-link {
+      grid-template-columns: 1fr auto;
+      gap: 8px 16px;
+      padding-block: 22px;
+    }
+    .article-link time {
+      grid-column: 1 / -1;
+    }
+    .article-link :global(.row-arrow) {
+      grid-column: 2;
+      grid-row: 2;
+    }
+  }
+</style>

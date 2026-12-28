@@ -35,6 +35,8 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     "projects/g-helper-linux/index.html",
     "projects/apex/index.html",
     "projects/heckzar/index.html",
+    "writing/index.html",
+    "writing/reverse-engineering-asus-fan-curves-linux/index.html",
     "404.html",
   ];
 
@@ -42,6 +44,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     const homeLinks = getNavLinks(readDist("index.html"));
     assert.equal(homeLinks.get("hero"), "#hero");
     assert.equal(homeLinks.get("projects"), "#projects");
+    assert.equal(homeLinks.get("writing"), "/writing/");
     assert.equal(homeLinks.get("about"), "#about");
     assert.equal(homeLinks.get("contact"), "#contact");
 
@@ -50,6 +53,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
       const navLinks = getNavLinks(html);
       assert.equal(navLinks.get("hero"), "/", `${rel}: hero link`);
       assert.equal(navLinks.get("projects"), "/projects/", `${rel}: projects link`);
+      assert.equal(navLinks.get("writing"), "/writing/", `${rel}: writing link`);
       assert.equal(navLinks.get("about"), "/#about", `${rel}: about link`);
       assert.equal(navLinks.get("contact"), "#contact", `${rel}: contact link`);
       assert.match(html, /<footer\b[^>]*\bid="contact"/i, `${rel}: missing footer#contact`);

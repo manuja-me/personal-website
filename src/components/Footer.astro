@@ -43,9 +43,14 @@ const { compact } = Astro.props;
         <span>
           © {new Date().getFullYear()} {site.author}
         </span>
-        <a class="inline-link m-link" href="/security.txt">
-          Security policy <ArrowUpRight size={15} />
-        </a>
+        <div class="legal-links">
+          <a class="inline-link m-link" href="/rss.xml">
+            RSS feed <ArrowUpRight size={15} />
+          </a>
+          <a class="inline-link m-link" href="/security.txt">
+            Security policy <ArrowUpRight size={15} />
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -178,6 +183,12 @@ const { compact } = Astro.props;
     padding-top: 24px;
     color: #bcbcc0;
     font-size: 14px;
+  }
+  .legal-links {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    flex-wrap: wrap;
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .closing .channels,
