@@ -62,7 +62,7 @@ function initWordHighlight() {
         mountWordHighlight(target);
       })
       .catch(() => {
-        target.classList.add("is-done");
+        // Text remains visible without progressive word-highlight enhancement.
       });
   };
 

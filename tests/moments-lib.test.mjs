@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { split } from "../src/scripts/word-highlight.ts";
+import { mountWordHighlight, split } from "../src/scripts/word-highlight.ts";
 
 function createFakeDocument() {
   class FakeNode {
@@ -42,6 +42,7 @@ function createFakeDocument() {
       this.tagName = tagName.toUpperCase();
       this.childNodes = [];
       this.attributes = new Map();
+      this.dataset = {};
       this._className = "";
     }
     get className() {
@@ -52,7 +53,12 @@ function createFakeDocument() {
     }
     get classList() {
       return {
-        contains: (name) => this._className.split(/\s+/).includes(name),
+        contains: (name) => this._className.split(/\s+/).filter(Boolean).includes(name),
+        add: (...names) => {
+          const set = new Set(this._className.split(/\s+/).filter(Boolean));
+          for (const name of names) set.add(name);
+          this._className = [...set].join(" ");
+        },
       };
     }
     get textContent() {
@@ -81,18 +87,21 @@ function createFakeDocument() {
         .split(",")
         .map((s) => s.trim())
         .some((s) => {
+          if (s.startsWith(".")) return this.classList.contains(s.slice(1));
           if (s === "button") return this.tagName === "BUTTON";
           if (s === "a[href]") return this.tagName === "A" && this.attributes.has("href");
-          return false;
+          return this.tagName === s.toUpperCase();
         });
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null;
     }
     querySelectorAll(selector) {
       const out = [];
-      const cls = selector.startsWith(".") ? selector.slice(1) : null;
       const walk = (node) => {
         for (const child of node.childNodes) {
           if (child.nodeType === 1) {
-            if (cls && child.classList.contains(cls)) out.push(child);
+            if (child.matches(selector)) out.push(child);
             walk(child);
           }
         }
@@ -126,8 +135,11 @@ describe("word-highlight.ts split()", () => {
       const wordSpans = p.querySelectorAll(".mo-w");
       assert.equal(wordSpans.length, 7);
       assert.equal(words.length, 7);
+      assert.equal(p.querySelectorAll(".mo-i").length, 0);
       for (const span of wordSpans) {
         assert.equal(span.getAttribute("aria-hidden"), null);
+        assert.equal(span.childNodes.length, 1);
+        assert.equal(span.childNodes[0].nodeType, 3);
       }
 
       // Preserves exact readable text with spaces between word spans
@@ -139,6 +151,46 @@ describe("word-highlight.ts split()", () => {
       assert.equal(strongChild.textContent, "Teskill");
     } finally {
       globalThis.document = prevDoc;
+    }
+  });
+});
+
+describe("word-highlight.ts mountWordHighlight()", () => {
+  it("marks words .is-on under reduced motion without adding .is-done or data-moment-still", () => {
+    const prevDoc = globalThis.document;
+    const prevMatchMedia = globalThis.matchMedia;
+    const doc = createFakeDocument();
+    globalThis.document = doc;
+    globalThis.matchMedia = (query) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+    });
+    try {
+      const section = doc.createElement("section");
+      const p = doc.createElement("p");
+      const strong = doc.createElement("strong");
+      strong.append("Teskill");
+      p.append("I build services at ", strong, " daily.");
+      section.append(p);
+
+      mountWordHighlight(section);
+
+      assert.equal(section.classList.contains("mo-wh"), true);
+      assert.equal(section.dataset.momentMounted, "1");
+      assert.equal(section.classList.contains("is-done"), false);
+      assert.equal(section.dataset.momentStill, undefined);
+      assert.equal(section.getAttribute("data-moment-still"), null);
+
+      const wordSpans = section.querySelectorAll(".mo-w");
+      assert.equal(wordSpans.length, 6);
+      assert.equal(section.querySelectorAll(".mo-i").length, 0);
+      for (const span of wordSpans) {
+        assert.equal(span.classList.contains("is-on"), true);
+        assert.equal(span.childNodes.length, 1);
+        assert.equal(span.childNodes[0].nodeType, 3);
+      }
+    } finally {
+      globalThis.document = prevDoc;
+      globalThis.matchMedia = prevMatchMedia;
     }
   });
 });
