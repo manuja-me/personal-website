@@ -416,6 +416,26 @@ describe("Seam 3 motion contract (dist/)", () => {
       `Built CSS hides hero h1 at opacity: 0:\n${violations.join("\n")}`
     );
   });
+
+  it("keeps hero metadata social links visible instead of hiding .networks with display: none", () => {
+    const sources = collectAllCssSources();
+    const violations = [];
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.hero-meta\b[^,{]*\.networks\b/i.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          violations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+      }
+    }
+    assert.deepEqual(
+      violations,
+      [],
+      `Built CSS hides hero metadata social links:\n${violations.join("\n")}`
+    );
+  });
 });
 
 function parseCspDirectives(csp) {
