@@ -32,7 +32,13 @@ for (const project of projects) {
           <label class="sr-only" for="project-search">
             Search projects
           </label>
-          <Search class="search-icon" size={16} stroke-width={1.8} aria-hidden="true" />
+          <Search
+            class="search-icon"
+            size={16}
+            stroke-width={1.8}
+            aria-hidden="true"
+            focusable="false"
+          />
           <input
             id="project-search"
             type="search"
@@ -40,7 +46,7 @@ for (const project of projects) {
             autocomplete="off"
           />
           <button type="button" class="search-clear" aria-label="Clear search" hidden>
-            <X size={15} stroke-width={2} aria-hidden="true" />
+            <X size={15} stroke-width={2} aria-hidden="true" focusable="false" />
           </button>
         </div>
         <span class="filters-status" role="status" aria-live="polite">
@@ -203,10 +209,10 @@ for (const project of projects) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 500;
-    height: 44px;
-    padding: 0 18px;
+    min-height: 44px;
+    padding: 0.5rem 1.125rem;
     border-radius: 100px;
     border: 1px solid var(--control-border);
     transition:
@@ -216,7 +222,7 @@ for (const project of projects) {
       transform 90ms var(--m-ease, ease);
   }
   .filter-count {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     opacity: 0.65;
@@ -264,7 +270,7 @@ for (const project of projects) {
     background: var(--bg);
     color: var(--ink);
     font: inherit;
-    font-size: 15px;
+    font-size: 0.9375rem;
     transition:
       border-color 150ms var(--m-ease, ease),
       box-shadow 150ms var(--m-ease, ease);
@@ -302,7 +308,7 @@ for (const project of projects) {
   }
   .filters-status {
     color: var(--copy);
-    font-size: 14px;
+    font-size: 0.875rem;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -315,7 +321,7 @@ for (const project of projects) {
   }
   .empty-state p {
     color: var(--copy);
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .reset-filters {
     height: 44px;
@@ -323,7 +329,7 @@ for (const project of projects) {
   @media (max-width: 639px) {
     .filter-btn {
       padding-inline: 12px;
-      font-size: 14px;
+      font-size: 0.875rem;
     }
     .filter-tools {
       width: 100%;
@@ -336,7 +342,7 @@ for (const project of projects) {
     }
     #project-search {
       width: 100%;
-      font-size: 14px;
+      font-size: 0.875rem;
     }
   }
 </style>

@@ -6,7 +6,7 @@ import { siteConfig } from "../data/site";
 <nav aria-label="Social profiles" class="networks">
   {Object.entries(siteConfig.socials).map(([name, href]) => (
     <a href={href} target="_blank" rel="me noopener" class="m-link">
-      {name} <ArrowUpRight size={16} stroke-width={1.8} />
+      {name} <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" focusable="false" />
     </a>
   ))}
 </nav>
