@@ -35,6 +35,8 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     "projects/g-helper-linux/index.html",
     "projects/apex/index.html",
     "projects/heckzar/index.html",
+    "writing/index.html",
+    "writing/reverse-engineering-asus-fan-curves-linux/index.html",
     "404.html",
   ];
 
@@ -42,6 +44,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     const homeLinks = getNavLinks(readDist("index.html"));
     assert.equal(homeLinks.get("hero"), "#hero");
     assert.equal(homeLinks.get("projects"), "#projects");
+    assert.equal(homeLinks.get("writing"), "/writing/");
     assert.equal(homeLinks.get("about"), "#about");
     assert.equal(homeLinks.get("contact"), "#contact");
 
@@ -50,6 +53,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
       const navLinks = getNavLinks(html);
       assert.equal(navLinks.get("hero"), "/", `${rel}: hero link`);
       assert.equal(navLinks.get("projects"), "/projects/", `${rel}: projects link`);
+      assert.equal(navLinks.get("writing"), "/writing/", `${rel}: writing link`);
       assert.equal(navLinks.get("about"), "/#about", `${rel}: about link`);
       assert.equal(navLinks.get("contact"), "#contact", `${rel}: contact link`);
       assert.match(html, /<footer\b[^>]*\bid="contact"/i, `${rel}: missing footer#contact`);
@@ -73,21 +77,34 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     }
   });
 
-  it("omits self-referential Visit website CTA on /projects/portfolio/", () => {
+  it("renders View on GitHub CTA and omits Visit website on /projects/portfolio/", () => {
     const portfolio = readDist("projects/portfolio/index.html");
-    assert.equal(extractBtnRow(portfolio), null, "portfolio should not render .btn-row");
+    const btnRow = extractBtnRow(portfolio);
+    assert.ok(btnRow, "portfolio should render .btn-row");
+    const anchors = [...btnRow.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map((m) => m[0]);
+    assert.equal(anchors.length, 1, "portfolio should render only one CTA button");
+    assert.match(anchors[0], /\bclass="[^"]*\bbtn--primary\b[^"]*"/i);
+    assert.match(anchors[0], /\bhref="https:\/\/github\.com\/manuja-me\/personal-website"/i);
+    assert.match(anchors[0], /View on GitHub/i);
+    assert.match(anchors[0], /\btarget="_blank"/i);
+    assert.match(anchors[0], /\brel="noopener noreferrer"/i);
     assert.doesNotMatch(portfolio, /Visit website/i);
+    assert.doesNotMatch(btnRow, /Get in touch/i);
   });
 
-  it("renders a #contact Get in touch CTA for private-only projects", () => {
-    for (const rel of ["projects/g-helper-linux/index.html", "projects/apex/index.html"]) {
+  it("renders a ?project=<slug>#contact Get in touch CTA for private-only projects", () => {
+    for (const slug of ["g-helper-linux", "apex"]) {
+      const rel = `projects/${slug}/index.html`;
       const html = readDist(rel);
       const btnRow = extractBtnRow(html);
       assert.ok(btnRow, `${rel} should render .btn-row`);
       assert.match(
         btnRow,
-        /<a\b[^>]*href="#contact"[^>]*>[\s\S]*?Get in touch[\s\S]*?<\/a>/i,
-        `${rel} should render a Get in touch link to #contact`
+        new RegExp(
+          `<a\\b[^>]*href="\\?project=${slug}#contact"[^>]*>[\\s\\S]*?Get in touch[\\s\\S]*?<\\/a>`,
+          "i"
+        ),
+        `${rel} should render a Get in touch link to ?project=${slug}#contact`
       );
       assert.doesNotMatch(btnRow, /\btarget="_blank"/i, `${rel} #contact CTA should stay in tab`);
       assert.match(html, /Private repository/i, `${rel} should keep Private repository label`);

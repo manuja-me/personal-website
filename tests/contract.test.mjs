@@ -16,6 +16,8 @@ const htmlTargets = [
   "index.html",
   "projects/index.html",
   "projects/g-helper-linux/index.html",
+  "writing/index.html",
+  "writing/reverse-engineering-asus-fan-curves-linux/index.html",
   "404.html",
 ];
 
@@ -790,6 +792,127 @@ describe("security.txt contract (dist/)", () => {
   });
 });
 
+describe("Writing archive and RSS feed contract (dist/)", () => {
+  const expectedSlugs = [
+    "reverse-engineering-asus-fan-curves-linux",
+    "auditing-tls-http-security-headers-rust",
+    "reproducible-nixos-flakes-hardened-workstations",
+  ];
+
+  it("builds dist/writing/index.html and article detail pages with BlogPosting JSON-LD", () => {
+    const writingIndexPath = path.join(distDir, "writing", "index.html");
+    assert.ok(fs.existsSync(writingIndexPath), "dist/writing/index.html must exist");
+
+    const indexHtml = fs.readFileSync(writingIndexPath, "utf8");
+    assert.match(indexHtml, /<h1\b[^>]*>[\s\S]*?Writing/i, "writing index missing Writing heading");
+    assert.match(indexHtml, /href="\/rss\.xml"/i, "writing index missing RSS feed link");
+    assert.match(indexHtml, /Featured/i, "writing index missing Featured section");
+    assert.match(indexHtml, /All articles/i, "writing index missing All articles section");
+    assert.match(
+      indexHtml,
+      /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
+      "writing index navbar link missing aria-current='page'"
+    );
+
+    for (const slug of expectedSlugs) {
+      const articlePath = path.join(distDir, "writing", slug, "index.html");
+      assert.ok(fs.existsSync(articlePath), `dist/writing/${slug}/index.html must exist`);
+      const articleHtml = fs.readFileSync(articlePath, "utf8");
+      assert.match(
+        articleHtml,
+        /"@type"\s*:\s*"BlogPosting"/,
+        `dist/writing/${slug}/index.html missing BlogPosting JSON-LD`
+      );
+      assert.match(
+        articleHtml,
+        /property="og:type"\s+content="article"/i,
+        `dist/writing/${slug}/index.html missing og:type="article"`
+      );
+      assert.match(
+        articleHtml,
+        /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
+        `dist/writing/${slug}/index.html navbar link missing aria-current='page'`
+      );
+    }
+  });
+
+  it("emits an RSS alternate discovery link in <head> across all built HTML pages", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
+    for (const file of htmlFiles) {
+      const rel = path.relative(distDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      assert.match(
+        html,
+        /<link\b[^>]*rel=["']alternate["'][^>]*type=["']application\/rss\+xml["'][^>]*href=["']\/rss\.xml["'][^>]*>/i,
+        `dist/${rel} is missing RSS <link rel="alternate" type="application/rss+xml" href="/rss.xml">`
+      );
+    }
+  });
+
+  it("generates valid RSS 2.0 XML at dist/rss.xml sorted newest-first", () => {
+    const rssPath = path.join(distDir, "rss.xml");
+    assert.ok(fs.existsSync(rssPath), "dist/rss.xml must exist");
+    const xml = fs.readFileSync(rssPath, "utf8");
+
+    assert.match(
+      xml,
+      /<rss\b[^>]*version=["']2\.0["']/i,
+      "dist/rss.xml missing <rss version='2.0'>"
+    );
+    assert.match(xml, /<channel>[\s\S]*<\/channel>/i, "dist/rss.xml missing <channel>");
+    assert.match(xml, /<title>[\s\S]*?<\/title>/i, "dist/rss.xml missing channel <title>");
+    assert.match(
+      xml,
+      /<link>https:\/\/manuja\.dev\/?<\/link>/i,
+      "dist/rss.xml missing channel <link>"
+    );
+
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+    assert.ok(items.length >= 2, `Expected at least 2 RSS items, found ${items.length}`);
+
+    const pubDates = items.map((item) => {
+      const dateMatch = item.match(/<pubDate>([^<]+)<\/pubDate>/i);
+      assert.ok(dateMatch, `RSS item missing <pubDate>: ${item}`);
+      assert.match(item, /<title>[^<]+<\/title>/i, "RSS item missing <title>");
+      assert.match(
+        item,
+        /<link>https:\/\/manuja\.dev\/writing\/[^<]+<\/link>/i,
+        "RSS item missing writing <link>"
+      );
+      assert.match(item, /<description>[^<]+<\/description>/i, "RSS item missing <description>");
+      const ts = Date.parse(dateMatch[1]);
+      assert.ok(!Number.isNaN(ts), `Invalid RSS pubDate: ${dateMatch[1]}`);
+      return ts;
+    });
+
+    for (let i = 1; i < pubDates.length; i++) {
+      assert.ok(
+        pubDates[i - 1] >= pubDates[i],
+        "RSS items must be sorted by newest publication date first"
+      );
+    }
+  });
+
+  it("includes /writing/ routes in sitemap and llms.txt", () => {
+    const sitemapPath = path.join(distDir, "sitemap-0.xml");
+    assert.ok(fs.existsSync(sitemapPath), "dist/sitemap-0.xml must exist");
+    const sitemap = fs.readFileSync(sitemapPath, "utf8");
+    assert.match(sitemap, /https:\/\/manuja\.dev\/writing\//, "sitemap missing /writing/");
+    for (const slug of expectedSlugs) {
+      assert.match(
+        sitemap,
+        new RegExp(`https://manuja\\.dev/writing/${slug}/`),
+        `sitemap missing /writing/${slug}/`
+      );
+    }
+
+    const llmsTxt = readDist("llms.txt");
+    assert.match(llmsTxt, /https:\/\/manuja\.dev\/writing\//, "llms.txt missing /writing/");
+    assert.match(llmsTxt, /https:\/\/manuja\.dev\/rss\.xml/, "llms.txt missing /rss.xml");
+  });
+});
+
 describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
   const extractArtSvgs = (html) =>
     [...html.matchAll(/<svg\b[^>]*class=["'][^"']*\bart\b[^"']*["'][^>]*>[\s\S]*?<\/svg>/gi)].map(
@@ -1129,6 +1252,78 @@ describe("Decorative SVG accessibility contract (dist/)", () => {
       violations,
       [],
       `Found decorative <svg> elements missing aria-hidden="true":\n${violations.join("\n")}`
+    );
+  });
+});
+
+describe("Project detail heading typography contract (dist/)", () => {
+  it("renders the accent period flush after the project title without preceding whitespace", () => {
+    const html = readDist("projects/g-helper-linux/index.html");
+    const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    assert.ok(h1Match, "dist/projects/g-helper-linux/index.html is missing an <h1> element");
+
+    const h1Inner = h1Match[1];
+    assert.match(
+      h1Inner,
+      /\S<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Expected <span class="period">.</span> to follow title text directly with no whitespace, got: ${h1Inner}`
+    );
+    assert.doesNotMatch(
+      h1Inner,
+      /\s<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Unexpected whitespace before <span class="period">.</span> in <h1>: ${h1Inner}`
+    );
+  });
+});
+
+describe("Theme preference and mobile menu toggle contract (dist/)", () => {
+  it("falls back to prefers-color-scheme: dark in built HTML and sets an action-oriented default aria-label", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.match(
+        html,
+        /matchMedia\(["']\(prefers-color-scheme:\s*dark\)["']\)\.matches/,
+        `dist/${rel} inline theme script missing prefers-color-scheme: dark fallback`
+      );
+      assert.match(
+        html,
+        /<button\b[^>]*class="theme"[^>]*aria-label="Switch to dark mode"/,
+        `dist/${rel} theme toggle button missing default aria-label="Switch to dark mode"`
+      );
+    }
+  });
+
+  it("keeps .nav.is-open .nav__actions .theme visible in built CSS with two-column mobile footer layout", () => {
+    const sources = collectAllCssSources();
+    const hiddenViolations = [];
+    let hasTwoColumnActions = false;
+
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.nav\.is-open\s+\.nav__actions\s+\.theme\b/.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          hiddenViolations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+        if (
+          /\.nav\.is-open\s+\.nav__actions\b/.test(selector) &&
+          !/\.nav\.is-open\s+\.nav__actions\s+/.test(selector) &&
+          /\bgrid-template-columns\s*:\s*auto\s+1fr\b/i.test(body)
+        ) {
+          hasTwoColumnActions = true;
+        }
+      }
+    }
+
+    assert.deepEqual(
+      hiddenViolations,
+      [],
+      `Built CSS still hides .theme in open mobile menu:\n${hiddenViolations.join("\n")}`
+    );
+    assert.ok(
+      hasTwoColumnActions,
+      "Built CSS missing grid-template-columns: auto 1fr on .nav.is-open .nav__actions"
     );
   });
 });

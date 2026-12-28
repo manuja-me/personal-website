@@ -101,7 +101,7 @@ function purgeCssIntegration() {
               "is-on",
               "copied",
             ],
-            greedy: [/^data-theme$/],
+            greedy: [/^data-theme$/, /^data-state/, /^aria-invalid/],
           },
         });
         await Promise.all(

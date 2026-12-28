@@ -313,10 +313,9 @@ main > .inner-page {
     margin-left: auto;
   }
   .nav.is-open .nav__actions {
+    grid-template-columns: auto 1fr;
+    align-items: center;
     gap: 8px;
-  }
-  .nav.is-open .nav__actions .theme {
-    display: none;
   }
 }
 @media (max-width: 639px) {
@@ -340,6 +339,11 @@ main > .inner-page {
     font-size: 0.875rem;
     padding-inline: 16px;
     gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 @media (prefers-reduced-motion: reduce) {
