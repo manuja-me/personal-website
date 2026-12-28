@@ -30,7 +30,7 @@ const projectTitlesJson = JSON.stringify(
         <div class="email-row" data-reveal>
           <a class="m-link" href={"mailto:" + site.email}>
             <span>{site.email}</span>
-            <ArrowUpRight size={20} stroke-width={1.5} />
+            <ArrowUpRight size={20} stroke-width={1.5} aria-hidden="true" focusable="false" />
           </a>
           <button
             type="button"
@@ -39,8 +39,8 @@ const projectTitlesJson = JSON.stringify(
             aria-label={`Copy email address ${site.email}`}
             title="Copy email address"
           >
-            <Copy size={17} class="copy-icon" />
-            <Check size={18} class="check-icon" />
+            <Copy size={17} class="copy-icon" aria-hidden="true" focusable="false" />
+            <Check size={18} class="check-icon" aria-hidden="true" focusable="false" />
           </button>
         </div>
         <div role="status" class="copy-status"></div>
@@ -117,7 +117,7 @@ const projectTitlesJson = JSON.stringify(
           <div class="form-actions">
             <button type="submit" class="submit-btn">
               <span>Send message</span>
-              <ArrowRight size={17} aria-hidden="true" />
+              <ArrowRight size={17} aria-hidden="true" focusable="false" />
             </button>
             <p class="form-status" data-form-status role="status" aria-live="polite"></p>
           </div>
@@ -141,7 +141,7 @@ const projectTitlesJson = JSON.stringify(
       <div class="channels">
         <Socials />
         <a href="#top" class="inline-link inline-link--up m-link">
-          Back to top <ArrowUp size={17} />
+          Back to top <ArrowUp size={17} aria-hidden="true" focusable="false" />
         </a>
       </div>
       <div class="legal">
@@ -149,7 +149,7 @@ const projectTitlesJson = JSON.stringify(
           © {new Date().getFullYear()} {site.author}
         </span>
         <a class="inline-link m-link" href="/security.txt">
-          Security policy <ArrowUpRight size={15} />
+          Security policy <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
         </a>
       </div>
     </div>
@@ -192,13 +192,17 @@ const projectTitlesJson = JSON.stringify(
     gap: 48px 64px;
     align-items: start;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
   .contact-intro {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
   }
   .closing .contact h2 {
-    font-size: clamp(46px, 4.8vw, 68px);
+    font-size: clamp(2.875rem, 2rem + 2.5vw, 4.25rem);
     line-height: 1.04;
     letter-spacing: -0.04em;
   }
@@ -209,7 +213,7 @@ const projectTitlesJson = JSON.stringify(
     color: #83a3ff;
   }
   .contact-intro p {
-    font-size: clamp(16px, 1.25vw, 18px);
+    font-size: clamp(1rem, 0.9375rem + 0.25vw, 1.125rem);
     line-height: 1.6;
     color: #a1a1aa;
     max-width: 36ch;
@@ -222,22 +226,27 @@ const projectTitlesJson = JSON.stringify(
     align-items: center;
   }
   .email-row {
+    flex-wrap: wrap;
+    max-width: 100%;
     margin-top: 40px;
     gap: 16px;
-    flex-wrap: wrap;
   }
   .email-row a {
+    min-width: 0;
+    max-width: 100%;
     min-height: 44px;
     font-family: var(--font-display);
-    font-size: clamp(24px, 2.2vw, 30px);
+    font-size: clamp(1.5rem, 1.25rem + 0.75vw, 1.875rem);
     line-height: 1.2;
     letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
     gap: 8px;
     padding-bottom: 4px;
     border-bottom: 1px solid #3f3f46;
     transition: border-color 150ms var(--m-ease, ease);
   }
   .email-row a :global(svg) {
+    flex-shrink: 0;
     width: 0.72em;
     height: 0.72em;
     color: #a1a1aa;
@@ -255,6 +264,7 @@ const projectTitlesJson = JSON.stringify(
   .email-row button {
     display: grid;
     place-items: center;
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
     border: 1px solid #2e2e32;
@@ -452,14 +462,14 @@ const projectTitlesJson = JSON.stringify(
     justify-content: space-between;
     gap: 12px 24px;
     flex-wrap: wrap;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .legal {
     border-top: 1px solid #262626;
     margin-top: 24px;
     padding-top: 24px;
-    color: #a1a1aa;
-    font-size: 14px;
+    color: #bcbcc0;
+    font-size: 0.875rem;
   }
   .compact {
     padding-block: 64px 32px;
@@ -472,10 +482,10 @@ const projectTitlesJson = JSON.stringify(
     margin-top: 24px;
   }
   .compact .email-row a {
-    font-size: clamp(22px, 2.6vw, 28px);
+    font-size: clamp(1.375rem, 1.125rem + 0.7vw, 1.75rem);
   }
   .compact h2 {
-    font-size: 38px;
+    font-size: 2.375rem;
     margin-bottom: 12px;
   }
   .compact .contact-form {
@@ -505,7 +515,7 @@ const projectTitlesJson = JSON.stringify(
     }
     .email-row a,
     .compact .email-row a {
-      font-size: 22px;
+      font-size: 1.375rem;
     }
     .submit-btn {
       width: 100%;
