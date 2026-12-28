@@ -1,3 +1,10 @@
+export const PROJECT_CATEGORY_STORAGE_KEY = "projects:category";
+
+export interface FilterLink {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+}
+
 export interface FilterControl {
   dataset: { filter?: string };
   setAttribute(name: string, value: string): void;
@@ -12,6 +19,50 @@ export interface FilterRow {
   dataset: { category?: string; search?: string; stack?: string };
   hidden: boolean;
   animate?: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => FilterAnimationHandle;
+  querySelector?: (selector: string) => FilterLink | null;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export function saveSelectedCategory(
+  category: string,
+  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
+): void {
+  if (!storage) return;
+  try {
+    if (category === "all") {
+      storage.removeItem(PROJECT_CATEGORY_STORAGE_KEY);
+    } else {
+      storage.setItem(PROJECT_CATEGORY_STORAGE_KEY, category);
+    }
+  } catch {
+    // Ignore storage access errors in restricted/private contexts
+  }
+}
+
+export function readSelectedCategory(
+  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
+): string | null {
+  if (!storage) return null;
+  try {
+    return storage.getItem(PROJECT_CATEGORY_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function withCategoryQuery(href: string, category: string): string {
+  const url = new URL(href, "https://example.invalid");
+  if (category === "all") {
+    url.searchParams.delete("category");
+  } else {
+    url.searchParams.set("category", category);
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export interface ProjectSearchFields {
@@ -114,6 +165,11 @@ export function applyProjectFilter({
     const matchesTech = matchesProjectTech(row.dataset.stack, tech);
     const visible = matchesCategory && matchesQuery && matchesTech;
     row.hidden = !visible;
+    const link = row.querySelector?.("a.project-link");
+    const rawHref = link?.getAttribute("href");
+    if (link && rawHref) {
+      link.setAttribute("href", withCategoryQuery(rawHref, selectedKey));
+    }
     if (visible) visibleRows.push(row);
   }
 

@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyProjectFilter } from "../src/lib/projectFilter.ts";
+import {
+  PROJECT_CATEGORY_STORAGE_KEY,
+  applyProjectFilter,
+  readSelectedCategory,
+  saveSelectedCategory,
+} from "../src/lib/projectFilter.ts";
 
 function makeControl(filter) {
   const attrs = new Map();
@@ -451,4 +456,80 @@ test("toggles empty state and respects reduced motion with active search filters
   assert.equal(activeAnimations.size, 0);
   assert.equal(emptyState.hidden, true);
   assert.equal(status.textContent, "1 project");
+});
+
+test("appends ?category=<key> to project links when filtered and strips it on all", () => {
+  const controls = [makeControl("all"), makeControl("linux"), makeControl("web")];
+  const makeLinkRow = (category, initialHref) => {
+    let href = initialHref;
+    const link = {
+      getAttribute(name) {
+        return name === "href" ? href : null;
+      },
+      setAttribute(name, value) {
+        if (name === "href") href = value;
+      },
+    };
+    return {
+      ...makeRow(category, { withAnimate: false }),
+      link,
+      querySelector(selector) {
+        return selector === "a.project-link" ? link : null;
+      },
+    };
+  };
+
+  const rows = [
+    makeLinkRow("linux", "/projects/g-helper-linux/"),
+    makeLinkRow("web", "/projects/zenith/"),
+  ];
+  const status = { textContent: "" };
+
+  applyProjectFilter({ category: "linux", controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/?category=linux");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/zenith/?category=linux");
+
+  applyProjectFilter({ category: "web", controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/?category=web");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/zenith/?category=web");
+
+  applyProjectFilter({ category: "all", controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/zenith/");
+
+  applyProjectFilter({ category: "invalid", controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/zenith/");
+});
+
+test("saves, clears, and reads selected category safely even when storage throws", () => {
+  const map = new Map();
+  const storage = {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+
+  saveSelectedCategory("linux", storage);
+  assert.equal(map.get(PROJECT_CATEGORY_STORAGE_KEY), "linux");
+  assert.equal(readSelectedCategory(storage), "linux");
+
+  saveSelectedCategory("all", storage);
+  assert.equal(map.has(PROJECT_CATEGORY_STORAGE_KEY), false);
+  assert.equal(readSelectedCategory(storage), null);
+
+  const throwingStorage = {
+    getItem() {
+      throw new Error("SecurityError");
+    },
+    setItem() {
+      throw new Error("SecurityError");
+    },
+    removeItem() {
+      throw new Error("SecurityError");
+    },
+  };
+  assert.doesNotThrow(() => saveSelectedCategory("linux", throwingStorage));
+  assert.doesNotThrow(() => saveSelectedCategory("all", throwingStorage));
+  assert.equal(readSelectedCategory(throwingStorage), null);
 });

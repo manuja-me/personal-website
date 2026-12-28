@@ -64,7 +64,11 @@ for (const project of projects) {
   </div>
 </Layout>
 <script>
-  import { applyProjectFilter, type FilterAnimationHandle } from "../../lib/projectFilter";
+  import {
+    applyProjectFilter,
+    saveSelectedCategory,
+    type FilterAnimationHandle,
+  } from "../../lib/projectFilter";
   import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
 
   const filters = document.querySelector<HTMLElement>(".filters")!;
@@ -108,7 +112,7 @@ for (const project of projects) {
     const params = new URL(location.href).searchParams;
     const query = params.get("q");
     const tech = params.get("tech");
-    applyProjectFilter({
+    const { selectedKey } = applyProjectFilter({
       category: params.get("category"),
       query,
       tech,
@@ -121,6 +125,7 @@ for (const project of projects) {
       activeAnimations,
     });
     highlightMatchedStack(query, tech);
+    saveSelectedCategory(selectedKey);
   }
 
   controls.forEach((control) =>

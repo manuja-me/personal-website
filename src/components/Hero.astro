@@ -10,9 +10,9 @@ import profileImage from "../assets/profile.jpg";
   <div class="wrap">
     <div class="hero-text grid hero__grid">
       <div class="hero__text span-7">
-        <p class="hero__kicker">
-          <span class="dot" aria-hidden="true"></span>Available for work
-        </p>
+        <a class="hero__kicker" href="#contact">
+          <span class="dot" aria-hidden="true"></span>Available for work · Remote &amp; contract
+        </a>
         <h1 id="hero-h" aria-label={siteConfig.author}>
           Manuja <br />
           Medhankara<span class="period">.</span>
@@ -150,11 +150,23 @@ import profileImage from "../assets/profile.jpg";
     padding-bottom: 4px;
   }
   .hero .hero__kicker {
+    display: inline-flex;
+    width: fit-content;
     color: var(--ink);
     gap: 12px;
     font-size: 0.9375rem;
     font-weight: 500;
-    padding-left: 0;
+    padding: 4px 0;
+    margin: -4px 0;
+    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .hero .hero__kicker:focus-visible {
+    color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero .hero__kicker:hover {
+      color: var(--accent);
+    }
   }
   .hero .dot {
     background: #16985b;
