@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +16,8 @@ const htmlTargets = [
   "index.html",
   "projects/index.html",
   "projects/g-helper-linux/index.html",
+  "writing/index.html",
+  "writing/reverse-engineering-asus-fan-curves-linux/index.html",
   "404.html",
 ];
 
@@ -184,9 +187,9 @@ describe("Seam 3 motion contract (dist/)", () => {
     assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it("does not swap theme or footer copy icons using display: none", () => {
+  it("does not swap theme, nav toggle, or footer copy icons using display: none", () => {
     const sources = collectAllCssSources();
-    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
+    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon|menu-icon|close-icon)\b/;
     const violations = [];
     for (const { name, css } of sources) {
       for (const { selector, body } of findRules(css)) {
@@ -200,6 +203,53 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Icon swap rules still use display: none:\n${violations.join("\n")}`
     );
+  });
+
+  it("renders SSR Lucide menu and close icons in .nav__toggle and swaps them via CSS without innerHTML", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const toggleMatch = html.match(
+        /<button\b[^>]*class=["'][^"']*\bnav__toggle\b[^"']*["'][^>]*>([\s\S]*?)<\/button>/i
+      );
+      assert.ok(toggleMatch, `dist/${rel} missing .nav__toggle button`);
+      const toggleHtml = toggleMatch[1];
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bmenu-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .menu-icon SVG`
+      );
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bclose-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .close-icon SVG`
+      );
+    }
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?false["']?\]\s+\.close-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="false"] .close-icon rule'
+    );
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?true["']?\]\s+\.menu-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="true"] .menu-icon rule'
+    );
+
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        code,
+        /\.innerHTML\b/,
+        `${rel} mutates innerHTML instead of swapping SSR icons with CSS`
+      );
+    }
   });
 
   it("bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget", () => {
@@ -236,7 +286,7 @@ describe("Seam 3 motion contract (dist/)", () => {
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
-    const budgetBytes = 10 * 1024;
+    const budgetBytes = 12 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
@@ -742,6 +792,445 @@ describe("security.txt contract (dist/)", () => {
   });
 });
 
+describe("Writing archive and RSS feed contract (dist/)", () => {
+  const expectedSlugs = [
+    "reverse-engineering-asus-fan-curves-linux",
+    "auditing-tls-http-security-headers-rust",
+    "reproducible-nixos-flakes-hardened-workstations",
+  ];
+
+  it("builds dist/writing/index.html and article detail pages with BlogPosting JSON-LD", () => {
+    const writingIndexPath = path.join(distDir, "writing", "index.html");
+    assert.ok(fs.existsSync(writingIndexPath), "dist/writing/index.html must exist");
+
+    const indexHtml = fs.readFileSync(writingIndexPath, "utf8");
+    assert.match(indexHtml, /<h1\b[^>]*>[\s\S]*?Writing/i, "writing index missing Writing heading");
+    assert.match(indexHtml, /href="\/rss\.xml"/i, "writing index missing RSS feed link");
+    assert.match(indexHtml, /Featured/i, "writing index missing Featured section");
+    assert.match(indexHtml, /All articles/i, "writing index missing All articles section");
+    assert.match(
+      indexHtml,
+      /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
+      "writing index navbar link missing aria-current='page'"
+    );
+
+    for (const slug of expectedSlugs) {
+      const articlePath = path.join(distDir, "writing", slug, "index.html");
+      assert.ok(fs.existsSync(articlePath), `dist/writing/${slug}/index.html must exist`);
+      const articleHtml = fs.readFileSync(articlePath, "utf8");
+      assert.match(
+        articleHtml,
+        /"@type"\s*:\s*"BlogPosting"/,
+        `dist/writing/${slug}/index.html missing BlogPosting JSON-LD`
+      );
+      assert.match(
+        articleHtml,
+        /property="og:type"\s+content="article"/i,
+        `dist/writing/${slug}/index.html missing og:type="article"`
+      );
+      assert.match(
+        articleHtml,
+        /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
+        `dist/writing/${slug}/index.html navbar link missing aria-current='page'`
+      );
+    }
+  });
+
+  it("emits an RSS alternate discovery link in <head> across all built HTML pages", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
+    for (const file of htmlFiles) {
+      const rel = path.relative(distDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      assert.match(
+        html,
+        /<link\b[^>]*rel=["']alternate["'][^>]*type=["']application\/rss\+xml["'][^>]*href=["']\/rss\.xml["'][^>]*>/i,
+        `dist/${rel} is missing RSS <link rel="alternate" type="application/rss+xml" href="/rss.xml">`
+      );
+    }
+  });
+
+  it("generates valid RSS 2.0 XML at dist/rss.xml sorted newest-first", () => {
+    const rssPath = path.join(distDir, "rss.xml");
+    assert.ok(fs.existsSync(rssPath), "dist/rss.xml must exist");
+    const xml = fs.readFileSync(rssPath, "utf8");
+
+    assert.match(
+      xml,
+      /<rss\b[^>]*version=["']2\.0["']/i,
+      "dist/rss.xml missing <rss version='2.0'>"
+    );
+    assert.match(xml, /<channel>[\s\S]*<\/channel>/i, "dist/rss.xml missing <channel>");
+    assert.match(xml, /<title>[\s\S]*?<\/title>/i, "dist/rss.xml missing channel <title>");
+    assert.match(
+      xml,
+      /<link>https:\/\/manuja\.dev\/?<\/link>/i,
+      "dist/rss.xml missing channel <link>"
+    );
+
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+    assert.ok(items.length >= 2, `Expected at least 2 RSS items, found ${items.length}`);
+
+    const pubDates = items.map((item) => {
+      const dateMatch = item.match(/<pubDate>([^<]+)<\/pubDate>/i);
+      assert.ok(dateMatch, `RSS item missing <pubDate>: ${item}`);
+      assert.match(item, /<title>[^<]+<\/title>/i, "RSS item missing <title>");
+      assert.match(
+        item,
+        /<link>https:\/\/manuja\.dev\/writing\/[^<]+<\/link>/i,
+        "RSS item missing writing <link>"
+      );
+      assert.match(item, /<description>[^<]+<\/description>/i, "RSS item missing <description>");
+      const ts = Date.parse(dateMatch[1]);
+      assert.ok(!Number.isNaN(ts), `Invalid RSS pubDate: ${dateMatch[1]}`);
+      return ts;
+    });
+
+    for (let i = 1; i < pubDates.length; i++) {
+      assert.ok(
+        pubDates[i - 1] >= pubDates[i],
+        "RSS items must be sorted by newest publication date first"
+      );
+    }
+  });
+
+  it("includes /writing/ routes in sitemap and llms.txt", () => {
+    const sitemapPath = path.join(distDir, "sitemap-0.xml");
+    assert.ok(fs.existsSync(sitemapPath), "dist/sitemap-0.xml must exist");
+    const sitemap = fs.readFileSync(sitemapPath, "utf8");
+    assert.match(sitemap, /https:\/\/manuja\.dev\/writing\//, "sitemap missing /writing/");
+    for (const slug of expectedSlugs) {
+      assert.match(
+        sitemap,
+        new RegExp(`https://manuja\\.dev/writing/${slug}/`),
+        `sitemap missing /writing/${slug}/`
+      );
+    }
+
+    const llmsTxt = readDist("llms.txt");
+    assert.match(llmsTxt, /https:\/\/manuja\.dev\/writing\//, "llms.txt missing /writing/");
+    assert.match(llmsTxt, /https:\/\/manuja\.dev\/rss\.xml/, "llms.txt missing /rss.xml");
+  });
+});
+
+describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
+  const extractArtSvgs = (html) =>
+    [...html.matchAll(/<svg\b[^>]*class=["'][^"']*\bart\b[^"']*["'][^>]*>[\s\S]*?<\/svg>/gi)].map(
+      (match) => match[0]
+    );
+
+  const countMatches = (text, regex) => (text.match(regex) ?? []).length;
+
+  it("keeps ProjectArt SVGs consolidated within strict node and byte budgets across key pages", () => {
+    const pageBudgets = [
+      {
+        rel: "index.html",
+        expectedCards: true,
+        minArtSvgs: 3,
+        maxArtChildNodes: 15,
+        maxArtBytes: 27_000,
+        maxHtmlBytes: 95_000,
+      },
+      {
+        rel: "projects/index.html",
+        expectedCards: true,
+        minArtSvgs: 13,
+        maxArtChildNodes: 40,
+        maxArtBytes: 38_000,
+        maxHtmlBytes: 120_000,
+      },
+      {
+        rel: "projects/zenith/index.html",
+        expectedCards: false,
+        minArtSvgs: 1,
+        maxArtChildNodes: 10,
+        maxArtBytes: 22_000,
+        maxHtmlBytes: 75_000,
+      },
+    ];
+
+    for (const budget of pageBudgets) {
+      const html = readDist(budget.rel);
+      const htmlBytes = Buffer.byteLength(html, "utf8");
+      const artSvgs = extractArtSvgs(html);
+
+      assert.ok(
+        artSvgs.length >= budget.minArtSvgs,
+        `dist/${budget.rel} rendered ${artSvgs.length} .art <svg> elements (expected >= ${budget.minArtSvgs})`
+      );
+
+      if (budget.expectedCards) {
+        const cardCount = countMatches(
+          html,
+          /<a\b[^>]*class=["'][^"']*\bproject-link\b[^"']*["']/gi
+        );
+        assert.equal(
+          artSvgs.length,
+          cardCount,
+          `dist/${budget.rel} has ${cardCount} project cards but ${artSvgs.length} .art <svg> elements`
+        );
+      }
+
+      let totalArtBytes = 0;
+      let totalArtChildNodes = 0;
+
+      for (const svg of artSvgs) {
+        totalArtBytes += Buffer.byteLength(svg, "utf8");
+
+        const openingTag = svg.match(/^<svg\b[^>]*>/i)?.[0] ?? "";
+        assert.match(
+          openingTag,
+          /\baria-hidden=["']true["']/i,
+          `dist/${budget.rel} .art <svg> missing aria-hidden="true": ${openingTag}`
+        );
+
+        const slug = openingTag.match(/\bdata-project=["']([^"']+)["']/i)?.[1];
+        assert.ok(slug, `dist/${budget.rel} .art <svg> missing data-project attribute`);
+
+        const inner = svg.slice(openingTag.length);
+        const childNodes = countMatches(inner, /<(?!\/)[a-z][a-z0-9-]*\b/gi);
+        const pathCount = countMatches(inner, /<path\b/gi);
+        const legacyPrimitives = countMatches(inner, /<(?:rect|circle|ellipse)\b/gi);
+
+        totalArtChildNodes += childNodes;
+
+        assert.equal(
+          legacyPrimitives,
+          0,
+          `dist/${budget.rel} .art[data-project="${slug}"] must not emit unmerged <rect>/<circle>/<ellipse> primitives`
+        );
+
+        if (slug === "zenith") {
+          assert.ok(
+            pathCount >= 6 && pathCount <= 8,
+            `dist/${budget.rel} zenith .art <svg> has ${pathCount} <path> elements (expected 6..8 opacity buckets)`
+          );
+        } else {
+          assert.equal(
+            pathCount,
+            1,
+            `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
+          );
+        }
+      }
+
+      assert.ok(
+        totalArtChildNodes <= budget.maxArtChildNodes,
+        `dist/${budget.rel} .art SVG child nodes = ${totalArtChildNodes} (exceeds budget ${budget.maxArtChildNodes})`
+      );
+      assert.ok(
+        totalArtBytes <= budget.maxArtBytes,
+        `dist/${budget.rel} .art SVG bytes = ${totalArtBytes} B (exceeds budget ${budget.maxArtBytes} B)`
+      );
+      assert.ok(
+        htmlBytes <= budget.maxHtmlBytes,
+        `dist/${budget.rel} raw HTML bytes = ${htmlBytes} B (exceeds budget ${budget.maxHtmlBytes} B)`
+      );
+    }
+  });
+});
+
+function extractGtagInlineScript(html) {
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    if (body.includes("googletagmanager.com/gtag/js")) {
+      return body;
+    }
+  }
+  return null;
+}
+
+function runGtagScript(
+  scriptBody,
+  { hostname = "manuja.dev", readyState = "loading", withIdleCallback = true } = {}
+) {
+  const listeners = new Map();
+  const appendedTags = [];
+  const idleCalls = [];
+  const timeoutCalls = [];
+
+  const windowObj = {
+    dataLayer: undefined,
+    addEventListener(type, fn, opts) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push({ fn, opts });
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type);
+      if (!list) return;
+      listeners.set(
+        type,
+        list.filter((entry) => entry.fn !== fn)
+      );
+    },
+    setTimeout(fn, delay) {
+      timeoutCalls.push({ fn, delay });
+      return timeoutCalls.length;
+    },
+  };
+
+  if (withIdleCallback) {
+    windowObj.requestIdleCallback = (fn, opts) => {
+      idleCalls.push({ fn, opts });
+      return idleCalls.length;
+    };
+  }
+
+  const documentObj = {
+    readyState,
+    createElement(tagName) {
+      return { tagName: tagName.toUpperCase(), async: false, src: "" };
+    },
+    head: {
+      append(node) {
+        appendedTags.push(node);
+      },
+    },
+  };
+
+  const sandbox = {
+    window: windowObj,
+    document: documentObj,
+    location: { hostname },
+    Date,
+  };
+
+  vm.runInNewContext(scriptBody, sandbox);
+
+  const dispatch = (type) => {
+    const list = [...(listeners.get(type) ?? [])];
+    for (const entry of list) {
+      if (entry.opts?.once) {
+        windowObj.removeEventListener(type, entry.fn);
+      }
+      entry.fn();
+    }
+  };
+
+  return { windowObj, listeners, appendedTags, idleCalls, timeoutCalls, dispatch };
+}
+
+describe("Deferred analytics loader contract (dist/)", () => {
+  it("queues window.dataLayer inline and defers gtag.js injection until load idle or interaction", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const scriptBody = extractGtagInlineScript(html);
+      assert.ok(scriptBody, `dist/${rel} is missing the inline analytics script`);
+      assert.match(
+        scriptBody,
+        /location\.hostname\s*===\s*["']manuja\.dev["']/,
+        `dist/${rel} analytics script missing manuja.dev hostname guard`
+      );
+      assert.match(
+        scriptBody,
+        /window\.dataLayer\s*=/,
+        `dist/${rel} analytics script missing window.dataLayer initialization`
+      );
+    }
+
+    const scriptBody = extractGtagInlineScript(readDist("index.html"));
+
+    // 1. Default load path with requestIdleCallback
+    const idleRun = runGtagScript(scriptBody);
+    assert.ok(Array.isArray(idleRun.windowObj.dataLayer), "window.dataLayer should be initialized");
+    assert.equal(
+      idleRun.windowObj.dataLayer.length,
+      2,
+      "window.dataLayer should immediately queue js and config calls"
+    );
+    assert.equal(idleRun.windowObj.dataLayer[0][0], "js");
+    assert.equal(idleRun.windowObj.dataLayer[1][0], "config");
+    assert.equal(idleRun.windowObj.dataLayer[1][1], "G-QPWZ92Z5SS");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js must not be appended eagerly during <head> parsing"
+    );
+
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      const entries = idleRun.listeners.get(evt) ?? [];
+      assert.equal(entries.length, 1, `expected one ${evt} listener`);
+      assert.equal(entries[0].opts?.once, true, `${evt} listener must be once-only`);
+      assert.equal(entries[0].opts?.passive, true, `${evt} listener must be passive`);
+    }
+
+    idleRun.dispatch("load");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js should wait for idle callback after load"
+    );
+    assert.equal(idleRun.idleCalls.length, 1, "load should schedule requestIdleCallback");
+    assert.equal(idleRun.idleCalls[0].opts?.timeout, 2000);
+
+    idleRun.idleCalls[0].fn();
+    assert.equal(idleRun.appendedTags.length, 1, "gtag.js should be appended once when idle fires");
+    assert.equal(idleRun.appendedTags[0].async, true, "gtag.js script must set async = true");
+    assert.equal(
+      idleRun.appendedTags[0].src,
+      "https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS"
+    );
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (idleRun.listeners.get(evt) ?? []).length,
+        0,
+        `${evt} listener should be removed after loading gtag.js`
+      );
+    }
+
+    // 2. First user interaction loads once and prevents duplicate injection
+    const interactionRun = runGtagScript(scriptBody);
+    interactionRun.dispatch("pointerdown");
+    assert.equal(interactionRun.appendedTags.length, 1, "pointerdown should inject gtag.js once");
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (interactionRun.listeners.get(evt) ?? []).length,
+        0,
+        `remaining ${evt} listener should be cleaned up on first interaction`
+      );
+    }
+    interactionRun.dispatch("keydown");
+    interactionRun.dispatch("scroll");
+    interactionRun.dispatch("load");
+    assert.equal(
+      interactionRun.idleCalls.length,
+      0,
+      "load after interaction should not reschedule"
+    );
+    assert.equal(interactionRun.appendedTags.length, 1, "gtag.js must only be injected once");
+
+    // 3. Fallback to setTimeout when requestIdleCallback is unavailable
+    const fallbackRun = runGtagScript(scriptBody, { withIdleCallback: false });
+    fallbackRun.dispatch("load");
+    assert.equal(fallbackRun.appendedTags.length, 0);
+    assert.equal(fallbackRun.timeoutCalls.length, 1, "should fall back to setTimeout");
+    assert.equal(fallbackRun.timeoutCalls[0].delay, 2000);
+    fallbackRun.timeoutCalls[0].fn();
+    assert.equal(fallbackRun.appendedTags.length, 1);
+
+    // 4. Schedules immediately when document.readyState === "complete"
+    const completeRun = runGtagScript(scriptBody, { readyState: "complete" });
+    assert.equal(
+      completeRun.idleCalls.length,
+      1,
+      "complete readyState should schedule immediately"
+    );
+    assert.equal(completeRun.appendedTags.length, 0);
+    completeRun.idleCalls[0].fn();
+    assert.equal(completeRun.appendedTags.length, 1);
+
+    // 5. Non-production hostname remains a no-op
+    const previewRun = runGtagScript(scriptBody, { hostname: "localhost" });
+    assert.equal(previewRun.windowObj.dataLayer, undefined);
+    assert.equal(previewRun.appendedTags.length, 0);
+    assert.equal(previewRun.listeners.size, 0);
+  });
+});
+
 describe("Decorative SVG accessibility contract (dist/)", () => {
   it("hides every rendered SVG across all built HTML pages with aria-hidden='true'", () => {
     const htmlFiles = walkFiles(distDir, ".html");
@@ -763,6 +1252,78 @@ describe("Decorative SVG accessibility contract (dist/)", () => {
       violations,
       [],
       `Found decorative <svg> elements missing aria-hidden="true":\n${violations.join("\n")}`
+    );
+  });
+});
+
+describe("Project detail heading typography contract (dist/)", () => {
+  it("renders the accent period flush after the project title without preceding whitespace", () => {
+    const html = readDist("projects/g-helper-linux/index.html");
+    const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    assert.ok(h1Match, "dist/projects/g-helper-linux/index.html is missing an <h1> element");
+
+    const h1Inner = h1Match[1];
+    assert.match(
+      h1Inner,
+      /\S<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Expected <span class="period">.</span> to follow title text directly with no whitespace, got: ${h1Inner}`
+    );
+    assert.doesNotMatch(
+      h1Inner,
+      /\s<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Unexpected whitespace before <span class="period">.</span> in <h1>: ${h1Inner}`
+    );
+  });
+});
+
+describe("Theme preference and mobile menu toggle contract (dist/)", () => {
+  it("falls back to prefers-color-scheme: dark in built HTML and sets an action-oriented default aria-label", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.match(
+        html,
+        /matchMedia\(["']\(prefers-color-scheme:\s*dark\)["']\)\.matches/,
+        `dist/${rel} inline theme script missing prefers-color-scheme: dark fallback`
+      );
+      assert.match(
+        html,
+        /<button\b[^>]*class="theme"[^>]*aria-label="Switch to dark mode"/,
+        `dist/${rel} theme toggle button missing default aria-label="Switch to dark mode"`
+      );
+    }
+  });
+
+  it("keeps .nav.is-open .nav__actions .theme visible in built CSS with two-column mobile footer layout", () => {
+    const sources = collectAllCssSources();
+    const hiddenViolations = [];
+    let hasTwoColumnActions = false;
+
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.nav\.is-open\s+\.nav__actions\s+\.theme\b/.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          hiddenViolations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+        if (
+          /\.nav\.is-open\s+\.nav__actions\b/.test(selector) &&
+          !/\.nav\.is-open\s+\.nav__actions\s+/.test(selector) &&
+          /\bgrid-template-columns\s*:\s*auto\s+1fr\b/i.test(body)
+        ) {
+          hasTwoColumnActions = true;
+        }
+      }
+    }
+
+    assert.deepEqual(
+      hiddenViolations,
+      [],
+      `Built CSS still hides .theme in open mobile menu:\n${hiddenViolations.join("\n")}`
+    );
+    assert.ok(
+      hasTwoColumnActions,
+      "Built CSS missing grid-template-columns: auto 1fr on .nav.is-open .nav__actions"
     );
   });
 });

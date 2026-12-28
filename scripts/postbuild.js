@@ -7,6 +7,24 @@ const CHECKSUM_MANIFEST_REL = ".well-known/checksums.sha256";
 const CSP_META_PLACEHOLDER = "__CSP_META_PLACEHOLDER__";
 const CSP_HEADER_PLACEHOLDER = "__CSP_HEADER_PLACEHOLDER__";
 
+const DEFAULT_CONTACT_FORM_ORIGIN = "https://formspree.io";
+
+function resolveContactFormOrigin(endpoint = process.env.PUBLIC_CONTACT_FORM_ENDPOINT) {
+  const trimmed = (endpoint ?? "").trim();
+  if (!trimmed) return DEFAULT_CONTACT_FORM_ORIGIN;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to default origin if env var is malformed
+  }
+  return DEFAULT_CONTACT_FORM_ORIGIN;
+}
+
+const CONTACT_FORM_ORIGIN = resolveContactFormOrigin();
+
 // Single shared CSP policy definition used for both HTML <meta> tags and dist/_headers.
 const CSP_BASE_DIRECTIVES = {
   "default-src": ["'self'"],
@@ -24,10 +42,11 @@ const CSP_BASE_DIRECTIVES = {
     "https://*.google-analytics.com",
     "https://*.analytics.google.com",
     "https://*.googletagmanager.com",
+    CONTACT_FORM_ORIGIN,
   ],
   "object-src": ["'none'"],
   "base-uri": ["'self'"],
-  "form-action": ["'self'"],
+  "form-action": ["'self'", CONTACT_FORM_ORIGIN],
 };
 
 function buildCspPolicy({ scriptHashes = [], includeFrameAncestors = false }) {
