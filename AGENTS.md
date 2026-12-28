@@ -42,8 +42,8 @@ npm test
 ### Verification Order
 
 1. `npm ci` — installs dependencies from `package-lock.json` and activates local Git hooks outside CI.
-2. `npm run check` — runs `astro check` for Astro and TypeScript diagnostics.
-3. `npm run lint` — runs ESLint across JS, TS, and Astro files.
+2. `npm run check` — runs `astro check --minimumFailingSeverity warning` for Astro and TypeScript diagnostics (fails on warnings).
+3. `npm run lint` — runs `eslint --max-warnings 0 .` across JS, TS, and Astro files (fails on warnings).
 4. `npm run format:check` — verifies Prettier formatting and LF line endings.
 5. `npm run build` — builds the static site into `dist/` and runs `scripts/postbuild.js`.
 6. `npm test` — runs `node --test tests/*.test.mjs` across all test files in `tests/`.
