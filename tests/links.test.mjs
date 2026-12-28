@@ -79,15 +79,19 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     assert.doesNotMatch(portfolio, /Visit website/i);
   });
 
-  it("renders a #contact Get in touch CTA for private-only projects", () => {
-    for (const rel of ["projects/g-helper-linux/index.html", "projects/apex/index.html"]) {
+  it("renders a ?project=<slug>#contact Get in touch CTA for private-only projects", () => {
+    for (const slug of ["g-helper-linux", "apex"]) {
+      const rel = `projects/${slug}/index.html`;
       const html = readDist(rel);
       const btnRow = extractBtnRow(html);
       assert.ok(btnRow, `${rel} should render .btn-row`);
       assert.match(
         btnRow,
-        /<a\b[^>]*href="#contact"[^>]*>[\s\S]*?Get in touch[\s\S]*?<\/a>/i,
-        `${rel} should render a Get in touch link to #contact`
+        new RegExp(
+          `<a\\b[^>]*href="\\?project=${slug}#contact"[^>]*>[\\s\\S]*?Get in touch[\\s\\S]*?<\\/a>`,
+          "i"
+        ),
+        `${rel} should render a Get in touch link to ?project=${slug}#contact`
       );
       assert.doesNotMatch(btnRow, /\btarget="_blank"/i, `${rel} #contact CTA should stay in tab`);
       assert.match(html, /Private repository/i, `${rel} should keep Private repository label`);

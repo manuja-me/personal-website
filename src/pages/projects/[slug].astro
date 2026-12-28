@@ -57,7 +57,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
               </a>
             )}
             {isPrivateOnly && (
-              <a class="btn btn--primary" href="#contact">
+              <a class="btn btn--primary" href={`?project=${project.slug}#contact`}>
                 <Mail size={18} /> Get in touch
               </a>
             )}
