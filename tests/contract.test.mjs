@@ -184,9 +184,9 @@ describe("Seam 3 motion contract (dist/)", () => {
     assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it("does not swap theme or footer copy icons using display: none", () => {
+  it("does not swap theme, nav toggle, or footer copy icons using display: none", () => {
     const sources = collectAllCssSources();
-    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
+    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon|menu-icon|close-icon)\b/;
     const violations = [];
     for (const { name, css } of sources) {
       for (const { selector, body } of findRules(css)) {
@@ -200,6 +200,53 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Icon swap rules still use display: none:\n${violations.join("\n")}`
     );
+  });
+
+  it("renders SSR Lucide menu and close icons in .nav__toggle and swaps them via CSS without innerHTML", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const toggleMatch = html.match(
+        /<button\b[^>]*class=["'][^"']*\bnav__toggle\b[^"']*["'][^>]*>([\s\S]*?)<\/button>/i
+      );
+      assert.ok(toggleMatch, `dist/${rel} missing .nav__toggle button`);
+      const toggleHtml = toggleMatch[1];
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bmenu-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .menu-icon SVG`
+      );
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bclose-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .close-icon SVG`
+      );
+    }
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?false["']?\]\s+\.close-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="false"] .close-icon rule'
+    );
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?true["']?\]\s+\.menu-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="true"] .menu-icon rule'
+    );
+
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        code,
+        /\.innerHTML\b/,
+        `${rel} mutates innerHTML instead of swapping SSR icons with CSS`
+      );
+    }
   });
 
   it("bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget", () => {
