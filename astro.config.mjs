@@ -17,8 +17,6 @@ function purgeCssIntegration() {
           safelist: {
             standard: [
               "m-reveal-ready",
-              "mo-js",
-              "mo-safe",
               "is-open",
               "nav-locked",
               "is-revealed",
@@ -26,23 +24,8 @@ function purgeCssIntegration() {
               "mo-w",
               "is-on",
               "copied",
-              "m-menu-open",
-              "is-expanded",
             ],
-            greedy: [
-              /data-theme/,
-              /data-reveal/,
-              /data-motion/,
-              /data-moment/,
-              /data-type/,
-              /data-radius/,
-              /data-buttons/,
-              /data-tone/,
-              /aria-current/,
-              /aria-pressed/,
-              /aria-expanded/,
-              /aria-hidden/,
-            ],
+            greedy: [/^data-theme$/],
           },
         });
         await Promise.all(

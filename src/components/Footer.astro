@@ -1,5 +1,5 @@
 ---
-import { ArrowUp, ArrowUpRight, Copy, Check } from "lucide-astro";
+import { ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig as site } from "../data/site";
 interface Props {
@@ -17,7 +17,7 @@ const { compact } = Astro.props;
       <p data-reveal>Have a project in mind or a question about my work? Send me an email.</p>
       <div class="email-row" data-reveal>
         <a class="m-link" href={"mailto:" + site.email}>
-          {site.email} <ArrowUpRight strokeWidth={1.4} />
+          {site.email} <ArrowUpRight stroke-width={1.4} />
         </a>
         <button
           type="button"

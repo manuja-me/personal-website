@@ -1,6 +1,6 @@
 ---
 import { Picture } from "astro:assets";
-import { ArrowDown, Globe2, Mail } from "lucide-astro";
+import { ArrowDown, Earth, Mail } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig } from "../data/site";
 import profileImage from "../assets/profile.jpg";
@@ -66,7 +66,7 @@ import profileImage from "../assets/profile.jpg";
     <div class="hero-meta">
       <Socials />
       <div class="location">
-        <Globe2 size={18} strokeWidth={1.65} />
+        <Earth size={18} stroke-width={1.65} />
         {siteConfig.location}
         <span aria-hidden="true"></span>
         <time id="local-time">UTC+05:30</time>
@@ -75,6 +75,8 @@ import profileImage from "../assets/profile.jpg";
   </div>
 </section>
 <script>
+  import { isHeadlessCapture, isMotionOff, prefersReducedMotion } from "../scripts/motion";
+
   const clock = document.querySelector<HTMLTimeElement>("#local-time")!;
   const format = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Colombo",
@@ -96,9 +98,7 @@ import profileImage from "../assets/profile.jpg";
   );
 
   const html = document.documentElement;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const shot = /HeadlessChrome/.test(navigator.userAgent) && html.dataset.motion !== "live";
-  if (!reduced && !shot && html.dataset.motion !== "off") {
+  if (!prefersReducedMotion() && !isHeadlessCapture(html) && !isMotionOff(html)) {
     const main = document.querySelector<SVGPathElement>(".sig-main");
     const flourish = document.querySelector<SVGPathElement>(".sig-flourish");
     const ease = "cubic-bezier(.22, 1, .36, 1)";

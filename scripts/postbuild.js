@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const DIST_DIR = "dist";
 const CHECKSUM_MANIFEST_REL = ".well-known/checksums.sha256";
+const CSP_META_PLACEHOLDER = "__CSP_META_PLACEHOLDER__";
+const CSP_HEADER_PLACEHOLDER = "__CSP_HEADER_PLACEHOLDER__";
 
 // Single shared CSP policy definition used for both HTML <meta> tags and dist/_headers.
 const CSP_BASE_DIRECTIVES = {
@@ -105,11 +107,14 @@ function updateMetaCsp(html, policy, filePath) {
   if (!metaRe.test(html)) {
     throw new Error(`Missing Content-Security-Policy <meta> tag in ${filePath}`);
   }
+  const placeholderAttrRe = new RegExp(`\\bcontent=["']${CSP_META_PLACEHOLDER}["']`, "i");
   return html.replace(metaRe, (tag) => {
-    if (!/\bcontent="[^"]*"/i.test(tag)) {
-      throw new Error(`Malformed Content-Security-Policy <meta> tag in ${filePath}`);
+    if (!placeholderAttrRe.test(tag)) {
+      throw new Error(
+        `Missing ${CSP_META_PLACEHOLDER} token in Content-Security-Policy <meta> tag in ${filePath}`
+      );
     }
-    return tag.replace(/\bcontent="[^"]*"/i, `content="${policy}"`);
+    return tag.replace(placeholderAttrRe, () => `content="${policy}"`);
   });
 }
 
@@ -138,13 +143,21 @@ function syncCspHeaders() {
     scriptHashes: [...allHashes],
     includeFrameAncestors: true,
   });
-  const cspHeaderRe = /^([ \t]*Content-Security-Policy:).*$/m;
+  const cspHeaderRe = new RegExp(
+    `^([ \\t]*Content-Security-Policy:)[ \\t]*${CSP_HEADER_PLACEHOLDER}[ \\t]*$`,
+    "m"
+  );
 
   if (!cspHeaderRe.test(headersContent)) {
-    throw new Error(`Missing Content-Security-Policy header line in ${headersPath}`);
+    throw new Error(
+      `Missing Content-Security-Policy ${CSP_HEADER_PLACEHOLDER} token in ${headersPath}`
+    );
   }
 
-  const updatedHeaders = headersContent.replace(cspHeaderRe, `$1 ${headerPolicy}`);
+  const updatedHeaders = headersContent.replace(
+    cspHeaderRe,
+    (_, prefix) => `${prefix} ${headerPolicy}`
+  );
   writeFileSync(headersPath, updatedHeaders, "utf8");
 }
 
@@ -180,10 +193,6 @@ function generateChecksumsManifest() {
 
   writeFileSync(manifestPath, `${lines.join("\n")}\n`, "utf8");
 }
-
-// Serve both security policy URLs from the same generated content.
-mkdirSync("dist/.well-known", { recursive: true });
-copyFileSync("dist/security.txt", "dist/.well-known/security.txt");
 
 syncCspHeaders();
 generateChecksumsManifest();
