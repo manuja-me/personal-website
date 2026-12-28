@@ -52,17 +52,18 @@ describe("/uses/ static workstation page (dist/)", () => {
     );
   });
 
-  it("keeps the exact four top-level navigation links on /uses/ and homepage", () => {
+  it("keeps the exact five top-level navigation links on /uses/ and homepage", () => {
     const expected = [
       ["hero", "Home"],
       ["projects", "Projects"],
+      ["writing", "Writing"],
       ["about", "About"],
       ["contact", "Contact"],
     ];
 
     for (const rel of ["index.html", "uses/index.html"]) {
       const navLinks = getNavLinks(readDist(rel));
-      assert.equal(navLinks.size, 4, `${rel} navbar should have exactly 4 links`);
+      assert.equal(navLinks.size, 5, `${rel} navbar should have exactly 5 links`);
       for (const [key, label] of expected) {
         assert.equal(navLinks.get(key)?.label, label, `${rel} navbar label for ${key}`);
       }
@@ -71,6 +72,7 @@ describe("/uses/ static workstation page (dist/)", () => {
     const usesNav = getNavLinks(readDist("uses/index.html"));
     assert.equal(usesNav.get("hero")?.href, "/");
     assert.equal(usesNav.get("projects")?.href, "/projects/");
+    assert.equal(usesNav.get("writing")?.href, "/writing/");
     assert.equal(usesNav.get("about")?.href, "/#about");
     assert.equal(usesNav.get("contact")?.href, "#contact");
   });

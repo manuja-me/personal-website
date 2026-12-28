@@ -42,7 +42,8 @@ import { usesCategories, usesPage } from "../data/uses";
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
                     >
-                      {item.linkLabel ?? "Details"}{" "}
+                      {item.linkLabel ?? "Details"}
+                      {item.external && <span class="sr-only"> (opens in new tab)</span>}
                       <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
                     </a>
                   )}

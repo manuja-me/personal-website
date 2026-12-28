@@ -47,6 +47,9 @@ const { compact } = Astro.props;
           <a class="inline-link m-link" href="/uses/">
             Uses <ArrowRight size={15} aria-hidden="true" focusable="false" />
           </a>
+          <a class="inline-link m-link" href="/rss.xml">
+            RSS feed <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+          </a>
           <a class="inline-link m-link" href="/security.txt">
             Security policy <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
           </a>
@@ -195,8 +198,10 @@ const { compact } = Astro.props;
     font-size: 0.875rem;
   }
   .legal-links {
-    flex-wrap: wrap;
+    display: flex;
+    align-items: center;
     gap: 12px 24px;
+    flex-wrap: wrap;
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .closing .channels,
