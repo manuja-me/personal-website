@@ -17,31 +17,15 @@ function purgeCssIntegration() {
           safelist: {
             standard: [
               "m-reveal-ready",
-              "mo-js",
-              "mo-safe",
               "is-open",
               "nav-locked",
               "is-revealed",
               "mo-wh",
               "mo-w",
-              "mo-i",
               "is-on",
-              "is-done",
               "copied",
             ],
-            greedy: [
-              /data-theme/,
-              /data-reveal/,
-              /data-motion/,
-              /data-moment/,
-              /data-type/,
-              /data-radius/,
-              /data-buttons/,
-              /aria-current/,
-              /aria-pressed/,
-              /aria-expanded/,
-              /aria-hidden/,
-            ],
+            greedy: [/^data-theme$/],
           },
         });
         await Promise.all(

@@ -28,7 +28,7 @@ npm run format
 
 ## Local Verification (CI Parity)
 
-Run the same checks locally that GitHub Actions enforces in `.github/workflows/ci.yml` and `.github/workflows/deploy.yml`:
+Run the same checks locally that GitHub Actions enforces in `.github/workflows/ci.yml`:
 
 ```sh
 npm ci
@@ -45,7 +45,13 @@ npm test
 2. `npm run check` — runs `astro check --minimumFailingSeverity warning` for Astro and TypeScript diagnostics (fails on warnings).
 3. `npm run lint` — runs `eslint --max-warnings 0 .` across JS, TS, and Astro files (fails on warnings).
 4. `npm run format:check` — verifies Prettier formatting and LF line endings.
-5. `npm run build` — builds the static site into `dist/` and runs `scripts/postbuild.js`.
-6. `npm test` — runs `node --test tests/*.test.mjs` across all test files in `tests/`.
+5. `npm run build` — builds the static site into `dist/` and runs `scripts/postbuild.js` (including generating `dist/.well-known/checksums.sha256`).
+6. `npm test` — runs `node --test tests/*.test.mjs` across all test files in `tests/`, including verifying `dist/.well-known/checksums.sha256`.
 
-> **Note:** Always run `npm run build` before `npm test`, because `tests/contract.test.mjs` validates built HTML and motion assets in `dist/`.
+To verify the generated SHA-256 checksum manifest directly with `sha256sum` after `npm run build`:
+
+```sh
+(cd dist && sha256sum -c .well-known/checksums.sha256)
+```
+
+> **Note:** Always run `npm run build` before `npm test`, because `tests/contract.test.mjs` and `tests/checksums.test.mjs` validate built HTML, motion assets, and the checksum manifest in `dist/`.

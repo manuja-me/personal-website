@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -385,6 +387,8 @@ describe("Seam 3 motion contract (dist/)", () => {
     for (const rel of htmlTargets) {
       const html = readDist(rel);
       assert.doesNotMatch(html, /\bm-enter\b/, `dist/${rel} must not reference m-enter`);
+      assert.doesNotMatch(html, /\bmo-js\b/, `dist/${rel} must not reference mo-js`);
+      assert.doesNotMatch(html, /\bmo-safe\b/, `dist/${rel} must not reference mo-safe`);
     }
     const homeHtml = readDist("index.html");
     assert.doesNotMatch(
@@ -392,8 +396,6 @@ describe("Seam 3 motion contract (dist/)", () => {
       /<section\b[^>]*id=["']hero["'][^>]*\bdata-enter\b/i,
       "dist/index.html #hero section must not have data-enter"
     );
-    assert.match(homeHtml, /\bmo-js\b/, "dist/index.html should keep mo-js for moments.js");
-    assert.match(homeHtml, /\bmo-safe\b/, "dist/index.html should keep mo-safe fallback timer");
 
     const sources = collectAllCssSources();
     const violations = [];
@@ -447,6 +449,8 @@ function getExecutableInlineScriptHashes(html) {
 }
 
 describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
+  const cspMetaPlaceholder = "__CSP_META_PLACEHOLDER__";
+  const cspHeaderPlaceholder = "__CSP_HEADER_PLACEHOLDER__";
   const unusedFontCdns = [
     "cdn.jsdelivr.net",
     "api.fontshare.com",
@@ -455,7 +459,33 @@ describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
     "fonts.gstatic.com",
   ];
 
-  it("replaces unsafe-inline in script-src with exact SHA-256 hashes on all HTML pages and syncs dist/_headers", () => {
+  it("replaces explicit CSP placeholders with exact SHA-256 hashes on all HTML pages and syncs dist/_headers", () => {
+    const layoutSource = fs.readFileSync(
+      path.join(rootDir, "src", "layouts", "Layout.astro"),
+      "utf8"
+    );
+    assert.ok(
+      layoutSource.includes(`content="${cspMetaPlaceholder}"`),
+      `src/layouts/Layout.astro must use ${cspMetaPlaceholder} for Content-Security-Policy`
+    );
+    assert.ok(
+      !layoutSource.includes("default-src 'self'"),
+      "src/layouts/Layout.astro must not hardcode CSP directives"
+    );
+
+    const publicHeaders = fs.readFileSync(path.join(rootDir, "public", "_headers"), "utf8");
+    const publicCspMatch = publicHeaders.match(/^[ \t]*Content-Security-Policy:\s*(.+)$/m);
+    assert.ok(publicCspMatch, "public/_headers is missing Content-Security-Policy header");
+    assert.equal(
+      publicCspMatch[1].trim(),
+      cspHeaderPlaceholder,
+      `public/_headers must use ${cspHeaderPlaceholder} instead of hardcoded CSP directives`
+    );
+    assert.ok(
+      !publicHeaders.includes("default-src 'self'"),
+      "public/_headers must not hardcode CSP directives"
+    );
+
     const htmlFiles = walkFiles(distDir, ".html").sort();
     assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
 
@@ -465,6 +495,10 @@ describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
     for (const file of htmlFiles) {
       const rel = path.relative(rootDir, file);
       const html = fs.readFileSync(file, "utf8");
+      assert.ok(
+        !html.includes(cspMetaPlaceholder) && !html.includes(cspHeaderPlaceholder),
+        `${rel} must not contain unresolved CSP placeholder tokens`
+      );
       const metaMatch = html.match(
         /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
       );
@@ -507,64 +541,135 @@ describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
 
     assert.ok(allInlineScriptHashes.size > 0, "expected executable inline scripts in dist/");
 
-    for (const relPath of ["public/_headers", "dist/_headers"]) {
-      const content = fs.readFileSync(path.join(rootDir, relPath), "utf8");
-      const cspMatch = content.match(/^[ \t]*Content-Security-Policy:\s*(.+)$/m);
-      assert.ok(cspMatch, `${relPath} is missing Content-Security-Policy header`);
+    const distHeaders = fs.readFileSync(path.join(rootDir, "dist/_headers"), "utf8");
+    assert.ok(
+      !distHeaders.includes(cspMetaPlaceholder) && !distHeaders.includes(cspHeaderPlaceholder),
+      "dist/_headers must not contain unresolved CSP placeholder tokens"
+    );
+    const cspMatch = distHeaders.match(/^[ \t]*Content-Security-Policy:\s*(.+)$/m);
+    assert.ok(cspMatch, "dist/_headers is missing Content-Security-Policy header");
 
-      for (const cdn of unusedFontCdns) {
-        assert.ok(!content.includes(cdn), `${relPath} must not allowlist unused CDN ${cdn}`);
-      }
-
-      const directives = parseCspDirectives(cspMatch[1]);
-      const scriptSrc = directives.get("script-src") ?? [];
-      assert.ok(
-        !scriptSrc.includes("'unsafe-inline'"),
-        `${relPath} script-src must not allow 'unsafe-inline'`
-      );
-      assert.deepEqual(
-        directives.get("style-src"),
-        ["'self'", "'unsafe-inline'"],
-        `${relPath} style-src must be 'self' 'unsafe-inline'`
-      );
-      assert.deepEqual(
-        directives.get("font-src"),
-        ["'self'"],
-        `${relPath} font-src must be 'self'`
-      );
-      assert.deepEqual(
-        directives.get("frame-ancestors"),
-        ["'none'"],
-        `${relPath} frame-ancestors must be 'none'`
-      );
-
-      if (relPath === "dist/_headers") {
-        assert.ok(scriptSrc.includes("'self'"), `${relPath} script-src missing 'self'`);
-        assert.ok(
-          scriptSrc.includes("https://static.cloudflareinsights.com"),
-          `${relPath} script-src missing Cloudflare Insights origin`
-        );
-        assert.ok(
-          scriptSrc.includes("https://www.googletagmanager.com"),
-          `${relPath} script-src missing Google Tag Manager origin`
-        );
-
-        const headerHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
-        assert.deepEqual(
-          [...headerHashes].sort(),
-          [...allInlineScriptHashes].sort(),
-          "dist/_headers script-src hashes must equal the union of all page inline script hashes"
-        );
-
-        for (const [name, values] of sampleMetaDirectives.entries()) {
-          if (name === "script-src") continue;
-          assert.deepEqual(
-            directives.get(name),
-            values,
-            `dist/_headers directive ${name} drifted from HTML meta CSP`
-          );
-        }
-      }
+    for (const cdn of unusedFontCdns) {
+      assert.ok(!distHeaders.includes(cdn), `dist/_headers must not allowlist unused CDN ${cdn}`);
     }
+
+    const directives = parseCspDirectives(cspMatch[1]);
+    const scriptSrc = directives.get("script-src") ?? [];
+    assert.ok(
+      !scriptSrc.includes("'unsafe-inline'"),
+      "dist/_headers script-src must not allow 'unsafe-inline'"
+    );
+    assert.deepEqual(
+      directives.get("style-src"),
+      ["'self'", "'unsafe-inline'"],
+      "dist/_headers style-src must be 'self' 'unsafe-inline'"
+    );
+    assert.deepEqual(
+      directives.get("font-src"),
+      ["'self'"],
+      "dist/_headers font-src must be 'self'"
+    );
+    assert.deepEqual(
+      directives.get("frame-ancestors"),
+      ["'none'"],
+      "dist/_headers frame-ancestors must be 'none'"
+    );
+    assert.ok(scriptSrc.includes("'self'"), "dist/_headers script-src missing 'self'");
+    assert.ok(
+      scriptSrc.includes("https://static.cloudflareinsights.com"),
+      "dist/_headers script-src missing Cloudflare Insights origin"
+    );
+    assert.ok(
+      scriptSrc.includes("https://www.googletagmanager.com"),
+      "dist/_headers script-src missing Google Tag Manager origin"
+    );
+
+    const headerHashes = new Set(scriptSrc.filter((token) => token.startsWith("'sha256-")));
+    assert.deepEqual(
+      [...headerHashes].sort(),
+      [...allInlineScriptHashes].sort(),
+      "dist/_headers script-src hashes must equal the union of all page inline script hashes"
+    );
+
+    for (const [name, values] of sampleMetaDirectives.entries()) {
+      if (name === "script-src") continue;
+      assert.deepEqual(
+        directives.get(name),
+        values,
+        `dist/_headers directive ${name} drifted from HTML meta CSP`
+      );
+    }
+  });
+
+  it("fails fast in scripts/postbuild.js when either CSP placeholder token is missing", (t) => {
+    const postbuildPath = path.join(rootDir, "scripts", "postbuild.js");
+
+    const runPostbuildFixture = (htmlContent, headersContent) => {
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "postbuild-csp-"));
+      t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+      const tmpDist = path.join(tmpDir, "dist");
+      fs.mkdirSync(tmpDist, { recursive: true });
+      fs.writeFileSync(path.join(tmpDist, "security.txt"), "Contact: mailto:test@example.com\n");
+      fs.writeFileSync(path.join(tmpDist, "index.html"), htmlContent);
+      fs.writeFileSync(path.join(tmpDist, "_headers"), headersContent);
+
+      return spawnSync(process.execPath, [postbuildPath], {
+        cwd: tmpDir,
+        encoding: "utf8",
+      });
+    };
+
+    const missingMetaPlaceholder = runPostbuildFixture(
+      '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'self\';" /></head><body></body></html>',
+      `/*\n  Content-Security-Policy: ${cspHeaderPlaceholder}\n`
+    );
+    assert.notEqual(
+      missingMetaPlaceholder.status,
+      0,
+      "expected postbuild to fail on missing meta placeholder"
+    );
+    assert.match(missingMetaPlaceholder.stderr, new RegExp(cspMetaPlaceholder));
+
+    const missingHeaderPlaceholder = runPostbuildFixture(
+      `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${cspMetaPlaceholder}" /></head><body></body></html>`,
+      "/*\n  Content-Security-Policy: default-src 'self';\n"
+    );
+    assert.notEqual(
+      missingHeaderPlaceholder.status,
+      0,
+      "expected postbuild to fail on missing header placeholder"
+    );
+    assert.match(missingHeaderPlaceholder.stderr, new RegExp(cspHeaderPlaceholder));
+  });
+});
+
+describe("security.txt contract (dist/)", () => {
+  it("generates dist/security.txt and dist/.well-known/security.txt with identical bytes", () => {
+    const rootPolicyPath = path.join(distDir, "security.txt");
+    const wellKnownPolicyPath = path.join(distDir, ".well-known", "security.txt");
+
+    assert.ok(fs.existsSync(rootPolicyPath), "dist/security.txt must exist");
+    assert.ok(fs.existsSync(wellKnownPolicyPath), "dist/.well-known/security.txt must exist");
+
+    const rootBytes = fs.readFileSync(rootPolicyPath);
+    const wellKnownBytes = fs.readFileSync(wellKnownPolicyPath);
+
+    assert.equal(
+      Buffer.compare(rootBytes, wellKnownBytes),
+      0,
+      "dist/security.txt and dist/.well-known/security.txt must match byte-for-byte"
+    );
+
+    const text = rootBytes.toString("utf8");
+    assert.match(text, /^Contact: mailto:.+$/m, "security.txt missing Contact field");
+    assert.match(text, /^Expires: .+$/m, "security.txt missing Expires field");
+    assert.match(text, /^Preferred-Languages: en$/m, "security.txt missing Preferred-Languages");
+    assert.match(
+      text,
+      /^Canonical: https:\/\/.+\/\.well-known\/security\.txt$/m,
+      "security.txt missing Canonical field"
+    );
+    assert.match(text, /^Policy: https:\/\/.+\/#contact$/m, "security.txt missing Policy field");
+    assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
   });
 });

@@ -1,3 +1,4 @@
+import { isMotionOff } from "./motion";
 import { initReveals } from "./reveal";
 
 const html = document.documentElement;
@@ -61,7 +62,7 @@ function initWordHighlight() {
         mountWordHighlight(target);
       })
       .catch(() => {
-        target.classList.add("mo-safe", "is-done");
+        target.classList.add("is-done");
       });
   };
 
@@ -88,7 +89,7 @@ function initWordHighlight() {
 /* ---------------------------------------------------------------- start */
 function init() {
   initNav();
-  if (html.dataset.motion !== "off") {
+  if (!isMotionOff(html)) {
     if (!html.hasAttribute("data-motion")) html.setAttribute("data-motion", "");
     try {
       initReveals();
@@ -97,7 +98,6 @@ function init() {
     }
   }
   initWordHighlight();
-  html.dataset.ready = "1";
 }
 
 if (document.readyState === "loading") {

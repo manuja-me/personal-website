@@ -1,3 +1,5 @@
+import { isHeadlessCapture, isMotionOff, prefersReducedMotion } from "./motion.ts";
+
 export interface RevealElement {
   parentElement: unknown;
   dataset: Record<string, string | undefined>;
@@ -66,16 +68,9 @@ export function initReveals(
       (globalThis.document?.documentElement as RevealRootElement | undefined),
   } = opts;
 
-  const reduced =
-    opts.reduced ??
-    (typeof matchMedia === "function"
-      ? matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false);
-  const shot =
-    opts.shot ??
-    (/HeadlessChrome/.test(globalThis.navigator?.userAgent ?? "") &&
-      rootEl?.dataset?.motion !== "live");
-  const motionOff = opts.motionOff ?? rootEl?.dataset?.motion === "off";
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  const shot = opts.shot ?? isHeadlessCapture(rootEl);
+  const motionOff = opts.motionOff ?? isMotionOff(rootEl);
   const Observer =
     "Observer" in opts
       ? opts.Observer
