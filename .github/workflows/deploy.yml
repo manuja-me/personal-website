@@ -20,6 +20,8 @@ jobs:
     permissions:
       contents: read
       pages: read
+      id-token: write
+      attestations: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -66,6 +68,21 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: "./dist"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/artifact.tar
+            dist/.well-known/checksums.sha256
+
+      - name: Upload checksum manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-checksums
+          path: dist/.well-known/checksums.sha256
+          include-hidden-files: true
+          if-no-files-found: error
 
   deploy:
     permissions:
