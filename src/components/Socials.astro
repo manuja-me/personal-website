@@ -3,10 +3,14 @@ import { ArrowUpRight } from "@lucide/astro";
 import { siteConfig } from "../data/site";
 ---
 
-<nav aria-label="Social profiles" class="networks">
+<ul class="networks" aria-label="Social profiles">
   {Object.entries(siteConfig.socials).map(([name, href]) => (
-    <a href={href} target="_blank" rel="me noopener" class="m-link">
-      {name} <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" focusable="false" />
-    </a>
+    <li>
+      <a href={href} target="_blank" rel="me noopener" class="m-link">
+        {name}
+        <span class="sr-only"> (opens in new tab)</span>
+        <ArrowUpRight size={16} stroke-width={1.8} aria-hidden="true" focusable="false" />
+      </a>
+    </li>
   ))}
-</nav>
+</ul>

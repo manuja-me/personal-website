@@ -48,7 +48,8 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Visit website <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+                Visit website<span class="sr-only"> (opens in new tab)</span>
+                <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {project.source && (
@@ -58,7 +59,8 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View on GitHub <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+                View on GitHub<span class="sr-only"> (opens in new tab)</span>
+                <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {isPrivateOnly && (
@@ -91,7 +93,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
         {project.platform && <p>{project.platform}</p>}
       </div>
     </div>
-    <nav class="project-nav" aria-label="Project navigation" data-reveal>
+    <div class="project-nav" role="group" aria-label="Project navigation" data-reveal>
       <a class="inline-link inline-link--back m-link" href={projectPath(prev)} data-project-prev>
         <ArrowLeft size={18} aria-hidden="true" focusable="false" />
         <span data-project-prev-label>Previous project · {prev.title}</span>
@@ -100,7 +102,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
         <span data-project-next-label>Next project · {next.title}</span>
         <ArrowRight size={18} aria-hidden="true" focusable="false" />
       </a>
-    </nav>
+    </div>
   </article>
 </Layout>
 <script>

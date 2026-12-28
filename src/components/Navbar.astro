@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight, Menu, Moon, Sun } from "@lucide/astro";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "@lucide/astro";
 const home = Astro.url.pathname === "/";
 const links = [
   ["Home", "hero"],
@@ -56,7 +56,8 @@ const links = [
         <Sun size={21} class="sun" aria-hidden="true" focusable="false" />
       </button>
       <a class="btn btn--secondary resume" href="/resume.pdf" target="_blank" rel="noopener">
-        Résumé <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
+        Résumé<span class="sr-only"> (PDF, opens in new tab)</span>
+        <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
       </a>
     </div>
     <button
@@ -66,7 +67,8 @@ const links = [
       aria-controls="site-links"
       aria-expanded="false"
     >
-      <Menu size={21} aria-hidden="true" focusable="false" />
+      <Menu size={21} class="menu-icon" aria-hidden="true" focusable="false" />
+      <X size={21} class="close-icon" aria-hidden="true" focusable="false" />
     </button>
   </div>
 </header>

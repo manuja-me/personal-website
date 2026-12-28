@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
@@ -184,9 +185,9 @@ describe("Seam 3 motion contract (dist/)", () => {
     assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it("does not swap theme or footer copy icons using display: none", () => {
+  it("does not swap theme, nav toggle, or footer copy icons using display: none", () => {
     const sources = collectAllCssSources();
-    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
+    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon|menu-icon|close-icon)\b/;
     const violations = [];
     for (const { name, css } of sources) {
       for (const { selector, body } of findRules(css)) {
@@ -200,6 +201,53 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Icon swap rules still use display: none:\n${violations.join("\n")}`
     );
+  });
+
+  it("renders SSR Lucide menu and close icons in .nav__toggle and swaps them via CSS without innerHTML", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const toggleMatch = html.match(
+        /<button\b[^>]*class=["'][^"']*\bnav__toggle\b[^"']*["'][^>]*>([\s\S]*?)<\/button>/i
+      );
+      assert.ok(toggleMatch, `dist/${rel} missing .nav__toggle button`);
+      const toggleHtml = toggleMatch[1];
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bmenu-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .menu-icon SVG`
+      );
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bclose-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .close-icon SVG`
+      );
+    }
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?false["']?\]\s+\.close-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="false"] .close-icon rule'
+    );
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?true["']?\]\s+\.menu-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="true"] .menu-icon rule'
+    );
+
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        code,
+        /\.innerHTML\b/,
+        `${rel} mutates innerHTML instead of swapping SSR icons with CSS`
+      );
+    }
   });
 
   it("bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget", () => {
@@ -739,6 +787,324 @@ describe("security.txt contract (dist/)", () => {
     );
     assert.match(text, /^Policy: https:\/\/.+\/#contact$/m, "security.txt missing Policy field");
     assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
+  });
+});
+
+describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
+  const extractArtSvgs = (html) =>
+    [...html.matchAll(/<svg\b[^>]*class=["'][^"']*\bart\b[^"']*["'][^>]*>[\s\S]*?<\/svg>/gi)].map(
+      (match) => match[0]
+    );
+
+  const countMatches = (text, regex) => (text.match(regex) ?? []).length;
+
+  it("keeps ProjectArt SVGs consolidated within strict node and byte budgets across key pages", () => {
+    const pageBudgets = [
+      {
+        rel: "index.html",
+        expectedCards: true,
+        minArtSvgs: 3,
+        maxArtChildNodes: 15,
+        maxArtBytes: 27_000,
+        maxHtmlBytes: 85_000,
+      },
+      {
+        rel: "projects/index.html",
+        expectedCards: true,
+        minArtSvgs: 13,
+        maxArtChildNodes: 40,
+        maxArtBytes: 38_000,
+        maxHtmlBytes: 100_000,
+      },
+      {
+        rel: "projects/zenith/index.html",
+        expectedCards: false,
+        minArtSvgs: 1,
+        maxArtChildNodes: 10,
+        maxArtBytes: 22_000,
+        maxHtmlBytes: 65_000,
+      },
+    ];
+
+    for (const budget of pageBudgets) {
+      const html = readDist(budget.rel);
+      const htmlBytes = Buffer.byteLength(html, "utf8");
+      const artSvgs = extractArtSvgs(html);
+
+      assert.ok(
+        artSvgs.length >= budget.minArtSvgs,
+        `dist/${budget.rel} rendered ${artSvgs.length} .art <svg> elements (expected >= ${budget.minArtSvgs})`
+      );
+
+      if (budget.expectedCards) {
+        const cardCount = countMatches(
+          html,
+          /<a\b[^>]*class=["'][^"']*\bproject-link\b[^"']*["']/gi
+        );
+        assert.equal(
+          artSvgs.length,
+          cardCount,
+          `dist/${budget.rel} has ${cardCount} project cards but ${artSvgs.length} .art <svg> elements`
+        );
+      }
+
+      let totalArtBytes = 0;
+      let totalArtChildNodes = 0;
+
+      for (const svg of artSvgs) {
+        totalArtBytes += Buffer.byteLength(svg, "utf8");
+
+        const openingTag = svg.match(/^<svg\b[^>]*>/i)?.[0] ?? "";
+        assert.match(
+          openingTag,
+          /\baria-hidden=["']true["']/i,
+          `dist/${budget.rel} .art <svg> missing aria-hidden="true": ${openingTag}`
+        );
+
+        const slug = openingTag.match(/\bdata-project=["']([^"']+)["']/i)?.[1];
+        assert.ok(slug, `dist/${budget.rel} .art <svg> missing data-project attribute`);
+
+        const inner = svg.slice(openingTag.length);
+        const childNodes = countMatches(inner, /<(?!\/)[a-z][a-z0-9-]*\b/gi);
+        const pathCount = countMatches(inner, /<path\b/gi);
+        const legacyPrimitives = countMatches(inner, /<(?:rect|circle|ellipse)\b/gi);
+
+        totalArtChildNodes += childNodes;
+
+        assert.equal(
+          legacyPrimitives,
+          0,
+          `dist/${budget.rel} .art[data-project="${slug}"] must not emit unmerged <rect>/<circle>/<ellipse> primitives`
+        );
+
+        if (slug === "zenith") {
+          assert.ok(
+            pathCount >= 6 && pathCount <= 8,
+            `dist/${budget.rel} zenith .art <svg> has ${pathCount} <path> elements (expected 6..8 opacity buckets)`
+          );
+        } else {
+          assert.equal(
+            pathCount,
+            1,
+            `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
+          );
+        }
+      }
+
+      assert.ok(
+        totalArtChildNodes <= budget.maxArtChildNodes,
+        `dist/${budget.rel} .art SVG child nodes = ${totalArtChildNodes} (exceeds budget ${budget.maxArtChildNodes})`
+      );
+      assert.ok(
+        totalArtBytes <= budget.maxArtBytes,
+        `dist/${budget.rel} .art SVG bytes = ${totalArtBytes} B (exceeds budget ${budget.maxArtBytes} B)`
+      );
+      assert.ok(
+        htmlBytes <= budget.maxHtmlBytes,
+        `dist/${budget.rel} raw HTML bytes = ${htmlBytes} B (exceeds budget ${budget.maxHtmlBytes} B)`
+      );
+    }
+  });
+});
+
+function extractGtagInlineScript(html) {
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    if (body.includes("googletagmanager.com/gtag/js")) {
+      return body;
+    }
+  }
+  return null;
+}
+
+function runGtagScript(
+  scriptBody,
+  { hostname = "manuja.dev", readyState = "loading", withIdleCallback = true } = {}
+) {
+  const listeners = new Map();
+  const appendedTags = [];
+  const idleCalls = [];
+  const timeoutCalls = [];
+
+  const windowObj = {
+    dataLayer: undefined,
+    addEventListener(type, fn, opts) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push({ fn, opts });
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type);
+      if (!list) return;
+      listeners.set(
+        type,
+        list.filter((entry) => entry.fn !== fn)
+      );
+    },
+    setTimeout(fn, delay) {
+      timeoutCalls.push({ fn, delay });
+      return timeoutCalls.length;
+    },
+  };
+
+  if (withIdleCallback) {
+    windowObj.requestIdleCallback = (fn, opts) => {
+      idleCalls.push({ fn, opts });
+      return idleCalls.length;
+    };
+  }
+
+  const documentObj = {
+    readyState,
+    createElement(tagName) {
+      return { tagName: tagName.toUpperCase(), async: false, src: "" };
+    },
+    head: {
+      append(node) {
+        appendedTags.push(node);
+      },
+    },
+  };
+
+  const sandbox = {
+    window: windowObj,
+    document: documentObj,
+    location: { hostname },
+    Date,
+  };
+
+  vm.runInNewContext(scriptBody, sandbox);
+
+  const dispatch = (type) => {
+    const list = [...(listeners.get(type) ?? [])];
+    for (const entry of list) {
+      if (entry.opts?.once) {
+        windowObj.removeEventListener(type, entry.fn);
+      }
+      entry.fn();
+    }
+  };
+
+  return { windowObj, listeners, appendedTags, idleCalls, timeoutCalls, dispatch };
+}
+
+describe("Deferred analytics loader contract (dist/)", () => {
+  it("queues window.dataLayer inline and defers gtag.js injection until load idle or interaction", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const scriptBody = extractGtagInlineScript(html);
+      assert.ok(scriptBody, `dist/${rel} is missing the inline analytics script`);
+      assert.match(
+        scriptBody,
+        /location\.hostname\s*===\s*["']manuja\.dev["']/,
+        `dist/${rel} analytics script missing manuja.dev hostname guard`
+      );
+      assert.match(
+        scriptBody,
+        /window\.dataLayer\s*=/,
+        `dist/${rel} analytics script missing window.dataLayer initialization`
+      );
+    }
+
+    const scriptBody = extractGtagInlineScript(readDist("index.html"));
+
+    // 1. Default load path with requestIdleCallback
+    const idleRun = runGtagScript(scriptBody);
+    assert.ok(Array.isArray(idleRun.windowObj.dataLayer), "window.dataLayer should be initialized");
+    assert.equal(
+      idleRun.windowObj.dataLayer.length,
+      2,
+      "window.dataLayer should immediately queue js and config calls"
+    );
+    assert.equal(idleRun.windowObj.dataLayer[0][0], "js");
+    assert.equal(idleRun.windowObj.dataLayer[1][0], "config");
+    assert.equal(idleRun.windowObj.dataLayer[1][1], "G-QPWZ92Z5SS");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js must not be appended eagerly during <head> parsing"
+    );
+
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      const entries = idleRun.listeners.get(evt) ?? [];
+      assert.equal(entries.length, 1, `expected one ${evt} listener`);
+      assert.equal(entries[0].opts?.once, true, `${evt} listener must be once-only`);
+      assert.equal(entries[0].opts?.passive, true, `${evt} listener must be passive`);
+    }
+
+    idleRun.dispatch("load");
+    assert.equal(
+      idleRun.appendedTags.length,
+      0,
+      "gtag.js should wait for idle callback after load"
+    );
+    assert.equal(idleRun.idleCalls.length, 1, "load should schedule requestIdleCallback");
+    assert.equal(idleRun.idleCalls[0].opts?.timeout, 2000);
+
+    idleRun.idleCalls[0].fn();
+    assert.equal(idleRun.appendedTags.length, 1, "gtag.js should be appended once when idle fires");
+    assert.equal(idleRun.appendedTags[0].async, true, "gtag.js script must set async = true");
+    assert.equal(
+      idleRun.appendedTags[0].src,
+      "https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS"
+    );
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (idleRun.listeners.get(evt) ?? []).length,
+        0,
+        `${evt} listener should be removed after loading gtag.js`
+      );
+    }
+
+    // 2. First user interaction loads once and prevents duplicate injection
+    const interactionRun = runGtagScript(scriptBody);
+    interactionRun.dispatch("pointerdown");
+    assert.equal(interactionRun.appendedTags.length, 1, "pointerdown should inject gtag.js once");
+    for (const evt of ["pointerdown", "keydown", "scroll"]) {
+      assert.equal(
+        (interactionRun.listeners.get(evt) ?? []).length,
+        0,
+        `remaining ${evt} listener should be cleaned up on first interaction`
+      );
+    }
+    interactionRun.dispatch("keydown");
+    interactionRun.dispatch("scroll");
+    interactionRun.dispatch("load");
+    assert.equal(
+      interactionRun.idleCalls.length,
+      0,
+      "load after interaction should not reschedule"
+    );
+    assert.equal(interactionRun.appendedTags.length, 1, "gtag.js must only be injected once");
+
+    // 3. Fallback to setTimeout when requestIdleCallback is unavailable
+    const fallbackRun = runGtagScript(scriptBody, { withIdleCallback: false });
+    fallbackRun.dispatch("load");
+    assert.equal(fallbackRun.appendedTags.length, 0);
+    assert.equal(fallbackRun.timeoutCalls.length, 1, "should fall back to setTimeout");
+    assert.equal(fallbackRun.timeoutCalls[0].delay, 2000);
+    fallbackRun.timeoutCalls[0].fn();
+    assert.equal(fallbackRun.appendedTags.length, 1);
+
+    // 4. Schedules immediately when document.readyState === "complete"
+    const completeRun = runGtagScript(scriptBody, { readyState: "complete" });
+    assert.equal(
+      completeRun.idleCalls.length,
+      1,
+      "complete readyState should schedule immediately"
+    );
+    assert.equal(completeRun.appendedTags.length, 0);
+    completeRun.idleCalls[0].fn();
+    assert.equal(completeRun.appendedTags.length, 1);
+
+    // 5. Non-production hostname remains a no-op
+    const previewRun = runGtagScript(scriptBody, { hostname: "localhost" });
+    assert.equal(previewRun.windowObj.dataLayer, undefined);
+    assert.equal(previewRun.appendedTags.length, 0);
+    assert.equal(previewRun.listeners.size, 0);
   });
 });
 
