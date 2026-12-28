@@ -30,7 +30,7 @@ const writingItems = articles.map((post) => ({
         Writing<span class="period">.</span>
       </h1>
       <a class="btn btn--secondary rss-pill" href="/rss.xml">
-        <Rss size={16} aria-hidden="true" />
+        <Rss size={16} aria-hidden="true" focusable="false" />
         <span>RSS feed</span>
       </a>
     </header>
@@ -72,7 +72,13 @@ const writingItems = articles.map((post) => ({
                 <h3>{post.data.title}</h3>
                 <p>{post.data.description}</p>
               </div>
-              <ArrowUpRight size={20} stroke-width={1.6} class="row-arrow" aria-hidden="true" />
+              <ArrowUpRight
+                size={20}
+                stroke-width={1.6}
+                class="row-arrow"
+                aria-hidden="true"
+                focusable="false"
+              />
             </a>
           </article>
         ))}
