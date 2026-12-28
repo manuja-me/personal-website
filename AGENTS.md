@@ -28,7 +28,7 @@ npm run format
 
 ## Local Verification (CI Parity)
 
-Run the same checks locally that GitHub Actions enforces in `.github/workflows/ci.yml` and `.github/workflows/deploy.yml`:
+Run the same checks locally that GitHub Actions enforces in `.github/workflows/ci.yml`:
 
 ```sh
 npm ci
