@@ -34,7 +34,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
 >
   <article class="inner-page wrap">
     <a href="/projects/" class="inline-link inline-link--back m-link back">
-      <ArrowLeft size={18} /> All projects
+      <ArrowLeft size={18} aria-hidden="true" focusable="false" /> All projects
     </a>
     <div class="intro">
       <div data-reveal>
@@ -67,7 +67,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Visit website <ArrowUpRight size={18} />
+                Visit website <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {project.source && (
@@ -77,12 +77,12 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View on GitHub <ArrowUpRight size={18} />
+                View on GitHub <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {isPrivateOnly && (
               <a class="btn btn--primary" href="#contact">
-                <Mail size={18} /> Get in touch
+                <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
               </a>
             )}
           </div>
@@ -91,7 +91,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
           <div class="repo-meta">
             {showStars && (
               <span class="repo-meta__item">
-                <Star size={14} stroke-width={1.75} aria-hidden="true" />
+                <Star size={14} stroke-width={1.75} aria-hidden="true" focusable="false" />
                 {stats.stars.toLocaleString("en-US")} {stats.stars === 1 ? "star" : "stars"}
               </span>
             )}
@@ -102,7 +102,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
             )}
             {showReleaseInStrip && stats.releaseUrl && (
               <span class="repo-meta__item">
-                <Tag size={14} stroke-width={1.75} aria-hidden="true" />
+                <Tag size={14} stroke-width={1.75} aria-hidden="true" focusable="false" />
                 <a
                   class="meta-link"
                   href={stats.releaseUrl}
@@ -123,7 +123,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
         )}
         {project.privateRepo && !project.source && (
           <div class="private">
-            <Lock size={17} /> Private repository
+            <Lock size={17} aria-hidden="true" focusable="false" /> Private repository
           </div>
         )}
       </div>
@@ -145,7 +145,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
       </div>
     </div>
     <a class="inline-link m-link" href={projectPath(next)} data-reveal>
-      Next project · {next.title} <ArrowRight size={18} />
+      Next project · {next.title} <ArrowRight size={18} aria-hidden="true" focusable="false" />
     </a>
   </article>
 </Layout>
@@ -163,11 +163,11 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
     align-items: center;
   }
   .intro h1 {
-    font-size: clamp(44px, 5.6vw, 88px);
+    font-size: clamp(2.75rem, 2.04rem + 3.05vw, 5.5rem);
     margin: 20px 0;
   }
   .intro p {
-    font-size: clamp(18px, 1.55vw, 22px);
+    font-size: clamp(1.125rem, 0.9rem + 0.425vw, 1.375rem);
     max-width: 48ch;
     margin: 24px 0 32px;
   }
@@ -177,7 +177,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
     gap: 12px;
   }
   .eyebrow {
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--copy);
   }
   .repo-meta {
@@ -186,7 +186,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
     align-items: center;
     gap: 6px 10px;
     margin-top: 20px;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--copy);
     font-variant-numeric: tabular-nums;
   }
@@ -234,10 +234,10 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
     aspect-ratio: 1.2;
   }
   h2 {
-    font-size: clamp(30px, 3vw, 48px);
+    font-size: clamp(1.875rem, 1.5rem + 1.125vw, 3rem);
   }
   p {
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.65;
     margin-top: 18px;
     color: var(--copy);
@@ -254,7 +254,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
       aspect-ratio: 1.7;
     }
     p {
-      font-size: 16px;
+      font-size: 1rem;
     }
   }
 </style>
