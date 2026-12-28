@@ -28,8 +28,6 @@ function purgeCssIntegration() {
               "is-on",
               "is-done",
               "copied",
-              "m-menu-open",
-              "is-expanded",
             ],
             greedy: [
               /data-theme/,
@@ -39,7 +37,6 @@ function purgeCssIntegration() {
               /data-type/,
               /data-radius/,
               /data-buttons/,
-              /data-tone/,
               /aria-current/,
               /aria-pressed/,
               /aria-expanded/,
