@@ -1,5 +1,5 @@
 ---
-import { ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
+import { ArrowRight, ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig as site } from "../data/site";
 interface Props {
@@ -43,9 +43,14 @@ const { compact } = Astro.props;
         <span>
           © {new Date().getFullYear()} {site.author}
         </span>
-        <a class="inline-link m-link" href="/security.txt">
-          Security policy <ArrowUpRight size={15} />
-        </a>
+        <div class="legal-links">
+          <a class="inline-link m-link" href="/uses/">
+            Uses <ArrowRight size={15} />
+          </a>
+          <a class="inline-link m-link" href="/security.txt">
+            Security policy <ArrowUpRight size={15} />
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -93,7 +98,8 @@ const { compact } = Astro.props;
   .email-row,
   .email-row a,
   .channels,
-  .legal {
+  .legal,
+  .legal-links {
     display: flex;
     align-items: center;
   }
@@ -178,6 +184,10 @@ const { compact } = Astro.props;
     padding-top: 24px;
     color: #bcbcc0;
     font-size: 14px;
+  }
+  .legal-links {
+    flex-wrap: wrap;
+    gap: 12px 24px;
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .closing .channels,

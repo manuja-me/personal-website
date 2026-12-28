@@ -1,5 +1,6 @@
 import { siteConfig as site, skills } from "../data/site";
 import { projectPath, projects } from "../data/projects";
+import { usesCategories, usesPage } from "../data/uses";
 
 export function GET() {
   const lines = [
@@ -10,6 +11,13 @@ export function GET() {
     "## Specialties",
     "",
     ...skills.map(([area, tools]) => `- ${area} — ${tools}`),
+    "",
+    "## Workstation & Tools",
+    "",
+    `- [Uses](${site.url}/uses/) — ${usesPage.intro}`,
+    ...usesCategories.map(
+      (category) => `- ${category.title}: ${category.items.map((item) => item.name).join(", ")}`
+    ),
     "",
     "## Projects",
     "",

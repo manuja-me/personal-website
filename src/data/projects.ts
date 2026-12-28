@@ -18,6 +18,10 @@ export interface Project {
   privateRepo?: boolean;
   platform?: string;
   release?: string;
+  related?: {
+    label: string;
+    href: string;
+  };
 }
 
 export const projectPath = (project: Project) => `/projects/${project.slug}/`;
@@ -86,6 +90,10 @@ export const projects: Project[] = [
       "The Arch Linux setup brings together Hyprland, Waybar, Neovim and SDDM/GRUB themes with one-line bootstrap and snapshot rollback scripts.",
     ],
     source: "https://github.com/manuja-me/Linux-Configs",
+    related: {
+      label: "Daily setup & tools",
+      href: "/uses/",
+    },
   },
   {
     slug: "vpn-gate",

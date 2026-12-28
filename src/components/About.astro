@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowRight, ArrowUpRight } from "@lucide/astro";
 import { skills } from "../data/site";
 import "../styles/word-highlight.css";
 ---
@@ -18,9 +18,14 @@ import "../styles/word-highlight.css";
         <p class="story" data-reveal>
           I run Arch Linux on my workstation and manage Debian and Ubuntu servers.
         </p>
-        <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener" data-reveal>
-          View résumé <ArrowUpRight size={18} />
-        </a>
+        <div class="about-actions" data-reveal>
+          <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener">
+            View résumé <ArrowUpRight size={18} />
+          </a>
+          <a class="inline-link m-link" href="/uses/">
+            Daily setup &amp; tools <ArrowRight size={17} />
+          </a>
+        </div>
       </div>
       <dl id="skills" aria-label="Technical skills">
         {skills.map(([name, tools]) => (
@@ -59,6 +64,12 @@ import "../styles/word-highlight.css";
     font-size: 17px;
     line-height: 1.65;
     max-width: 54ch;
+  }
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
   }
   dl {
     margin: 0;

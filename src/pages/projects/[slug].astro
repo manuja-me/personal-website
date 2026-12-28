@@ -84,6 +84,11 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
         <h2>Technology</h2>
         <p>{project.stack.join(" · ")}</p>
         {project.platform && <p>{project.platform}</p>}
+        {project.related && (
+          <a class="inline-link m-link related-link" href={project.related.href}>
+            {project.related.label} <ArrowRight size={17} />
+          </a>
+        )}
       </div>
     </div>
     <a class="inline-link m-link" href={projectPath(next)} data-reveal>
@@ -139,6 +144,10 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     line-height: 1.65;
     margin-top: 18px;
     color: var(--copy);
+  }
+  .related-link {
+    margin-top: 16px;
+    color: var(--accent);
   }
   @media (max-width: 800px) {
     .intro,

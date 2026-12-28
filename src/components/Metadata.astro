@@ -16,6 +16,7 @@ const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
 const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
 const home = Astro.url.pathname === "/";
+const projectsIndex = Astro.url.pathname.replace(/\/$/, "") === "/projects";
 const graph = {
   "@context": "https://schema.org",
   "@graph": [
@@ -48,7 +49,7 @@ const graph = {
       affiliation: { "@type": "CollegeOrUniversity", name: "Uva Wellassa University of Sri Lanka" },
     },
     {
-      "@type": home ? "ProfilePage" : project ? "WebPage" : "CollectionPage",
+      "@type": home ? "ProfilePage" : projectsIndex ? "CollectionPage" : "WebPage",
       name: title,
       url: canonical,
       description,
@@ -66,15 +67,17 @@ const graph = {
               codeRepository: project.source,
               sameAs: project.site && project.site !== "/" ? project.site : undefined,
             }
-          : {
-              "@type": "ItemList",
-              itemListElement: projects.map((p, index) => ({
-                "@type": "ListItem",
-                position: index + 1,
-                name: p.title,
-                url: site.url + projectPath(p),
-              })),
-            },
+          : projectsIndex
+            ? {
+                "@type": "ItemList",
+                itemListElement: projects.map((p, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  name: p.title,
+                  url: site.url + projectPath(p),
+                })),
+              }
+            : person,
     },
   ],
 };
