@@ -124,6 +124,26 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     assert.match(heckzar, /Private repository/i);
   });
 
+  it("renders static All projects back link, paired Previous/Next links, and query-free canonical URL", () => {
+    const html = readDist("projects/g-helper-linux/index.html");
+    assert.match(
+      html,
+      /<a\b[^>]*href="\/projects\/"[^>]*data-project-back[^>]*>[\s\S]*?All projects[\s\S]*?<\/a>/i
+    );
+    assert.match(
+      html,
+      /<a\b[^>]*href="\/projects\/sinhala-explainer\/"[^>]*data-project-prev[^>]*>[\s\S]*?Previous project · Sinhala Explainer AI Suite[\s\S]*?<\/a>/i
+    );
+    assert.match(
+      html,
+      /<a\b[^>]*href="\/projects\/zenith\/"[^>]*data-project-next[^>]*>[\s\S]*?Next project · Zenith Habit Tracker[\s\S]*?<\/a>/i
+    );
+    assert.match(
+      html,
+      /<link\b[^>]*rel="canonical"[^>]*href="https:\/\/manuja\.dev\/projects\/g-helper-linux\/"/i
+    );
+  });
+
   it("includes sr-only new-tab and PDF warnings on every target=_blank link and preserves .sr-only in built CSS", () => {
     const walkFiles = (dir, ext) => {
       const out = [];
