@@ -8,8 +8,9 @@ This repository uses [Lefthook](https://github.com/evilmartians/lefthook), Astro
 
 ### Install Git Hooks
 
+`npm ci` installs Lefthook hooks automatically in local Git checkouts (skipped when `CI` is set). To manually re-sync hooks after editing `lefthook.yml` or resetting `.git/hooks`:
+
 ```sh
-npm ci
 npx lefthook install
 ```
 
@@ -40,7 +41,7 @@ npm test
 
 ### Verification Order
 
-1. `npm ci` — installs dependencies from `package-lock.json`.
+1. `npm ci` — installs dependencies from `package-lock.json` and activates local Git hooks outside CI.
 2. `npm run check` — runs `astro check` for Astro and TypeScript diagnostics.
 3. `npm run lint` — runs ESLint across JS, TS, and Astro files.
 4. `npm run format:check` — verifies Prettier formatting and LF line endings.
