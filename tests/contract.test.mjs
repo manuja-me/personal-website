@@ -385,6 +385,8 @@ describe("Seam 3 motion contract (dist/)", () => {
     for (const rel of htmlTargets) {
       const html = readDist(rel);
       assert.doesNotMatch(html, /\bm-enter\b/, `dist/${rel} must not reference m-enter`);
+      assert.doesNotMatch(html, /\bmo-js\b/, `dist/${rel} must not reference mo-js`);
+      assert.doesNotMatch(html, /\bmo-safe\b/, `dist/${rel} must not reference mo-safe`);
     }
     const homeHtml = readDist("index.html");
     assert.doesNotMatch(
@@ -392,8 +394,6 @@ describe("Seam 3 motion contract (dist/)", () => {
       /<section\b[^>]*id=["']hero["'][^>]*\bdata-enter\b/i,
       "dist/index.html #hero section must not have data-enter"
     );
-    assert.match(homeHtml, /\bmo-js\b/, "dist/index.html should keep mo-js for moments.js");
-    assert.match(homeHtml, /\bmo-safe\b/, "dist/index.html should keep mo-safe fallback timer");
 
     const sources = collectAllCssSources();
     const violations = [];

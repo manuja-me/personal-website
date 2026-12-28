@@ -71,8 +71,6 @@ const home = Astro.url.pathname === "/";
       } catch {
         // Ignore storage access errors in restricted contexts
       }
-      root.classList.add("mo-js");
-      setTimeout(() => root.classList.add("mo-safe"), 2500);
     </script>
     {import.meta.env.PROD && <script is:inline>
       if (location.hostname === "manuja.dev") {
