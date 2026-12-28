@@ -1,7 +1,6 @@
-const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
+import { prefersReducedMotion } from "./motion.ts";
 
-const reduced = (): boolean =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
 
 export function split(el: HTMLElement): HTMLElement[] {
   const words: HTMLElement[] = [];
@@ -114,7 +113,7 @@ export function mountWordHighlight(root: HTMLElement): { destroy?: () => void } 
   const words = split(text);
   root.dataset.momentMounted = "1";
 
-  if (reduced()) {
+  if (prefersReducedMotion()) {
     words.forEach((w) => w.classList.add("is-on"));
     root.classList.add("is-done");
     root.dataset.momentStill = "reduced";

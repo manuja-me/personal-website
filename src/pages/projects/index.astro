@@ -25,15 +25,14 @@ import { categories, projects } from "../../data/projects";
 </Layout>
 <script>
   import { applyProjectFilter, type FilterAnimationHandle } from "../../lib/projectFilter";
+  import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
 
   const filters = document.querySelector<HTMLElement>(".filters")!;
   const controls = filters.querySelectorAll<HTMLButtonElement>("button");
   const rows = document.querySelectorAll<HTMLElement>("[data-category]");
   const status = filters.querySelector<HTMLElement>("[role=status]")!;
   const activeAnimations = new Map<unknown, FilterAnimationHandle>();
-  const isReduced = () =>
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.motion === "off";
+  const isReduced = () => prefersReducedMotion() || isMotionOff();
 
   function filterProjects(animate: boolean) {
     applyProjectFilter({

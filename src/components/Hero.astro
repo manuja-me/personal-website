@@ -75,6 +75,8 @@ import profileImage from "../assets/profile.jpg";
   </div>
 </section>
 <script>
+  import { isHeadlessCapture, isMotionOff, prefersReducedMotion } from "../scripts/motion";
+
   const clock = document.querySelector<HTMLTimeElement>("#local-time")!;
   const format = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Colombo",
@@ -96,9 +98,7 @@ import profileImage from "../assets/profile.jpg";
   );
 
   const html = document.documentElement;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const shot = /HeadlessChrome/.test(navigator.userAgent) && html.dataset.motion !== "live";
-  if (!reduced && !shot && html.dataset.motion !== "off") {
+  if (!prefersReducedMotion() && !isHeadlessCapture(html) && !isMotionOff(html)) {
     const main = document.querySelector<SVGPathElement>(".sig-main");
     const flourish = document.querySelector<SVGPathElement>(".sig-flourish");
     const ease = "cubic-bezier(.22, 1, .36, 1)";

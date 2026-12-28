@@ -1,3 +1,4 @@
+import { isMotionOff } from "./motion";
 import { initReveals } from "./reveal";
 
 const html = document.documentElement;
@@ -88,7 +89,7 @@ function initWordHighlight() {
 /* ---------------------------------------------------------------- start */
 function init() {
   initNav();
-  if (html.dataset.motion !== "off") {
+  if (!isMotionOff(html)) {
     if (!html.hasAttribute("data-motion")) html.setAttribute("data-motion", "");
     try {
       initReveals();
