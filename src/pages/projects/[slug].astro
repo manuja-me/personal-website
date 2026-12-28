@@ -1,17 +1,30 @@
 ---
-import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Mail } from "@lucide/astro";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Mail, Star, Tag } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import ProjectArt from "../../components/projects/ProjectArt.astro";
 import { categories, projectPath, projects } from "../../data/projects";
+import { getGitHubRepoStats } from "../../lib/githubStats";
 
-export function getStaticPaths() {
-  return projects.map((project, index) => ({
-    params: { slug: project.slug },
-    props: { project, next: projects[(index + 1) % projects.length] },
-  }));
+export async function getStaticPaths() {
+  return Promise.all(
+    projects.map(async (project, index) => ({
+      params: { slug: project.slug },
+      props: {
+        project,
+        next: projects[(index + 1) % projects.length],
+        stats: await getGitHubRepoStats(project.source),
+      },
+    }))
+  );
 }
-const { project, next } = Astro.props;
+const { project, next, stats } = Astro.props;
 const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.source);
+const releaseTag = stats?.latestRelease ?? project.release;
+const releaseUrl = stats?.latestRelease && stats?.releaseUrl ? stats.releaseUrl : undefined;
+const showStars = Boolean(stats && stats.stars > 0);
+const showReleaseInStrip = Boolean(stats?.latestRelease && stats?.releaseUrl);
+const showUpdated = Boolean(stats?.updatedLabel);
+const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip || showUpdated));
 ---
 
 <Layout
@@ -25,9 +38,20 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     </a>
     <div class="intro">
       <div data-reveal>
-        <span>
+        <span class="eyebrow">
           {categories[project.category]}
-          {project.release && " · " + project.release}
+          {releaseTag && (
+            <>
+              {" · "}
+              {releaseUrl ? (
+                <a class="meta-link" href={releaseUrl} target="_blank" rel="noopener noreferrer">
+                  {releaseTag}
+                </a>
+              ) : (
+                releaseTag
+              )}
+            </>
+          )}
         </span>
         <h1>
           {project.title}
@@ -63,6 +87,40 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
             )}
           </div>
         ) : null}
+        {hasRepoMeta && stats && (
+          <div class="repo-meta">
+            {showStars && (
+              <span class="repo-meta__item">
+                <Star size={14} stroke-width={1.75} aria-hidden="true" />
+                {stats.stars.toLocaleString("en-US")} {stats.stars === 1 ? "star" : "stars"}
+              </span>
+            )}
+            {showStars && (showReleaseInStrip || showUpdated) && (
+              <span class="repo-meta__sep" aria-hidden="true">
+                ·
+              </span>
+            )}
+            {showReleaseInStrip && stats.releaseUrl && (
+              <span class="repo-meta__item">
+                <Tag size={14} stroke-width={1.75} aria-hidden="true" />
+                <a
+                  class="meta-link"
+                  href={stats.releaseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Release {stats.latestRelease}
+                </a>
+              </span>
+            )}
+            {showReleaseInStrip && showUpdated && (
+              <span class="repo-meta__sep" aria-hidden="true">
+                ·
+              </span>
+            )}
+            {showUpdated && <span>Updated {stats.updatedLabel}</span>}
+          </div>
+        )}
         {project.privateRepo && !project.source && (
           <div class="private">
             <Lock size={17} /> Private repository
@@ -117,6 +175,50 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+  }
+  .eyebrow {
+    font-size: 14px;
+    color: var(--copy);
+  }
+  .repo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--copy);
+    font-variant-numeric: tabular-nums;
+  }
+  .repo-meta__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .repo-meta__item :global(svg) {
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .repo-meta__sep {
+    color: var(--muted);
+  }
+  .meta-link {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+    transition:
+      color var(--m-out, 120ms) var(--m-ease, ease),
+      text-decoration-color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .meta-link:focus-visible {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .meta-link:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
   }
   .private {
     display: flex;
