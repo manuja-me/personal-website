@@ -25,7 +25,7 @@ const Title = archive ? "h2" : "h3";
           <Title>{item.title}</Title>
         </div>
         <p>{item.description}</p>
-        <ArrowUpRight size={28} stroke-width={1.5} />
+        <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
       </a>
     </li>
   ))}

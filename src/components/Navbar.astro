@@ -52,11 +52,11 @@ const links = [
     </nav>
     <div class="nav__actions">
       <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false">
-        <Moon size={20} class="moon" />
-        <Sun size={21} class="sun" />
+        <Moon size={20} class="moon" aria-hidden="true" focusable="false" />
+        <Sun size={21} class="sun" aria-hidden="true" focusable="false" />
       </button>
       <a class="btn btn--secondary resume" href="/resume.pdf" target="_blank" rel="noopener">
-        Résumé <ArrowUpRight size={17} />
+        Résumé <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
       </a>
     </div>
     <button
@@ -66,7 +66,7 @@ const links = [
       aria-controls="site-links"
       aria-expanded="false"
     >
-      <Menu size={21} />
+      <Menu size={21} aria-hidden="true" focusable="false" />
     </button>
   </div>
 </header>

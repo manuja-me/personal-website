@@ -673,3 +673,28 @@ describe("security.txt contract (dist/)", () => {
     assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
   });
 });
+
+describe("Decorative SVG accessibility contract (dist/)", () => {
+  it("hides every rendered SVG across all built HTML pages with aria-hidden='true'", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "no built HTML files found in dist/");
+
+    const violations = [];
+    for (const file of htmlFiles) {
+      const rel = path.relative(rootDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      const svgs = [...html.matchAll(/<svg\b[^>]*>/gi)];
+      for (const [tag] of svgs) {
+        if (!/\baria-hidden=["']true["']/i.test(tag)) {
+          violations.push(`${rel}: ${tag}`);
+        }
+      }
+    }
+
+    assert.deepEqual(
+      violations,
+      [],
+      `Found decorative <svg> elements missing aria-hidden="true":\n${violations.join("\n")}`
+    );
+  });
+});

@@ -23,10 +23,10 @@ import profileImage from "../assets/profile.jpg";
         </p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#projects">
-            View projects <ArrowDown size={18} />
+            View projects <ArrowDown size={18} aria-hidden="true" focusable="false" />
           </a>
           <a class="btn btn--secondary" href="#contact">
-            <Mail size={18} /> Get in touch
+            <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
           </a>
         </div>
       </div>
@@ -66,7 +66,7 @@ import profileImage from "../assets/profile.jpg";
     <div class="hero-meta">
       <Socials />
       <div class="location">
-        <Earth size={18} stroke-width={1.65} />
+        <Earth size={18} stroke-width={1.65} aria-hidden="true" focusable="false" />
         {siteConfig.location}
         <span aria-hidden="true"></span>
         <time id="local-time">UTC+05:30</time>
