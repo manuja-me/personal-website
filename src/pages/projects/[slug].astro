@@ -54,10 +54,8 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
             </>
           )}
         </span>
-        <h1>
-          {project.title}
-          <span class="period">.</span>
-        </h1>
+        <!-- prettier-ignore -->
+        <h1>{project.title}<span class="period">.</span></h1>
         <p>{project.description}</p>
         <div class="btn-row">
           {project.site && (
