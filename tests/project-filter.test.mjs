@@ -288,3 +288,167 @@ test("keeps newer handle when rapid re-filtering cancels an earlier animation", 
   await Promise.resolve();
   assert.equal(activeAnimations.size, 0);
 });
+
+function makeRichRow(category, { search = "", stack = "", withAnimate = true } = {}) {
+  const row = makeRow(category, { withAnimate });
+  row.dataset.search = search;
+  row.dataset.stack = stack;
+  return row;
+}
+
+test("filters rows by keyword query, tech stack, and combined category + query", () => {
+  const controls = [
+    makeControl("all"),
+    makeControl("linux"),
+    makeControl("web"),
+    makeControl("security"),
+    makeControl("ai"),
+  ];
+  const rows = [
+    makeRichRow("linux", {
+      search: "g-helper linux native utility asus rust gtk4",
+      stack: "rust|gtk4|libadwaita|cairo",
+    }),
+    makeRichRow("security", {
+      search: "vulnradar desktop web security headers rust tauri svelte sqlite",
+      stack: "rust|tauri|svelte|tailwind css|sqlite",
+    }),
+    makeRichRow("ai", {
+      search: "synapse mcq studio pdf flashcards rust tauri react",
+      stack: "rust|tauri|react|tailwind css",
+    }),
+    makeRichRow("web", {
+      search: "kumana guest booking next.js react prisma postgresql",
+      stack: "next.js|react|prisma|postgresql|tailwind css",
+    }),
+    makeRichRow("security", {
+      search: "heckzar web inspector browser extension javascript manifest v3",
+      stack: "javascript|manifest v3|web apis",
+    }),
+  ];
+  const status = { textContent: "" };
+  const emptyState = { hidden: true };
+
+  // Case-insensitive keyword query
+  const rustRes = applyProjectFilter({
+    category: null,
+    query: "Rust",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(rustRes, { selectedKey: "all", visibleCount: 3, animatedCount: 0 });
+  assert.deepEqual(
+    rows.map((r) => r.hidden),
+    [false, false, false, true, true]
+  );
+  assert.equal(status.textContent, "3 projects");
+  assert.equal(emptyState.hidden, true);
+
+  // Combined category + keyword query (Security + Tauri -> VulnRadar only)
+  const securityTauri = applyProjectFilter({
+    category: "security",
+    query: "Tauri",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(securityTauri, { selectedKey: "security", visibleCount: 1, animatedCount: 0 });
+  assert.deepEqual(
+    rows.map((r) => r.hidden),
+    [true, false, true, true, true]
+  );
+  assert.equal(status.textContent, "1 project");
+  assert.equal(emptyState.hidden, true);
+
+  // Exact ?tech= matching (case-insensitive, does not partial-match Java -> JavaScript)
+  const nextRes = applyProjectFilter({
+    category: "all",
+    tech: "Next.js",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(nextRes, { selectedKey: "all", visibleCount: 1, animatedCount: 0 });
+  assert.deepEqual(
+    rows.map((r) => r.hidden),
+    [true, true, true, false, true]
+  );
+  assert.equal(status.textContent, "1 project");
+
+  const javaFalsePositive = applyProjectFilter({
+    category: "all",
+    tech: "Java",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.equal(javaFalsePositive.visibleCount, 0);
+  assert.equal(status.textContent, "0 projects");
+  assert.equal(emptyState.hidden, false);
+});
+
+test("toggles empty state and respects reduced motion with active search filters", () => {
+  const controls = [makeControl("all"), makeControl("web")];
+  const rows = [
+    makeRichRow("web", { search: "zenith habit tracker next.js", stack: "next.js|react" }),
+    makeRichRow("web", { search: "personal portfolio astro", stack: "astro|typescript" }),
+  ];
+  const status = { textContent: "" };
+  const emptyState = { hidden: true };
+  const activeAnimations = new Map();
+
+  // Animate all visible rows first
+  applyProjectFilter({
+    category: "all",
+    query: null,
+    controls,
+    rows,
+    status,
+    emptyState,
+    animate: true,
+    reduced: false,
+    activeAnimations,
+  });
+  assert.equal(activeAnimations.size, 2);
+  const initialHandles = rows.map((r) => activeAnimations.get(r));
+
+  // Non-matching query cancels in-flight animations and shows empty state
+  const emptyRes = applyProjectFilter({
+    category: "all",
+    query: "nonexistent-framework",
+    controls,
+    rows,
+    status,
+    emptyState,
+    animate: true,
+    reduced: false,
+    activeAnimations,
+  });
+  assert.deepEqual(emptyRes, { selectedKey: "all", visibleCount: 0, animatedCount: 0 });
+  assert.ok(initialHandles.every((h) => h.cancelled === true));
+  assert.equal(activeAnimations.size, 0);
+  assert.equal(status.textContent, "0 projects");
+  assert.equal(emptyState.hidden, false);
+
+  // Reduced motion skips row animations when matching rows return
+  const reducedRes = applyProjectFilter({
+    category: "all",
+    query: "astro",
+    controls,
+    rows,
+    status,
+    emptyState,
+    animate: true,
+    reduced: true,
+    activeAnimations,
+  });
+  assert.deepEqual(reducedRes, { selectedKey: "all", visibleCount: 1, animatedCount: 0 });
+  assert.equal(activeAnimations.size, 0);
+  assert.equal(emptyState.hidden, true);
+  assert.equal(status.textContent, "1 project");
+});

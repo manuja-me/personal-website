@@ -9,16 +9,67 @@ export interface FilterAnimationHandle {
 }
 
 export interface FilterRow {
-  dataset: { category?: string };
+  dataset: { category?: string; search?: string; stack?: string };
   hidden: boolean;
   animate?: (keyframes: Keyframe[], options?: KeyframeAnimationOptions) => FilterAnimationHandle;
 }
 
+export interface ProjectSearchFields {
+  title: string;
+  description: string;
+  categoryLabel: string;
+  platform?: string;
+  stack: readonly string[];
+}
+
+export function buildProjectSearchText({
+  title,
+  description,
+  categoryLabel,
+  platform,
+  stack,
+}: ProjectSearchFields): string {
+  return [title, description, categoryLabel, platform ?? "", ...stack]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+export function buildProjectStackValue(stack: readonly string[]): string {
+  return stack
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+    .join("|");
+}
+
+export function matchesProjectQuery(searchText: string | undefined, query: string | null): boolean {
+  const normalized = (query ?? "").trim().toLowerCase();
+  if (!normalized) return true;
+  const haystack = (searchText ?? "").toLowerCase();
+  return normalized
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((term) => haystack.includes(term));
+}
+
+export function matchesProjectTech(stackValue: string | undefined, tech: string | null): boolean {
+  const normalized = (tech ?? "").trim().toLowerCase();
+  if (!normalized) return true;
+  const tokens = (stackValue ?? "")
+    .split(/[|,]/)
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+  return tokens.includes(normalized);
+}
+
 export interface ApplyProjectFilterOptions {
   category: string | null;
+  query?: string | null;
+  tech?: string | null;
   controls: ArrayLike<FilterControl>;
   rows: ArrayLike<FilterRow>;
   status: { textContent: string | null };
+  emptyState?: { hidden: boolean } | null;
   animate?: boolean;
   reduced?: boolean;
   staggerMs?: number;
@@ -34,9 +85,12 @@ export interface ApplyProjectFilterResult {
 
 export function applyProjectFilter({
   category,
+  query = null,
+  tech = null,
   controls,
   rows,
   status,
+  emptyState = null,
   animate = false,
   reduced = false,
   staggerMs = 40,
@@ -55,12 +109,18 @@ export function applyProjectFilter({
       prev.cancel();
       activeAnimations.delete(row);
     }
-    const visible = selectedKey === "all" || selectedKey === row.dataset.category;
+    const matchesCategory = selectedKey === "all" || selectedKey === row.dataset.category;
+    const matchesQuery = matchesProjectQuery(row.dataset.search, query);
+    const matchesTech = matchesProjectTech(row.dataset.stack, tech);
+    const visible = matchesCategory && matchesQuery && matchesTech;
     row.hidden = !visible;
     if (visible) visibleRows.push(row);
   }
 
   status.textContent = visibleRows.length === 1 ? "1 project" : `${visibleRows.length} projects`;
+  if (emptyState) {
+    emptyState.hidden = visibleRows.length > 0;
+  }
 
   let animatedCount = 0;
   if (animate && !reduced) {
