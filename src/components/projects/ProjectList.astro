@@ -1,6 +1,7 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowUpRight, Star } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
+import { getGitHubRepoStats } from "../../lib/githubStats";
 import ProjectArt from "./ProjectArt.astro";
 interface Props {
   items: Project[];
@@ -8,27 +9,61 @@ interface Props {
 }
 const { items, archive = false } = Astro.props;
 const Title = archive ? "h2" : "h3";
+const rows = await Promise.all(
+  items.map(async (item) => ({
+    item,
+    stats: await getGitHubRepoStats(item.source),
+  }))
+);
 ---
 
 <ul class:list={["work-list", { archive }]}>
-  {items.map((item) => (
-    <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
-      <a class="project-link" href={projectPath(item)}>
-        <div class="thumbnail">
-          <ProjectArt project={item} />
-        </div>
-        <div class="name">
-          <span>
-            {categories[item.category]}
-            {archive && item.release && " · " + item.release}
-          </span>
-          <Title>{item.title}</Title>
-        </div>
-        <p>{item.description}</p>
-        <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
-      </a>
-    </li>
-  ))}
+  {rows.map(({ item, stats }) => {
+    const releaseTag = stats?.latestRelease ?? item.release;
+    const showStars = Boolean(stats && stats.stars > 0);
+    const updatedLabel = stats?.updatedLabel;
+    return (
+      <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
+        <a class="project-link" href={projectPath(item)}>
+          <div class="thumbnail">
+            <ProjectArt project={item} />
+          </div>
+          <div class="name">
+            <span class="meta">
+              <span>{categories[item.category]}</span>
+              {releaseTag && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{releaseTag}</span>
+                </>
+              )}
+              {showStars && stats && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    class="meta-stars"
+                    aria-label={`${stats.stars.toLocaleString("en-US")} ${stats.stars === 1 ? "star" : "stars"}`}
+                  >
+                    <Star size={12} stroke-width={1.9} aria-hidden="true" focusable="false" />
+                    {stats.stars.toLocaleString("en-US")}
+                  </span>
+                </>
+              )}
+              {updatedLabel && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {updatedLabel}</span>
+                </>
+              )}
+            </span>
+            <Title>{item.title}</Title>
+          </div>
+          <p>{item.description}</p>
+          <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
+        </a>
+      </li>
+    );
+  })}
 </ul>
 <style>
   .work-list {
@@ -52,11 +87,23 @@ const Title = archive ? "h2" : "h3";
     align-items: center;
     gap: clamp(24px, 3vw, 56px);
   }
-  .name span {
-    display: block;
+  .name .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em;
     margin-bottom: 8px;
     font-size: 0.875rem;
     color: var(--copy);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .meta-stars :global(svg) {
+    flex-shrink: 0;
   }
   .name :is(h2, h3) {
     font-size: var(--t-h3);
@@ -143,7 +190,7 @@ const Title = archive ? "h2" : "h3";
     .name :is(h2, h3) {
       font-size: 1.5rem;
     }
-    .name span {
+    .name .meta {
       font-size: 0.8125rem;
       margin-bottom: 4px;
     }
