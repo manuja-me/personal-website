@@ -185,9 +185,9 @@ describe("Seam 3 motion contract (dist/)", () => {
     assert.match(combined, /prefers-reduced-motion/i, "built CSS missing prefers-reduced-motion");
   });
 
-  it("does not swap theme or footer copy icons using display: none", () => {
+  it("does not swap theme, nav toggle, or footer copy icons using display: none", () => {
     const sources = collectAllCssSources();
-    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon)\b/;
+    const iconSwapSelector = /\.(sun|moon|copy-icon|check-icon|menu-icon|close-icon)\b/;
     const violations = [];
     for (const { name, css } of sources) {
       for (const { selector, body } of findRules(css)) {
@@ -201,6 +201,53 @@ describe("Seam 3 motion contract (dist/)", () => {
       [],
       `Icon swap rules still use display: none:\n${violations.join("\n")}`
     );
+  });
+
+  it("renders SSR Lucide menu and close icons in .nav__toggle and swaps them via CSS without innerHTML", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      const toggleMatch = html.match(
+        /<button\b[^>]*class=["'][^"']*\bnav__toggle\b[^"']*["'][^>]*>([\s\S]*?)<\/button>/i
+      );
+      assert.ok(toggleMatch, `dist/${rel} missing .nav__toggle button`);
+      const toggleHtml = toggleMatch[1];
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bmenu-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .menu-icon SVG`
+      );
+      assert.match(
+        toggleHtml,
+        /<svg\b[^>]*class=["'][^"']*\bclose-icon\b[^"']*["'][^>]*>/i,
+        `dist/${rel} .nav__toggle missing SSR .close-icon SVG`
+      );
+    }
+
+    const combinedCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?false["']?\]\s+\.close-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="false"] .close-icon rule'
+    );
+    assert.match(
+      combinedCss,
+      /\.nav__toggle\[aria-expanded=["']?true["']?\]\s+\.menu-icon\b/,
+      'built CSS missing .nav__toggle[aria-expanded="true"] .menu-icon rule'
+    );
+
+    const jsFiles = walkFiles(path.join(distDir, "_astro"), ".js");
+    assert.ok(jsFiles.length > 0, "no built JS bundles found in dist/_astro/");
+    for (const file of jsFiles) {
+      const rel = path.relative(rootDir, file);
+      const code = fs.readFileSync(file, "utf8");
+      assert.doesNotMatch(
+        code,
+        /\.innerHTML\b/,
+        `${rel} mutates innerHTML instead of swapping SSR icons with CSS`
+      );
+    }
   });
 
   it("bundles all stylesheets under /_astro/ with zero /assets/*.css links and stays within gzipped budget", () => {
@@ -237,11 +284,59 @@ describe("Seam 3 motion contract (dist/)", () => {
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
-    const budgetBytes = 20 * 1024;
+    const budgetBytes = 10 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
     );
+  });
+
+  it("prunes dead template selectors from built CSS while preserving active state and theme selectors", () => {
+    const cssFiles = walkFiles(path.join(distDir, "_astro"), ".css");
+    assert.ok(cssFiles.length > 0, "no built CSS files found in dist/_astro/");
+
+    const combinedCss = cssFiles
+      .map((f) => stripCssComments(fs.readFileSync(f, "utf8")))
+      .join("\n");
+
+    const deadSelectors = [
+      /data-type\s*=\s*["']?place\b/i,
+      /data-tone\b/i,
+      /data-radius\s*=\s*["']?(?:sharp|round)\b/i,
+      /data-ground\b/i,
+      /data-buttons\s*=\s*["']?(?:arrow|block)\b/i,
+      /\.photo-band\b/,
+      /\.nav--split\b/,
+      /(?:^|[,}\s])\.link(?:\b|:)/,
+      /(?:^|[,}\s])\.footer(?:\b|:)/,
+      /(?:^|[,}\s])\.card(?:\s|\{|h3)/,
+    ];
+    for (const pattern of deadSelectors) {
+      assert.doesNotMatch(
+        combinedCss,
+        pattern,
+        `Built CSS still contains dead template selector matching ${pattern}`
+      );
+    }
+
+    const activeSelectors = [
+      /\[data-theme=["']?dark["']?\]/,
+      /\[data-buttons=["']?tonal["']?\]/,
+      /\[aria-current=["']?page["']?\]/,
+      /\[aria-pressed=["']?true["']?\]/,
+      /\.is-open\b/,
+      /\.nav-locked\b/,
+      /\.m-reveal-ready\b/,
+      /\.is-revealed\b/,
+      /\.copied\b/,
+    ];
+    for (const pattern of activeSelectors) {
+      assert.match(
+        combinedCss,
+        pattern,
+        `Built CSS is missing required active selector matching ${pattern}`
+      );
+    }
   });
 
   it("loads all first-party CSS and JS from hashed /_astro/* with zero /assets/* references across all built HTML", () => {
@@ -415,6 +510,26 @@ describe("Seam 3 motion contract (dist/)", () => {
       violations,
       [],
       `Built CSS hides hero h1 at opacity: 0:\n${violations.join("\n")}`
+    );
+  });
+
+  it("keeps hero metadata social links visible instead of hiding .networks with display: none", () => {
+    const sources = collectAllCssSources();
+    const violations = [];
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.hero-meta\b[^,{]*\.networks\b/i.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          violations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+      }
+    }
+    assert.deepEqual(
+      violations,
+      [],
+      `Built CSS hides hero metadata social links:\n${violations.join("\n")}`
     );
   });
 });
@@ -873,5 +988,30 @@ describe("Deferred analytics loader contract (dist/)", () => {
     assert.equal(previewRun.windowObj.dataLayer, undefined);
     assert.equal(previewRun.appendedTags.length, 0);
     assert.equal(previewRun.listeners.size, 0);
+  });
+});
+
+describe("Decorative SVG accessibility contract (dist/)", () => {
+  it("hides every rendered SVG across all built HTML pages with aria-hidden='true'", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "no built HTML files found in dist/");
+
+    const violations = [];
+    for (const file of htmlFiles) {
+      const rel = path.relative(rootDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      const svgs = [...html.matchAll(/<svg\b[^>]*>/gi)];
+      for (const [tag] of svgs) {
+        if (!/\baria-hidden=["']true["']/i.test(tag)) {
+          violations.push(`${rel}: ${tag}`);
+        }
+      }
+    }
+
+    assert.deepEqual(
+      violations,
+      [],
+      `Found decorative <svg> elements missing aria-hidden="true":\n${violations.join("\n")}`
+    );
   });
 });
