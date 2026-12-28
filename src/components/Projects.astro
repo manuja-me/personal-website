@@ -11,7 +11,7 @@ import ProjectList from "./projects/ProjectList.astro";
         Selected projects<span class="period">.</span>
       </h2>
       <a class="inline-link m-link" href="/projects/">
-        All projects <ArrowRight size={18} />
+        All projects <ArrowRight size={18} aria-hidden="true" focusable="false" />
       </a>
     </div>
     <ProjectList items={projects.filter((p) => p.featured).slice(0, 3)} />

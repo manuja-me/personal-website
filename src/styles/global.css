@@ -79,8 +79,8 @@ html[data-type] {
   --hgap: clamp(40px, 7.5svh, 84px);
   --hpadb: 24px;
   --copy: color-mix(in srgb, var(--ink) 73%, var(--bg));
-  --t-h2: clamp(42px, 5vw, 76px);
-  --t-h3: clamp(24px, 2.6vw, 38px);
+  --t-h2: clamp(2.625rem, 2.02rem + 2.47vw, 4.75rem);
+  --t-h3: clamp(1.5rem, 1.245rem + 1.043vw, 2.375rem);
 }
 
 h1,
@@ -115,6 +115,9 @@ html .btn {
   gap: 12px;
   text-decoration: none;
 }
+html .btn svg {
+  flex-shrink: 0;
+}
 html[data-buttons] .btn.btn--secondary {
   background: var(--bg);
   border: 1px solid var(--control-border);
@@ -134,7 +137,7 @@ html .nav__logo svg {
   gap: clamp(8px, 1.4vw, 24px);
 }
 .nav .nav__link {
-  height: 44px;
+  min-height: 44px;
   color: var(--copy);
 }
 .nav .nav__link:is(:hover, [aria-current]) {
@@ -151,7 +154,7 @@ html .nav__logo svg {
   gap: 20px;
 }
 .nav .nav__actions .resume {
-  height: 44px;
+  min-height: 44px;
   padding-inline: 21px;
   gap: 10px;
 }
@@ -257,7 +260,7 @@ main > .inner-page {
   min-height: 85svh;
 }
 .inner-page h1 {
-  font-size: clamp(50px, 6.6vw, 96px);
+  font-size: clamp(3.125rem, 2.18rem + 3.875vw, 6rem);
   letter-spacing: -0.054em;
   line-height: 1;
   text-wrap: pretty;
@@ -308,7 +311,7 @@ main > .inner-page {
   }
   .nav .nav__actions .resume {
     padding-inline: 15px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   html .nav__logo svg {
     height: 28px;
@@ -317,7 +320,7 @@ main > .inner-page {
     gap: 20px;
   }
   html .btn {
-    font-size: 14px;
+    font-size: 0.875rem;
     padding-inline: 16px;
     gap: 8px;
   }
