@@ -673,3 +673,55 @@ describe("security.txt contract (dist/)", () => {
     assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
   });
 });
+
+describe("Theme preference and mobile menu toggle contract (dist/)", () => {
+  it("falls back to prefers-color-scheme: dark in built HTML and sets an action-oriented default aria-label", () => {
+    for (const rel of htmlTargets) {
+      const html = readDist(rel);
+      assert.match(
+        html,
+        /matchMedia\(["']\(prefers-color-scheme:\s*dark\)["']\)\.matches/,
+        `dist/${rel} inline theme script missing prefers-color-scheme: dark fallback`
+      );
+      assert.match(
+        html,
+        /<button\b[^>]*class="theme"[^>]*aria-label="Switch to dark mode"/,
+        `dist/${rel} theme toggle button missing default aria-label="Switch to dark mode"`
+      );
+    }
+  });
+
+  it("keeps .nav.is-open .nav__actions .theme visible in built CSS with two-column mobile footer layout", () => {
+    const sources = collectAllCssSources();
+    const hiddenViolations = [];
+    let hasTwoColumnActions = false;
+
+    for (const { name, css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /\.nav\.is-open\s+\.nav__actions\s+\.theme\b/.test(selector) &&
+          /\bdisplay\s*:\s*none\b/i.test(body)
+        ) {
+          hiddenViolations.push(`${name}: ${selector} { ${body.trim()} }`);
+        }
+        if (
+          /\.nav\.is-open\s+\.nav__actions\b/.test(selector) &&
+          !/\.nav\.is-open\s+\.nav__actions\s+/.test(selector) &&
+          /\bgrid-template-columns\s*:\s*auto\s+1fr\b/i.test(body)
+        ) {
+          hasTwoColumnActions = true;
+        }
+      }
+    }
+
+    assert.deepEqual(
+      hiddenViolations,
+      [],
+      `Built CSS still hides .theme in open mobile menu:\n${hiddenViolations.join("\n")}`
+    );
+    assert.ok(
+      hasTwoColumnActions,
+      "Built CSS missing grid-template-columns: auto 1fr on .nav.is-open .nav__actions"
+    );
+  });
+});

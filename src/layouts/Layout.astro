@@ -64,10 +64,17 @@ const home = Astro.url.pathname === "/";
     </noscript>
     <script is:inline>
       const root = document.documentElement;
+      let stored = null;
       try {
-        if (localStorage.getItem("theme") === "dark") root.dataset.theme = "dark";
+        stored = localStorage.getItem("theme");
       } catch {
         // Ignore storage access errors in restricted contexts
+      }
+      if (
+        stored === "dark" ||
+        (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        root.dataset.theme = "dark";
       }
     </script>
     {import.meta.env.PROD && <script is:inline>
