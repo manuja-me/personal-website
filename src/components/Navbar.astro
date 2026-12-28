@@ -1,9 +1,10 @@
 ---
-import { ArrowUpRight, Menu, Moon, Sun } from "@lucide/astro";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "@lucide/astro";
 const home = Astro.url.pathname === "/";
 const links = [
   ["Home", "hero"],
   ["Projects", "projects"],
+  ["Writing", "writing"],
   ["About", "about"],
   ["Contact", "contact"],
 ];
@@ -27,19 +28,22 @@ const links = [
             class="nav__link"
             data-section={id}
             href={
-              home || id === "contact"
-                ? "#" + id
-                : id === "projects"
-                  ? "/projects/"
-                  : id === "hero"
-                    ? "/"
-                    : "/#" + id
+              id === "writing"
+                ? "/writing/"
+                : home || id === "contact"
+                  ? "#" + id
+                  : id === "projects"
+                    ? "/projects/"
+                    : id === "hero"
+                      ? "/"
+                      : "/#" + id
             }
             aria-current={
               (
                 home
                   ? id === "hero"
-                  : id === "projects" && Astro.url.pathname.startsWith("/projects")
+                  : (id === "projects" && Astro.url.pathname.startsWith("/projects")) ||
+                    (id === "writing" && Astro.url.pathname.startsWith("/writing"))
               )
                 ? "page"
                 : undefined
@@ -56,7 +60,8 @@ const links = [
         <Sun size={21} class="sun" aria-hidden="true" focusable="false" />
       </button>
       <a class="btn btn--secondary resume" href="/resume.pdf" target="_blank" rel="noopener">
-        Résumé <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
+        Résumé<span class="sr-only"> (PDF, opens in new tab)</span>
+        <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
       </a>
     </div>
     <button
@@ -66,7 +71,8 @@ const links = [
       aria-controls="site-links"
       aria-expanded="false"
     >
-      <Menu size={21} aria-hidden="true" focusable="false" />
+      <Menu size={21} class="menu-icon" aria-hidden="true" focusable="false" />
+      <X size={21} class="close-icon" aria-hidden="true" focusable="false" />
     </button>
   </div>
 </header>

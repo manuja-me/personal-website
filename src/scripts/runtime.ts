@@ -10,10 +10,6 @@ export function initNav(doc: Document = document, win: Window = window) {
   const toggle = nav.querySelector<HTMLButtonElement>(".nav__toggle");
   const bar = nav.querySelector<HTMLElement>(".nav__bar");
   const outsideHeaderItems = nav.querySelectorAll<HTMLElement>(".skip-link, .nav__logo");
-  const bars =
-    '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  const cross =
-    '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
   const isVisibleFocusable = (el: HTMLElement) => {
     if (el.inert || el.hidden || el.closest("[inert], [hidden]")) return false;
@@ -32,7 +28,6 @@ export function initNav(doc: Document = document, win: Window = window) {
     if (toggle) {
       toggle.setAttribute("aria-expanded", String(open));
       toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      toggle.innerHTML = open ? cross : bars;
     }
     if (bar) {
       if (open) {

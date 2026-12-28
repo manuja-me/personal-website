@@ -49,26 +49,30 @@ function extractHtml(content) {
   };
 }
 
-function extractTs(content) {
+function extractScript(content) {
   const classes = new Set();
-  const classListRe = /\bclassList\.(?:add|remove|toggle|contains)\(\s*["']([^"']+)["']/g;
-  let m;
-  while ((m = classListRe.exec(content)) !== null) {
-    for (const cls of m[1].split(/\s+/)) {
+  const attrNames = new Set();
+  const attrValues = new Set();
+
+  for (const match of content.matchAll(
+    /(?:classList\.(?:add|remove|toggle|contains)\(|className\s*=\s*)["']([^"']+)["']/g
+  )) {
+    for (const cls of match[1].split(/\s+/)) {
       if (cls) classes.add(cls);
     }
   }
-  const classNameRe = /\bclassName\s*=\s*["']([^"']+)["']/g;
-  while ((m = classNameRe.exec(content)) !== null) {
-    for (const cls of m[1].split(/\s+/)) {
-      if (cls) classes.add(cls);
-    }
+  for (const match of content.matchAll(
+    /(?:set|get|has|remove)Attribute\(\s*["']([a-zA-Z_:][a-zA-Z0-9_.:-]*)["'](?:\s*,\s*["']([^"']*)["'])?/g
+  )) {
+    attrNames.add(match[1].toLowerCase());
+    if (match[2]) attrValues.add(match[2]);
   }
+
   return {
     tags: [],
     classes: [...classes],
     ids: [],
-    attributes: { names: [], values: [] },
+    attributes: { names: [...attrNames], values: [...attrValues] },
     undetermined: [],
   };
 }
@@ -84,7 +88,7 @@ function purgeCssIntegration() {
           css: [path.join(distDir, "_astro/*.css")],
           extractors: [
             { extractor: extractHtml, extensions: ["html"] },
-            { extractor: extractTs, extensions: ["ts"] },
+            { extractor: extractScript, extensions: ["ts"] },
           ],
           safelist: {
             standard: [
