@@ -2,6 +2,7 @@
 import { getImage } from "astro:assets";
 import { siteConfig as site, skills } from "../data/site";
 import { projects, projectPath, type Project } from "../data/projects";
+import { getProjectMedia } from "../data/projectMedia";
 import profileImage from "../assets/profile.jpg";
 interface ArticleMetadata {
   title: string;
@@ -31,7 +32,22 @@ const {
   noindex,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
-const share = site.url + "/share.jpg";
+const media = getProjectMedia(project);
+const socialImageSource = media.ogImage
+  ? "src" in media.ogImage
+    ? media.ogImage.src
+    : media.ogImage
+  : media.image?.src;
+const optimizedShare = socialImageSource
+  ? await getImage({ src: socialImageSource, format: "jpg", width: 1200 })
+  : undefined;
+const share = optimizedShare ? new URL(optimizedShare.src, site.url).href : site.url + "/share.jpg";
+const shareAlt = socialImageSource
+  ? ((media.ogImage && "alt" in media.ogImage ? media.ogImage.alt : undefined) ??
+    media.image?.alt ??
+    project?.title ??
+    site.title)
+  : site.title;
 const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
 const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
@@ -71,6 +87,7 @@ const pageNode = article
               author: person,
               description,
               url: canonical,
+              image: socialImageSource ? share : undefined,
               operatingSystem: project.platform,
               codeRepository: project.source,
               sameAs: project.site && project.site !== "/" ? project.site : undefined,
@@ -151,7 +168,7 @@ const graph = {
   <meta property="article:modified_time" content={article.updatedAt.toISOString()} />
 )}
 <meta property="og:image" content={share} />
-<meta property="og:image:alt" content={site.title} />
+<meta property="og:image:alt" content={shareAlt} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:creator" content="@manuja_me" />
 <meta name="twitter:image" content={share} />

@@ -926,7 +926,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
       {
         rel: "index.html",
         expectedCards: true,
-        minArtSvgs: 3,
+        minArtSvgs: 0,
         maxArtChildNodes: 15,
         maxArtBytes: 27_000,
         maxHtmlBytes: 95_000,
@@ -934,13 +934,21 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
       {
         rel: "projects/index.html",
         expectedCards: true,
-        minArtSvgs: 13,
+        minArtSvgs: 10,
         maxArtChildNodes: 40,
         maxArtBytes: 38_000,
         maxHtmlBytes: 120_000,
       },
       {
         rel: "projects/zenith/index.html",
+        expectedCards: false,
+        minArtSvgs: 0,
+        maxArtChildNodes: 10,
+        maxArtBytes: 22_000,
+        maxHtmlBytes: 65_000,
+      },
+      {
+        rel: "projects/linux-configs/index.html",
         expectedCards: false,
         minArtSvgs: 1,
         maxArtChildNodes: 10,
@@ -964,10 +972,14 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
           html,
           /<a\b[^>]*class=["'][^"']*\bproject-link\b[^"']*["']/gi
         );
+        const mediaPictureCount = countMatches(
+          html,
+          /<picture\b[^>]*class=["'][^"']*\bproject-media\b[^"']*["']/gi
+        );
         assert.equal(
-          artSvgs.length,
+          artSvgs.length + mediaPictureCount,
           cardCount,
-          `dist/${budget.rel} has ${cardCount} project cards but ${artSvgs.length} .art <svg> elements`
+          `dist/${budget.rel} has ${cardCount} project cards but ${artSvgs.length} .art <svg> and ${mediaPictureCount} .project-media <picture> elements`
         );
       }
 

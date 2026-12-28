@@ -1,15 +1,20 @@
 ---
 import { ArrowUpRight, Lock, Star } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
+import { getProjectMedia } from "../../data/projectMedia";
 import { buildProjectSearchText, buildProjectStackValue } from "../../lib/projectFilter";
 import { getGitHubRepoStats } from "../../lib/githubStats";
-import ProjectArt from "./ProjectArt.astro";
+import ProjectMedia from "./ProjectMedia.astro";
 interface Props {
   items: Project[];
   archive?: boolean;
 }
 const { items, archive = false } = Astro.props;
 const Title = archive ? "h2" : "h3";
+const widths = archive ? [160, 320, 480] : [240, 480, 720];
+const sizes = archive
+  ? "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 92px"
+  : "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 270px";
 const rows = await Promise.all(
   items.map(async (item) => ({
     item,
@@ -44,8 +49,8 @@ const rows = await Promise.all(
         data-reveal={!archive ? "" : undefined}
       >
         <div class="row">
-          <div class="thumb">
-            <ProjectArt project={item} />
+          <div class:list={["thumb", { "thumb--framed": Boolean(getProjectMedia(item).image) }]}>
+            <ProjectMedia project={item} widths={widths} sizes={sizes} />
           </div>
           <div class="name">
             <span class="meta">
@@ -271,10 +276,13 @@ const rows = await Promise.all(
     overflow: clip;
     aspect-ratio: 2.05;
   }
+  .work-list .thumb--framed {
+    border: 1px solid var(--line);
+  }
   .work-list .row > svg {
     transition: transform 180ms var(--e);
   }
-  .work-list .thumb svg {
+  .work-list .thumb :is(svg, img) {
     transition: transform var(--m-image-out, 400ms) var(--e);
   }
   .work-list .action-link:focus-visible,
@@ -284,7 +292,7 @@ const rows = await Promise.all(
   .work-list .row:has(.project-link:focus-visible) > svg {
     transform: translate(3px, -3px);
   }
-  .work-list .row:has(.project-link:focus-visible) .thumb svg {
+  .work-list .row:has(.project-link:focus-visible) .thumb :is(svg, img) {
     transform: scale(1.03);
     transition-duration: var(--ti);
   }
@@ -299,7 +307,7 @@ const rows = await Promise.all(
     .work-list .row:has(.project-link:hover) > svg {
       transform: translate(3px, -3px);
     }
-    .work-list .row:has(.project-link:hover) .thumb svg {
+    .work-list .row:has(.project-link:hover) .thumb :is(svg, img) {
       transform: scale(1.03);
       transition-duration: var(--ti);
     }

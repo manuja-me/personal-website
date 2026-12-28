@@ -1,9 +1,17 @@
+import type { ImageMetadata } from "astro";
+
 export const categories = {
   linux: "Linux & systems",
   web: "Web apps",
   security: "Security",
   ai: "AI",
 };
+
+export interface ProjectImage {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+}
 
 export interface Project {
   slug: string;
@@ -18,6 +26,9 @@ export interface Project {
   privateRepo?: boolean;
   platform?: string;
   release?: string;
+  image?: ProjectImage;
+  gallery?: ProjectImage[];
+  ogImage?: ImageMetadata | ProjectImage;
   related?: {
     label: string;
     href: string;
