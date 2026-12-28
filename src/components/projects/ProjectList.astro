@@ -1,6 +1,7 @@
 ---
 import { ArrowUpRight, Star } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
+import { buildProjectSearchText, buildProjectStackValue } from "../../lib/projectFilter";
 import { getGitHubRepoStats } from "../../lib/githubStats";
 import ProjectArt from "./ProjectArt.astro";
 interface Props {
@@ -19,18 +20,32 @@ const rows = await Promise.all(
 
 <ul class:list={["work-list", { archive }]}>
   {rows.map(({ item, stats }) => {
+    const categoryLabel = categories[item.category];
+    const searchText = buildProjectSearchText({
+      title: item.title,
+      description: item.description,
+      categoryLabel,
+      platform: item.platform,
+      stack: item.stack,
+    });
+    const stackValue = buildProjectStackValue(item.stack);
     const releaseTag = stats?.latestRelease ?? item.release;
     const showStars = Boolean(stats && stats.stars > 0);
     const updatedLabel = stats?.updatedLabel;
     return (
-      <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
+      <li
+        data-category={item.category}
+        data-search={archive ? searchText : undefined}
+        data-stack={archive ? stackValue : undefined}
+        data-reveal={!archive ? "" : undefined}
+      >
         <a class="project-link" href={projectPath(item)}>
           <div class="thumbnail">
             <ProjectArt project={item} />
           </div>
           <div class="name">
             <span class="meta">
-              <span>{categories[item.category]}</span>
+              <span>{categoryLabel}</span>
               {releaseTag && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -58,7 +73,26 @@ const rows = await Promise.all(
             </span>
             <Title>{item.title}</Title>
           </div>
-          <p>{item.description}</p>
+          <div class="details">
+            <p class="desc">{item.description}</p>
+            {archive && item.stack.length > 0 && (
+              <p class="stack">
+                {item.stack.map((tech, index) => (
+                  <>
+                    {index > 0 && (
+                      <span class="stack-sep" aria-hidden="true">
+                        {" "}
+                        ·{" "}
+                      </span>
+                    )}
+                    <span class="stack-item" data-stack-item={tech.toLowerCase()}>
+                      {tech}
+                    </span>
+                  </>
+                ))}
+              </p>
+            )}
+          </div>
           <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
         </a>
       </li>
@@ -110,9 +144,21 @@ const rows = await Promise.all(
     line-height: 1.1;
     transition: color var(--m-out, 120ms) var(--m-ease, ease);
   }
-  p {
-    color: var(--copy);
+  .details {
     max-width: 46ch;
+  }
+  .desc {
+    color: var(--copy);
+  }
+  .stack {
+    margin-top: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .stack-item.is-match {
+    color: var(--accent);
+    font-weight: 500;
   }
   .thumbnail {
     border-radius: 10px;
@@ -171,7 +217,7 @@ const rows = await Promise.all(
       grid-row: span 2;
       aspect-ratio: 1;
     }
-    p {
+    .details {
       grid-column: 2 / -1;
     }
     .name :is(h2, h3) {
@@ -194,7 +240,7 @@ const rows = await Promise.all(
       font-size: 0.8125rem;
       margin-bottom: 4px;
     }
-    p {
+    .details {
       grid-column: 1 / -1;
       grid-row: 2;
     }

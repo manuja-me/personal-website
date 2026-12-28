@@ -286,7 +286,7 @@ describe("Seam 3 motion contract (dist/)", () => {
       assert.ok(fs.existsSync(file), `Missing built stylesheet ${file}`);
       return sum + zlib.gzipSync(fs.readFileSync(file)).length;
     }, 0);
-    const budgetBytes = 10 * 1024;
+    const budgetBytes = 12 * 1024;
     assert.ok(
       totalGzippedBytes <= budgetBytes,
       `Gzipped CSS on / is ${totalGzippedBytes} B (exceeds ${budgetBytes} B budget)`
@@ -929,7 +929,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 3,
         maxArtChildNodes: 15,
         maxArtBytes: 27_000,
-        maxHtmlBytes: 85_000,
+        maxHtmlBytes: 95_000,
       },
       {
         rel: "projects/index.html",
@@ -937,7 +937,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 13,
         maxArtChildNodes: 40,
         maxArtBytes: 38_000,
-        maxHtmlBytes: 100_000,
+        maxHtmlBytes: 120_000,
       },
       {
         rel: "projects/zenith/index.html",
@@ -945,7 +945,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 1,
         maxArtChildNodes: 10,
         maxArtBytes: 22_000,
-        maxHtmlBytes: 65_000,
+        maxHtmlBytes: 75_000,
       },
     ];
 

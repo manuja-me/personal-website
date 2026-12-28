@@ -1,8 +1,35 @@
 ---
 import { ArrowRight, ArrowUpRight } from "@lucide/astro";
+import { categories, projects } from "../data/projects";
 import { timeline } from "../data/experience";
 import { skills } from "../data/site";
+import { buildProjectSearchText, matchesProjectQuery } from "../lib/projectFilter";
 import "../styles/word-highlight.css";
+
+const projectSearchTexts = projects.map((project) =>
+  buildProjectSearchText({
+    title: project.title,
+    description: project.description,
+    categoryLabel: categories[project.category],
+    platform: project.platform,
+    stack: project.stack,
+  })
+);
+
+const hasMatchingProject = (skill: string) =>
+  projectSearchTexts.some((text) => matchesProjectQuery(text, skill));
+
+const skillGroups = skills.map(([name, tools]) => ({
+  name,
+  items: tools
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((label) => ({
+      label,
+      href: hasMatchingProject(label) ? `/projects/?q=${encodeURIComponent(label)}` : null,
+    })),
+}));
 
 const isYearDate = (value: string) => /^\d{4}/.test(value);
 ---
@@ -32,10 +59,21 @@ const isYearDate = (value: string) => /^\d{4}/.test(value);
         </div>
       </div>
       <dl id="skills" aria-label="Technical skills">
-        {skills.map(([name, tools]) => (
+        {skillGroups.map(({ name, items }) => (
           <div data-reveal>
             <dt>{name}</dt>
-            <dd>{tools}</dd>
+            <dd>
+              {items.map((item, index) => (
+                <>
+                  {index > 0 && ", "}
+                  {item.href ? (
+                    <a class="skill-link" href={item.href} set:text={item.label} />
+                  ) : (
+                    item.label
+                  )}
+                </>
+              ))}
+            </dd>
           </div>
         ))}
       </dl>
@@ -137,6 +175,25 @@ const isYearDate = (value: string) => /^\d{4}/.test(value);
   dd {
     margin: 6px 0 0;
     color: var(--copy);
+  }
+  .skill-link {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition:
+      color var(--m-out, 120ms) var(--m-ease, ease),
+      text-decoration-color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .skill-link:focus-visible {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .skill-link:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
   }
   .timeline {
     margin-top: clamp(48px, 7svh, 76px);
