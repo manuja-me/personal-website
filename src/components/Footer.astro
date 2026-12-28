@@ -2,36 +2,141 @@
 import { ArrowRight, ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig as site } from "../data/site";
+import { projects } from "../data/projects";
+import { isValidHttpsEndpoint } from "../lib/contactForm";
+
 interface Props {
   compact: boolean;
 }
 const { compact } = Astro.props;
+
+const rawEndpoint = String(import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
+const contactEndpoint = isValidHttpsEndpoint(rawEndpoint) ? rawEndpoint : "";
+const projectTitlesJson = JSON.stringify(
+  Object.fromEntries(projects.map((project) => [project.slug, project.title]))
+);
 ---
 
 <footer class:list={["ground-inverse", { closing: !compact, compact }]} id="contact">
   <div class="wrap">
     <div class="contact">
-      <h2 data-reveal>
-        Get in touch<span>.</span>
-      </h2>
-      <p data-reveal>Have a project in mind or a question about my work? Send me an email.</p>
-      <div class="email-row" data-reveal>
-        <a class="m-link" href={"mailto:" + site.email}>
-          {site.email} <ArrowUpRight stroke-width={1.4} aria-hidden="true" focusable="false" />
-        </a>
-        <button
-          type="button"
-          hidden
-          data-email={site.email}
-          aria-label="Copy email address"
-          title="Copy email address"
-        >
-          <Copy size={19} class="copy-icon" aria-hidden="true" focusable="false" />
-          <Check size={20} class="check-icon" aria-hidden="true" focusable="false" />
-        </button>
+      <div class="contact-intro">
+        <h2 data-reveal>
+          Get in touch<span>.</span>
+        </h2>
+        <p data-reveal>
+          Have a project in mind or a question about my work? Send a message or email me directly.
+        </p>
+        <div class="email-row" data-reveal>
+          <a class="m-link" href={"mailto:" + site.email}>
+            <span>{site.email}</span>
+            <ArrowUpRight size={20} stroke-width={1.5} aria-hidden="true" focusable="false" />
+          </a>
+          <button
+            type="button"
+            hidden
+            data-email={site.email}
+            aria-label={`Copy email address ${site.email}`}
+            title="Copy email address"
+          >
+            <Copy size={17} class="copy-icon" aria-hidden="true" focusable="false" />
+            <Check size={18} class="check-icon" aria-hidden="true" focusable="false" />
+          </button>
+        </div>
+        <div role="status" class="copy-status"></div>
       </div>
-      <div role="status" class="status"></div>
+
+      <div class="contact-form-wrap" data-reveal>
+        <form
+          id="contact-form"
+          class="contact-form"
+          method="POST"
+          action={contactEndpoint || undefined}
+          data-endpoint={contactEndpoint || undefined}
+          data-email={site.email}
+          data-projects={projectTitlesJson}
+        >
+          <div class="hp-field" aria-hidden="true">
+            <label for="contact-website">Leave this field empty</label>
+            <input
+              id="contact-website"
+              type="text"
+              name="_gotcha"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="contact-name">Name</label>
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                required
+                autocomplete="name"
+                placeholder="Your name"
+              />
+            </div>
+            <div class="form-field">
+              <label for="contact-email">Email</label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="you@example.com"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="contact-topic">Topic</label>
+            <input
+              id="contact-topic"
+              name="topic"
+              type="text"
+              required
+              placeholder="Project inquiry, role, or general question"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={compact ? 3 : 4}
+              required
+              placeholder="Tell me about your project, role, or timeline..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="submit-btn">
+              <span>Send message</span>
+              <ArrowRight size={17} aria-hidden="true" focusable="false" />
+            </button>
+            <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+          </div>
+
+          {!contactEndpoint && (
+            <noscript>
+              <p class="noscript-note">
+                JavaScript is disabled. Email{" "}
+                <a class="form-status-link" href={"mailto:" + site.email}>
+                  {site.email}
+                </a>{" "}
+                directly.
+              </p>
+            </noscript>
+          )}
+        </form>
+      </div>
     </div>
+
     <div class="directory">
       <div class="channels">
         <Socials />
@@ -59,9 +164,11 @@ const { compact } = Astro.props;
   </div>
 </footer>
 <script>
-  const copy = document.querySelector<HTMLButtonElement>("button[data-email]")!;
-  const status = document.querySelector<HTMLElement>(".status")!;
-  if (navigator.clipboard) {
+  import { initContactForm } from "../lib/contactForm";
+
+  const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
+  const copyStatus = document.querySelector<HTMLElement>(".copy-status");
+  if (copy && copyStatus && navigator.clipboard) {
     copy.hidden = false;
     let timer: number;
     copy.addEventListener("click", async () => {
@@ -69,36 +176,55 @@ const { compact } = Astro.props;
       try {
         await navigator.clipboard.writeText(copy.dataset.email!);
         copy.classList.add("copied");
-        status.textContent = "Email address copied";
+        copyStatus.textContent = "Email address copied";
       } catch {
-        status.textContent = "Select the email address to copy it manually.";
+        copyStatus.textContent = "Select the email address to copy it manually.";
       }
       timer = window.setTimeout(() => {
         copy.classList.remove("copied");
-        status.textContent = "";
+        copyStatus.textContent = "";
       }, 2500);
     });
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#contact-form");
+  if (form) {
+    initContactForm(form);
   }
 </script>
 <style>
   .contact {
     align-self: center;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px 64px;
+    align-items: start;
+    width: 100%;
     min-width: 0;
     max-width: 100%;
   }
-  .closing h2 {
-    font-size: clamp(4.5rem, 5.5rem + 4.125vw, 9.375rem);
-    line-height: 1;
+  .contact-intro {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .closing .contact h2 {
+    font-size: clamp(2.875rem, 2rem + 2.5vw, 4.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
   }
   .contact h2 {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   h2 span {
     color: #83a3ff;
   }
-  .contact p {
-    font-size: clamp(1rem, 0.85rem + 0.4375vw, 1.3125rem);
-    color: #c5c6c9;
+  .contact-intro p {
+    font-size: clamp(1rem, 0.9375rem + 0.25vw, 1.125rem);
+    line-height: 1.6;
+    color: #a1a1aa;
+    max-width: 36ch;
   }
   .email-row,
   .email-row a,
@@ -111,39 +237,53 @@ const { compact } = Astro.props;
   .email-row {
     flex-wrap: wrap;
     max-width: 100%;
-    margin-top: 48px;
-    gap: 24px;
+    margin-top: 40px;
+    gap: 16px;
   }
   .email-row a {
     min-width: 0;
     max-width: 100%;
     min-height: 44px;
     font-family: var(--font-display);
-    font-size: clamp(1.75rem, 2.5rem + 1.475vw, 4.125rem);
+    font-size: clamp(1.5rem, 1.25rem + 0.75vw, 1.875rem);
     line-height: 1.2;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
-    gap: 0.2em;
+    gap: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #3f3f46;
+    transition: border-color 150ms var(--m-ease, ease);
   }
   .email-row a :global(svg) {
     flex-shrink: 0;
-    width: 0.8em;
-    height: 0.8em;
-    transition: transform var(--m-out, 120ms) var(--m-ease, ease);
+    width: 0.72em;
+    height: 0.72em;
+    color: #a1a1aa;
+    transition:
+      transform var(--m-out, 120ms) var(--m-ease, ease),
+      color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .email-row a:focus-visible {
+    border-bottom-color: #ffffff;
   }
   .email-row a:focus-visible :global(svg) {
-    transform: translate(3px, -3px);
+    color: #ffffff;
+    transform: translate(2px, -2px);
   }
   .email-row button {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--control-border);
+    width: 44px;
+    height: 44px;
+    border: 1px solid #2e2e32;
+    background: #18181b;
+    color: #a1a1aa;
     border-radius: 50%;
     transition:
       background-color 180ms var(--m-ease, ease),
+      border-color 180ms var(--m-ease, ease),
+      color 180ms var(--m-ease, ease),
       transform var(--m-press, 90ms) var(--m-ease, ease);
   }
   .email-row button:active {
@@ -156,6 +296,9 @@ const { compact } = Astro.props;
       opacity 150ms var(--m-ease, ease),
       transform 200ms var(--m-ease, ease);
   }
+  .email-row button :global(.check-icon) {
+    color: #83a3ff;
+  }
   button:not(.copied) :global(.check-icon),
   .copied :global(.copy-icon) {
     opacity: 0;
@@ -166,23 +309,163 @@ const { compact } = Astro.props;
     opacity: 1;
     transform: scale(1);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .email-row a:hover :global(svg) {
-      transform: translate(3px, -3px);
-    }
-    .email-row button:hover {
-      background: var(--surface);
-    }
-  }
-  .status {
-    min-height: 40px;
+  .copy-status {
+    min-height: 24px;
     padding-top: 8px;
+    font-size: 13px;
+    color: #a1a1aa;
     opacity: 0;
     transition: opacity 150ms var(--m-ease, ease);
   }
-  .status:not(:empty) {
+  .copy-status:not(:empty) {
     opacity: 1;
   }
+
+  /* Inline contact form */
+  .contact-form-wrap {
+    width: 100%;
+  }
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hp-field {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .form-field label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #f4f4f5;
+  }
+  .form-field input,
+  .form-field textarea {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #2b2b2f;
+    background: #161618;
+    color: #ffffff;
+    padding: 12px 15px;
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.5;
+    transition:
+      border-color 150ms var(--m-ease, ease),
+      background-color 150ms var(--m-ease, ease);
+  }
+  .form-field input::placeholder,
+  .form-field textarea::placeholder {
+    color: #71717a;
+  }
+  .form-field textarea {
+    resize: vertical;
+    min-height: 112px;
+  }
+  .form-field input:focus-visible,
+  .form-field textarea:focus-visible {
+    outline: 2px solid color-mix(in srgb, #6e8eff 45%, transparent);
+    outline-offset: 0;
+    border-color: #6e8eff;
+  }
+  .form-field input[aria-invalid="true"],
+  .form-field textarea[aria-invalid="true"] {
+    border-color: #f87171;
+  }
+  .form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    padding-top: 4px;
+  }
+  .submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: #6e8eff;
+    color: #0b0d14;
+    font-size: 14.5px;
+    font-weight: 500;
+    transition:
+      background-color 150ms var(--m-ease, ease),
+      transform var(--m-press, 90ms) var(--m-ease, ease),
+      opacity 150ms var(--m-ease, ease);
+  }
+  .submit-btn :global(svg) {
+    transition: transform var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .submit-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .submit-btn:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+  .form-status {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #a1a1aa;
+    min-height: 21px;
+  }
+  .form-status[data-state="success"] {
+    color: #83a3ff;
+  }
+  .form-status[data-state="error"] {
+    color: #fca5a5;
+  }
+  .form-status :global(.form-status-link),
+  .noscript-note .form-status-link {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .noscript-note {
+    font-size: 13.5px;
+    color: #a1a1aa;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .email-row a:hover {
+      border-bottom-color: #ffffff;
+    }
+    .email-row a:hover :global(svg) {
+      color: #ffffff;
+      transform: translate(2px, -2px);
+    }
+    .email-row button:hover {
+      background: #222226;
+      border-color: #52525b;
+      color: #ffffff;
+    }
+    .submit-btn:hover:not(:disabled) {
+      background: #5b7cfa;
+    }
+    .submit-btn:hover:not(:disabled) :global(svg) {
+      transform: translateX(3px);
+    }
+  }
+
   .channels,
   .legal {
     justify-content: space-between;
@@ -191,7 +474,7 @@ const { compact } = Astro.props;
     font-size: 0.9375rem;
   }
   .legal {
-    border-top: 1px solid #404040;
+    border-top: 1px solid #262626;
     margin-top: 24px;
     padding-top: 24px;
     color: #bcbcc0;
@@ -213,30 +496,51 @@ const { compact } = Astro.props;
   .compact {
     padding-block: 64px 32px;
   }
+  .compact .contact {
+    gap: 32px 48px;
+    margin-bottom: 48px;
+  }
   .compact .email-row {
-    margin-top: 20px;
+    margin-top: 24px;
   }
   .compact .email-row a {
-    font-size: clamp(1.75rem, 2.25rem + 1.4vw, 3.25rem);
+    font-size: clamp(1.375rem, 1.125rem + 0.7vw, 1.75rem);
   }
   .compact h2 {
     font-size: 2.375rem;
     margin-bottom: 12px;
   }
+  .compact .contact-form {
+    gap: 16px;
+  }
+  .compact .form-field textarea {
+    min-height: 92px;
+  }
+
+  @media (max-width: 1023px) {
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+    }
+    .closing .contact {
+      margin-bottom: 16px;
+    }
+  }
   @media (max-width: 639px) {
-    .closing h2 {
-      font-size: clamp(2rem, 1.8rem + 3.6vw, 4.5rem);
+    .form-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
     }
     .email-row {
-      gap: 10px;
+      gap: 12px;
+      margin-top: 28px;
     }
     .email-row a,
     .compact .email-row a {
-      font-size: clamp(1.25rem, 1rem + 3.25vw, 2.5rem);
+      font-size: 1.375rem;
     }
-    .email-row button {
-      width: 44px;
-      height: 44px;
+    .submit-btn {
+      width: 100%;
     }
     .channels,
     .legal {

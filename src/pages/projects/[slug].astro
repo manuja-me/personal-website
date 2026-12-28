@@ -81,7 +81,7 @@ const hasRepoMeta = Boolean(project.source && (showStars || showReleaseInStrip |
             </a>
           )}
           {showContactFallback && (
-            <a class="btn btn--primary" href="#contact">
+            <a class="btn btn--primary" href={`?project=${project.slug}#contact`}>
               <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
             </a>
           )}
