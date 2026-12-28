@@ -5,6 +5,7 @@ interface Props {
 }
 const { project } = Astro.props;
 const paths = Array.from({ length: 28 }, (_, i) => i);
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // Each cover is rendered at build time. All paths share a 200 × 140 viewBox.
 const contours: Record<string, (i: number) => string> = {
@@ -20,6 +21,74 @@ const contours: Record<string, (i: number) => string> = {
   "sinhala-explainer": (i) => `M-5 ${i * 6}C55 ${-90 + i * 10} 135 ${230 - i * 10} 205 ${i * 6}`,
 };
 const contour = contours[project.slug] ?? ((i) => `M-20 ${31 + i * 6}c84 65 120 -153 242 -80`);
+
+function buildRotatedEllipsesPath(): string {
+  // 28 copies of ellipse(cx=100, cy=40, rx=15, ry=44) rotated around (100, 70).
+  // Major-axis endpoints before rotation are (100, -4) and (100, 84) -> offsets (0, -74) and (0, 14).
+  return paths
+    .map((i) => {
+      const deg = (i * 360) / paths.length;
+      const rad = (deg * Math.PI) / 180;
+      const sin = Math.sin(rad);
+      const cos = Math.cos(rad);
+      const ax = round1(100 + 74 * sin);
+      const ay = round1(70 - 74 * cos);
+      const bx = round1(100 - 14 * sin);
+      const by = round1(70 + 14 * cos);
+      const rot = round1(deg);
+      return `M${ax} ${ay}A15 44 ${rot} 0 1 ${bx} ${by}A15 44 ${rot} 0 1 ${ax} ${ay}Z`;
+    })
+    .join("");
+}
+
+function buildVulnRadarPath(): string {
+  return paths
+    .map((i) => {
+      const cx = round1(98 + i * 0.9);
+      const cy = round1(72 - i * 1.3);
+      const r = round1(8 + i * 4.3);
+      const d = round1(2 * r);
+      return `M${round1(cx - r)} ${cy}a${r} ${r} 0 1 0 ${d} 0a${r} ${r} 0 1 0 ${-d} 0Z`;
+    })
+    .join("");
+}
+
+function buildZenithBuckets(): Array<{ opacity: number; d: string }> {
+  const bucketCount = 7;
+  const groups = Array.from({ length: bucketCount }, (_, index) => ({
+    opacity: Number((0.1 + (index / (bucketCount - 1)) * 0.9).toFixed(2)),
+    parts: [] as string[],
+  }));
+
+  for (let i = 0; i < 180; i++) {
+    const col = i % 15;
+    const row = Math.floor(i / 15);
+    const x = -3 + col * 14;
+    const y = -8 + row * 14;
+    const raw = 0.55 + 0.45 * Math.sin(col * 0.64 + row * 0.55);
+    const bucketIndex = Math.min(
+      bucketCount - 1,
+      Math.max(0, Math.round(((raw - 0.1) / 0.9) * (bucketCount - 1)))
+    );
+    groups[bucketIndex].parts.push(
+      `M${x + 2.5} ${y}h5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-5a2.5 2.5 0 0 1-2.5-2.5v-5a2.5 2.5 0 0 1 2.5-2.5z`
+    );
+  }
+
+  return groups
+    .filter((group) => group.parts.length > 0)
+    .map((group) => ({ opacity: group.opacity, d: group.parts.join("") }));
+}
+
+const isZenith = project.slug === "zenith";
+const zenithBuckets = isZenith ? buildZenithBuckets() : [];
+const singlePathD = isZenith
+  ? ""
+  : project.slug === "g-helper-linux"
+    ? buildRotatedEllipsesPath()
+    : project.slug === "vulnradar"
+      ? buildVulnRadarPath()
+      : paths.map(contour).join("");
 ---
 
 <svg
@@ -30,36 +99,13 @@ const contour = contours[project.slug] ?? ((i) => `M-20 ${31 + i * 6}c84 65 120 
   aria-hidden="true"
 >
   <g stroke="currentColor" fill="none" stroke-width="1.5">
-    {project.slug === "g-helper-linux"
-      ? paths.map((i) => (
-          <ellipse
-            cx="100"
-            cy="40"
-            rx="15"
-            ry="44"
-            transform={`rotate(${(i * 360) / paths.length} 100 70)`}
-          />
-        ))
-      : project.slug === "zenith"
-        ? Array.from({ length: 180 }, (_, i) => {
-            const x = i % 15;
-            const y = Math.floor(i / 15);
-            return (
-              <rect
-                x={-3 + x * 14}
-                y={-8 + y * 14}
-                width="10"
-                height="10"
-                rx="2.5"
-                opacity={0.55 + 0.45 * Math.sin(x * 0.64 + y * 0.55)}
-                fill="currentColor"
-                stroke="none"
-              />
-            );
-          })
-        : project.slug === "vulnradar"
-          ? paths.map((i) => <circle cx={98 + i * 0.9} cy={72 - i * 1.3} r={8 + i * 4.3} />)
-          : paths.map((i) => <path d={contour(i)} />)}
+    {isZenith ? (
+      zenithBuckets.map(({ opacity, d }) => (
+        <path fill="currentColor" stroke="none" opacity={opacity} d={d} />
+      ))
+    ) : (
+      <path d={singlePathD} />
+    )}
   </g>
 </svg>
 <style>

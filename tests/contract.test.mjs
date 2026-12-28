@@ -790,6 +790,123 @@ describe("security.txt contract (dist/)", () => {
   });
 });
 
+describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
+  const extractArtSvgs = (html) =>
+    [...html.matchAll(/<svg\b[^>]*class=["'][^"']*\bart\b[^"']*["'][^>]*>[\s\S]*?<\/svg>/gi)].map(
+      (match) => match[0]
+    );
+
+  const countMatches = (text, regex) => (text.match(regex) ?? []).length;
+
+  it("keeps ProjectArt SVGs consolidated within strict node and byte budgets across key pages", () => {
+    const pageBudgets = [
+      {
+        rel: "index.html",
+        expectedCards: true,
+        minArtSvgs: 3,
+        maxArtChildNodes: 15,
+        maxArtBytes: 27_000,
+        maxHtmlBytes: 85_000,
+      },
+      {
+        rel: "projects/index.html",
+        expectedCards: true,
+        minArtSvgs: 13,
+        maxArtChildNodes: 40,
+        maxArtBytes: 38_000,
+        maxHtmlBytes: 100_000,
+      },
+      {
+        rel: "projects/zenith/index.html",
+        expectedCards: false,
+        minArtSvgs: 1,
+        maxArtChildNodes: 10,
+        maxArtBytes: 22_000,
+        maxHtmlBytes: 65_000,
+      },
+    ];
+
+    for (const budget of pageBudgets) {
+      const html = readDist(budget.rel);
+      const htmlBytes = Buffer.byteLength(html, "utf8");
+      const artSvgs = extractArtSvgs(html);
+
+      assert.ok(
+        artSvgs.length >= budget.minArtSvgs,
+        `dist/${budget.rel} rendered ${artSvgs.length} .art <svg> elements (expected >= ${budget.minArtSvgs})`
+      );
+
+      if (budget.expectedCards) {
+        const cardCount = countMatches(
+          html,
+          /<a\b[^>]*class=["'][^"']*\bproject-link\b[^"']*["']/gi
+        );
+        assert.equal(
+          artSvgs.length,
+          cardCount,
+          `dist/${budget.rel} has ${cardCount} project cards but ${artSvgs.length} .art <svg> elements`
+        );
+      }
+
+      let totalArtBytes = 0;
+      let totalArtChildNodes = 0;
+
+      for (const svg of artSvgs) {
+        totalArtBytes += Buffer.byteLength(svg, "utf8");
+
+        const openingTag = svg.match(/^<svg\b[^>]*>/i)?.[0] ?? "";
+        assert.match(
+          openingTag,
+          /\baria-hidden=["']true["']/i,
+          `dist/${budget.rel} .art <svg> missing aria-hidden="true": ${openingTag}`
+        );
+
+        const slug = openingTag.match(/\bdata-project=["']([^"']+)["']/i)?.[1];
+        assert.ok(slug, `dist/${budget.rel} .art <svg> missing data-project attribute`);
+
+        const inner = svg.slice(openingTag.length);
+        const childNodes = countMatches(inner, /<(?!\/)[a-z][a-z0-9-]*\b/gi);
+        const pathCount = countMatches(inner, /<path\b/gi);
+        const legacyPrimitives = countMatches(inner, /<(?:rect|circle|ellipse)\b/gi);
+
+        totalArtChildNodes += childNodes;
+
+        assert.equal(
+          legacyPrimitives,
+          0,
+          `dist/${budget.rel} .art[data-project="${slug}"] must not emit unmerged <rect>/<circle>/<ellipse> primitives`
+        );
+
+        if (slug === "zenith") {
+          assert.ok(
+            pathCount >= 6 && pathCount <= 8,
+            `dist/${budget.rel} zenith .art <svg> has ${pathCount} <path> elements (expected 6..8 opacity buckets)`
+          );
+        } else {
+          assert.equal(
+            pathCount,
+            1,
+            `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
+          );
+        }
+      }
+
+      assert.ok(
+        totalArtChildNodes <= budget.maxArtChildNodes,
+        `dist/${budget.rel} .art SVG child nodes = ${totalArtChildNodes} (exceeds budget ${budget.maxArtChildNodes})`
+      );
+      assert.ok(
+        totalArtBytes <= budget.maxArtBytes,
+        `dist/${budget.rel} .art SVG bytes = ${totalArtBytes} B (exceeds budget ${budget.maxArtBytes} B)`
+      );
+      assert.ok(
+        htmlBytes <= budget.maxHtmlBytes,
+        `dist/${budget.rel} raw HTML bytes = ${htmlBytes} B (exceeds budget ${budget.maxHtmlBytes} B)`
+      );
+    }
+  });
+});
+
 function extractGtagInlineScript(html) {
   const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let match;
