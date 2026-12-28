@@ -568,3 +568,34 @@ describe("Content-Security-Policy contract (dist/ and public/_headers)", () => {
     }
   });
 });
+
+describe("security.txt contract (dist/)", () => {
+  it("generates dist/security.txt and dist/.well-known/security.txt with identical bytes", () => {
+    const rootPolicyPath = path.join(distDir, "security.txt");
+    const wellKnownPolicyPath = path.join(distDir, ".well-known", "security.txt");
+
+    assert.ok(fs.existsSync(rootPolicyPath), "dist/security.txt must exist");
+    assert.ok(fs.existsSync(wellKnownPolicyPath), "dist/.well-known/security.txt must exist");
+
+    const rootBytes = fs.readFileSync(rootPolicyPath);
+    const wellKnownBytes = fs.readFileSync(wellKnownPolicyPath);
+
+    assert.equal(
+      Buffer.compare(rootBytes, wellKnownBytes),
+      0,
+      "dist/security.txt and dist/.well-known/security.txt must match byte-for-byte"
+    );
+
+    const text = rootBytes.toString("utf8");
+    assert.match(text, /^Contact: mailto:.+$/m, "security.txt missing Contact field");
+    assert.match(text, /^Expires: .+$/m, "security.txt missing Expires field");
+    assert.match(text, /^Preferred-Languages: en$/m, "security.txt missing Preferred-Languages");
+    assert.match(
+      text,
+      /^Canonical: https:\/\/.+\/\.well-known\/security\.txt$/m,
+      "security.txt missing Canonical field"
+    );
+    assert.match(text, /^Policy: https:\/\/.+\/#contact$/m, "security.txt missing Policy field");
+    assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
+  });
+});
