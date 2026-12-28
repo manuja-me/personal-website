@@ -42,7 +42,8 @@ const showContactFallback = !project.site && !project.source;
               target="_blank"
               rel="noopener noreferrer"
             >
-              Visit website <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+              Visit website<span class="sr-only"> (opens in new tab)</span>
+              <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
             </a>
           )}
           {project.source && (
@@ -52,7 +53,8 @@ const showContactFallback = !project.site && !project.source;
               target="_blank"
               rel="noopener noreferrer"
             >
-              View on GitHub <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+              View on GitHub<span class="sr-only"> (opens in new tab)</span>
+              <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
             </a>
           )}
           {showContactFallback && (
