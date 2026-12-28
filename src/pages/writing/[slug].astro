@@ -48,7 +48,7 @@ const relatedProject = post.data.relatedProject
 >
   <article class="inner-page wrap article-page">
     <a href="/writing/" class="inline-link inline-link--back m-link back">
-      <ArrowLeft size={18} aria-hidden="true" /> All writing
+      <ArrowLeft size={18} aria-hidden="true" focusable="false" /> All writing
     </a>
 
     <header class="article-header" data-reveal>
@@ -84,12 +84,14 @@ const relatedProject = post.data.relatedProject
     <nav class="article-nav" aria-label="Article navigation" data-reveal>
       {relatedProject && (
         <a class="inline-link m-link" href={projectPath(relatedProject)}>
-          Related project · {relatedProject.title} <ArrowUpRight size={18} aria-hidden="true" />
+          Related project · {relatedProject.title}{" "}
+          <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
         </a>
       )}
       {next && (
         <a class="inline-link m-link" href={writingPath(next)}>
-          Next article · {next.data.title} <ArrowRight size={18} aria-hidden="true" />
+          Next article · {next.data.title}{" "}
+          <ArrowRight size={18} aria-hidden="true" focusable="false" />
         </a>
       )}
     </nav>
