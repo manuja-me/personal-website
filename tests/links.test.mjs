@@ -35,6 +35,8 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     "projects/g-helper-linux/index.html",
     "projects/apex/index.html",
     "projects/heckzar/index.html",
+    "writing/index.html",
+    "writing/reverse-engineering-asus-fan-curves-linux/index.html",
     "404.html",
   ];
 
@@ -42,6 +44,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     const homeLinks = getNavLinks(readDist("index.html"));
     assert.equal(homeLinks.get("hero"), "#hero");
     assert.equal(homeLinks.get("projects"), "#projects");
+    assert.equal(homeLinks.get("writing"), "/writing/");
     assert.equal(homeLinks.get("about"), "#about");
     assert.equal(homeLinks.get("contact"), "#contact");
 
@@ -50,6 +53,7 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
       const navLinks = getNavLinks(html);
       assert.equal(navLinks.get("hero"), "/", `${rel}: hero link`);
       assert.equal(navLinks.get("projects"), "/projects/", `${rel}: projects link`);
+      assert.equal(navLinks.get("writing"), "/writing/", `${rel}: writing link`);
       assert.equal(navLinks.get("about"), "/#about", `${rel}: about link`);
       assert.equal(navLinks.get("contact"), "#contact", `${rel}: contact link`);
       assert.match(html, /<footer\b[^>]*\bid="contact"/i, `${rel}: missing footer#contact`);
@@ -105,5 +109,57 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     assert.match(anchors[0], /\brel="noopener noreferrer"/i);
     assert.doesNotMatch(btnRow, /Get in touch/i);
     assert.match(heckzar, /Private repository/i);
+  });
+
+  it("includes sr-only new-tab and PDF warnings on every target=_blank link and preserves .sr-only in built CSS", () => {
+    const walkFiles = (dir, ext) => {
+      const out = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walkFiles(full, ext));
+        else if (entry.name.endsWith(ext)) out.push(full);
+      }
+      return out;
+    };
+
+    const htmlFiles = walkFiles(distDir, ".html");
+    assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
+
+    let blankLinkCount = 0;
+    for (const file of htmlFiles) {
+      const rel = path.relative(distDir, file);
+      const html = fs.readFileSync(file, "utf8");
+      const anchors = [...html.matchAll(/<a\b[^>]*\btarget="_blank"[^>]*>[\s\S]*?<\/a>/gi)].map(
+        (m) => m[0]
+      );
+
+      for (const anchor of anchors) {
+        blankLinkCount += 1;
+        const isResumePdf = /\bhref="\/resume\.pdf"/i.test(anchor);
+        const expectedText = isResumePdf ? " (PDF, opens in new tab)" : " (opens in new tab)";
+        assert.match(
+          anchor,
+          new RegExp(
+            `<span\\b[^>]*\\bclass="sr-only"[^>]*>${expectedText.replace(/[()]/g, "\\$&")}<\\/span>`
+          ),
+          `${rel}: target="_blank" link missing expected sr-only warning "${expectedText}": ${anchor}`
+        );
+
+        const svgs = [...anchor.matchAll(/<svg\b[^>]*>/gi)].map((m) => m[0]);
+        for (const svg of svgs) {
+          assert.match(
+            svg,
+            /\baria-hidden="true"/i,
+            `${rel}: decorative SVG inside target="_blank" link missing aria-hidden="true": ${svg}`
+          );
+        }
+      }
+    }
+
+    assert.ok(blankLinkCount > 0, "expected at least one target=_blank link across dist/");
+
+    const cssFiles = walkFiles(path.join(distDir, "_astro"), ".css");
+    const combinedCss = cssFiles.map((f) => fs.readFileSync(f, "utf8")).join("\n");
+    assert.match(combinedCss, /\.sr-only\b/, "built CSS is missing .sr-only utility rule");
   });
 });
