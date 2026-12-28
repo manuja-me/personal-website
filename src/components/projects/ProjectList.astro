@@ -60,7 +60,13 @@ const Title = archive ? "h2" : "h3";
                     rel="noopener noreferrer"
                     aria-label={`Live site for ${item.title}`}
                   >
-                    Live <ArrowUpRight size={14} stroke-width={1.75} aria-hidden="true" />
+                    Live{" "}
+                    <ArrowUpRight
+                      size={14}
+                      stroke-width={1.75}
+                      aria-hidden="true"
+                      focusable="false"
+                    />
                   </a>
                 )}
                 {item.source && (
@@ -71,18 +77,25 @@ const Title = archive ? "h2" : "h3";
                     rel="noopener noreferrer"
                     aria-label={`GitHub repository for ${item.title}`}
                   >
-                    GitHub <ArrowUpRight size={14} stroke-width={1.75} aria-hidden="true" />
+                    GitHub{" "}
+                    <ArrowUpRight
+                      size={14}
+                      stroke-width={1.75}
+                      aria-hidden="true"
+                      focusable="false"
+                    />
                   </a>
                 )}
                 {showPrivate && (
                   <span class="priv">
-                    <Lock size={13} stroke-width={1.75} aria-hidden="true" /> Private repo
+                    <Lock size={13} stroke-width={1.75} aria-hidden="true" focusable="false" />{" "}
+                    Private repo
                   </span>
                 )}
               </div>
             )}
           </div>
-          <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" />
+          <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
         </div>
       </li>
     );
@@ -119,7 +132,7 @@ const Title = archive ? "h2" : "h3";
   .cat {
     display: block;
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--copy);
   }
   .title {
@@ -150,7 +163,7 @@ const Title = archive ? "h2" : "h3";
   .stack-pill {
     padding: 2px 10px;
     border-radius: 99px;
-    font: 500 12px/1.45 var(--font-text);
+    font: 500 0.75rem/1.45 var(--font-text);
     color: var(--copy);
     background: var(--surface);
     border: 1px solid var(--line);
@@ -165,7 +178,7 @@ const Title = archive ? "h2" : "h3";
     z-index: 1;
     gap: 16px;
     width: fit-content;
-    font: 500 13px/1.4 var(--font-text);
+    font: 500 0.8125rem/1.4 var(--font-text);
   }
   .action-link {
     gap: 4px;
@@ -228,7 +241,7 @@ const Title = archive ? "h2" : "h3";
       grid-template-columns: 92px 1fr 38% auto;
     }
     .archive .title {
-      font-size: clamp(24px, 2.25vw, 34px);
+      font-size: clamp(1.5rem, 1.125rem + 0.84375vw, 2.125rem);
     }
   }
   @media (min-width: 640px) and (max-width: 1023px) {
@@ -250,7 +263,7 @@ const Title = archive ? "h2" : "h3";
       grid-column: 2 / -1;
     }
     .title {
-      font-size: 32px;
+      font-size: 2rem;
     }
   }
   @media (max-width: 639px) {
@@ -263,14 +276,14 @@ const Title = archive ? "h2" : "h3";
       grid-row: auto;
     }
     .title {
-      font-size: 24px;
+      font-size: 1.5rem;
     }
     .cat {
-      font-size: 13px;
+      font-size: 0.8125rem;
       margin: 0 0 4px;
     }
     .stack-pill {
-      font-size: 11px;
+      font-size: 0.6875rem;
       padding: 2px 8px;
     }
     .desc {
