@@ -9,8 +9,8 @@
     "build": "astro build && node scripts/postbuild.js",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check",
-    "lint": "eslint .",
+    "check": "astro check --minimumFailingSeverity warning",
+    "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test tests/*.test.mjs"
