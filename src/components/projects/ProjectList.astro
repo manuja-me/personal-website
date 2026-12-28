@@ -29,7 +29,7 @@ const sizes = archive
           <Title>{item.title}</Title>
         </div>
         <p>{item.description}</p>
-        <ArrowUpRight size={28} stroke-width={1.5} />
+        <ArrowUpRight size={28} stroke-width={1.5} aria-hidden="true" focusable="false" />
       </a>
     </li>
   ))}
@@ -59,7 +59,7 @@ const sizes = archive
   .name span {
     display: block;
     margin-bottom: 8px;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--copy);
   }
   .name :is(h2, h3) {
@@ -114,7 +114,7 @@ const sizes = archive
     grid-template-columns: 92px 1fr 38% auto;
   }
   .archive h2 {
-    font-size: clamp(24px, 2.25vw, 34px);
+    font-size: clamp(1.5rem, 1.125rem + 0.84375vw, 2.125rem);
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .project-link > :global(svg) {
@@ -135,7 +135,7 @@ const sizes = archive
       grid-column: 2 / -1;
     }
     .name :is(h2, h3) {
-      font-size: 32px;
+      font-size: 2rem;
     }
   }
   @media (max-width: 639px) {
@@ -148,10 +148,10 @@ const sizes = archive
       grid-row: auto;
     }
     .name :is(h2, h3) {
-      font-size: 24px;
+      font-size: 1.5rem;
     }
     .name span {
-      font-size: 13px;
+      font-size: 0.8125rem;
       margin-bottom: 4px;
     }
     p {
