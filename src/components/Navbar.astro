@@ -55,7 +55,7 @@ const links = [
       ))}
     </nav>
     <div class="nav__actions">
-      <button type="button" class="theme" aria-label="Dark mode" aria-pressed="false">
+      <button type="button" class="theme" aria-label="Switch to dark mode" aria-pressed="false">
         <Moon size={20} class="moon" aria-hidden="true" focusable="false" />
         <Sun size={21} class="sun" aria-hidden="true" focusable="false" />
       </button>
@@ -85,6 +85,7 @@ const links = [
   function syncTheme() {
     const dark = root.dataset.theme === "dark";
     theme.setAttribute("aria-pressed", String(dark));
+    theme.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
     document
       .querySelector("meta[name=theme-color]")
       ?.setAttribute("content", dark ? "#141518" : "#ffffff");
@@ -97,6 +98,19 @@ const links = [
     } catch {
       // Ignore storage access errors in restricted contexts
     }
+    syncTheme();
+  });
+
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem("theme");
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+    if (stored) return;
+    if (event.matches) root.dataset.theme = "dark";
+    else delete root.dataset.theme;
     syncTheme();
   });
 
