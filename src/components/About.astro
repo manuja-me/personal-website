@@ -1,7 +1,10 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
+import { timeline } from "../data/experience";
 import { skills } from "../data/site";
 import "../styles/word-highlight.css";
+
+const isYearDate = (value: string) => /^\d{4}/.test(value);
 ---
 
 <section id="about" class="section" aria-labelledby="about-h">
@@ -20,7 +23,7 @@ import "../styles/word-highlight.css";
         </p>
         <a class="btn btn--primary" href="/resume.pdf" target="_blank" rel="noopener" data-reveal>
           View résumé<span class="sr-only"> (PDF, opens in new tab)</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
+          <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
         </a>
       </div>
       <dl id="skills" aria-label="Technical skills">
@@ -31,6 +34,49 @@ import "../styles/word-highlight.css";
           </div>
         ))}
       </dl>
+    </div>
+    <div class="timeline" aria-labelledby="experience-h">
+      <h3 id="experience-h" class="timeline__heading" data-reveal>
+        Experience &amp; Education
+      </h3>
+      <ol class="timeline__list">
+        {timeline.map((entry) => (
+          <li class="timeline__item" data-reveal>
+            <p class="timeline__dates">
+              <time datetime={entry.startDate}>{entry.startDate}</time>
+              {" – "}
+              {isYearDate(entry.endDate) ? (
+                <time datetime={entry.endDate}>{entry.endDate}</time>
+              ) : (
+                entry.endDate
+              )}
+            </p>
+            <div class="timeline__content">
+              <h4 class="timeline__title">
+                {entry.title} · {entry.organization}
+              </h4>
+              {entry.summary && <p class="timeline__summary">{entry.summary}</p>}
+              {entry.highlights.length > 0 && (
+                <ul class="timeline__highlights">
+                  {entry.highlights.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              )}
+              {entry.tags.length > 0 && (
+                <ul
+                  class="timeline__tags"
+                  aria-label={`Technologies used at ${entry.organization}`}
+                >
+                  {entry.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   </div>
 </section>
@@ -51,13 +97,13 @@ import "../styles/word-highlight.css";
   }
   .bio .mo-wh__text {
     max-width: 13em;
-    font-size: clamp(30px, 2.85vw, 42px);
+    font-size: clamp(1.875rem, 1.5rem + 0.975vw, 2.625rem);
     letter-spacing: -0.036em;
   }
   .story {
     margin-block: 24px 16px;
     color: var(--copy);
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.65;
     max-width: 54ch;
   }
@@ -74,11 +120,97 @@ import "../styles/word-highlight.css";
   }
   dt {
     font-weight: 500;
-    font-size: 19px;
+    font-size: 1.1875rem;
     letter-spacing: -0.02em;
   }
   dd {
     margin: 6px 0 0;
+    color: var(--copy);
+  }
+  .timeline {
+    margin-top: clamp(48px, 7svh, 76px);
+  }
+  .timeline__heading {
+    font-family: var(--font-text);
+    font-weight: 500;
+    font-size: 19px;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-stretch: 100%;
+    font-variation-settings: normal;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+  .timeline__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .timeline__item {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--gutter);
+    align-items: start;
+    border-block-start: 1px solid var(--line-strong);
+    padding-block: 26px;
+  }
+  .timeline__item:last-child {
+    border-block-end: 1px solid var(--line-strong);
+  }
+  .timeline__dates {
+    grid-column: span 3;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    padding-top: 1px;
+  }
+  .timeline__content {
+    grid-column: span 9;
+    min-width: 0;
+  }
+  .timeline__title {
+    font-family: var(--font-text);
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  .timeline__summary {
+    margin-top: 8px;
+    color: var(--copy);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 68ch;
+  }
+  .timeline__highlights {
+    margin-top: 12px;
+    padding-inline-start: 1.15em;
+    list-style: disc;
+    color: var(--copy);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 68ch;
+  }
+  .timeline__highlights li + li {
+    margin-top: 6px;
+  }
+  .timeline__tags {
+    margin-top: 14px;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .timeline__tags li {
+    padding: 3px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--copy);
   }
   @media (max-width: 1023px) {
@@ -92,6 +224,18 @@ import "../styles/word-highlight.css";
     dl div {
       padding-block: 16px;
     }
+    .timeline {
+      margin-top: 40px;
+    }
+    .timeline__item {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      padding-block: 20px;
+    }
+    .timeline__dates,
+    .timeline__content {
+      grid-column: 1 / -1;
+    }
   }
   @media (max-width: 639px) {
     .bio {
@@ -99,22 +243,43 @@ import "../styles/word-highlight.css";
       gap: 20px;
     }
     .bio .mo-wh__text {
-      font-size: 26px;
+      font-size: 1.625rem;
     }
     .story {
       margin-block: 16px;
-      font-size: 16px;
+      font-size: 1rem;
       line-height: 1.5;
     }
     dl div {
       padding-block: 8px;
     }
     dt {
-      font-size: 16px;
+      font-size: 1rem;
     }
     dd {
-      font-size: 15px;
+      font-size: 0.9375rem;
       margin-top: 3px;
+    }
+    .timeline {
+      margin-top: 28px;
+    }
+    .timeline__heading {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .timeline__item {
+      padding-block: 16px;
+    }
+    .timeline__dates {
+      font-size: 14px;
+    }
+    .timeline__title {
+      font-size: 15px;
+    }
+    .timeline__summary,
+    .timeline__highlights {
+      font-size: 14px;
+      line-height: 1.55;
     }
   }
 </style>
