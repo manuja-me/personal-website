@@ -14,8 +14,8 @@
     100svh - var(--nav, 72px) - var(--hgap, 48px) - var(--hpadb, 64px) - var(--bar, 0px)
   );
   --ly-scale: 1;
-  --ly-h1: calc(var(--ly-scale) * clamp(40px, 3.048vw + 28.11px, 72px));
-  --ly-lead: clamp(17px, 0.286vw + 15.89px, 20px);
+  --ly-h1: calc(var(--ly-scale) * clamp(2.5rem, 3.048vw + 1.756875rem, 4.5rem));
+  --ly-lead: clamp(1.0625rem, 0.286vw + 0.993125rem, 1.25rem);
 }
 
 /* Display axes */

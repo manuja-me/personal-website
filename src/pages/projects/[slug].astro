@@ -25,7 +25,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
 >
   <article class="inner-page wrap" data-project-slug={project.slug}>
     <a href="/projects/" class="inline-link inline-link--back m-link back" data-project-back>
-      <ArrowLeft size={18} />
+      <ArrowLeft size={18} aria-hidden="true" focusable="false" />
       <span data-project-back-label>All projects</span>
     </a>
     <div class="intro">
@@ -48,7 +48,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Visit website <ArrowUpRight size={18} />
+                Visit website <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {project.source && (
@@ -58,19 +58,19 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View on GitHub <ArrowUpRight size={18} />
+                View on GitHub <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
               </a>
             )}
             {isPrivateOnly && (
               <a class="btn btn--primary" href="#contact">
-                <Mail size={18} /> Get in touch
+                <Mail size={18} aria-hidden="true" focusable="false" /> Get in touch
               </a>
             )}
           </div>
         ) : null}
         {project.privateRepo && !project.source && (
           <div class="private">
-            <Lock size={17} /> Private repository
+            <Lock size={17} aria-hidden="true" focusable="false" /> Private repository
           </div>
         )}
       </div>
@@ -93,12 +93,12 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     </div>
     <nav class="project-nav" aria-label="Project navigation" data-reveal>
       <a class="inline-link inline-link--back m-link" href={projectPath(prev)} data-project-prev>
-        <ArrowLeft size={18} />
+        <ArrowLeft size={18} aria-hidden="true" focusable="false" />
         <span data-project-prev-label>Previous project · {prev.title}</span>
       </a>
       <a class="inline-link m-link project-nav__next" href={projectPath(next)} data-project-next>
         <span data-project-next-label>Next project · {next.title}</span>
-        <ArrowRight size={18} />
+        <ArrowRight size={18} aria-hidden="true" focusable="false" />
       </a>
     </nav>
   </article>
@@ -152,11 +152,11 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     align-items: center;
   }
   .intro h1 {
-    font-size: clamp(44px, 5.6vw, 88px);
+    font-size: clamp(2.75rem, 2.04rem + 3.05vw, 5.5rem);
     margin: 20px 0;
   }
   .intro p {
-    font-size: clamp(18px, 1.55vw, 22px);
+    font-size: clamp(1.125rem, 0.9rem + 0.425vw, 1.375rem);
     max-width: 48ch;
     margin: 24px 0 32px;
   }
@@ -179,10 +179,10 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     aspect-ratio: 1.2;
   }
   h2 {
-    font-size: clamp(30px, 3vw, 48px);
+    font-size: clamp(1.875rem, 1.5rem + 1.125vw, 3rem);
   }
   p {
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.65;
     margin-top: 18px;
     color: var(--copy);
@@ -209,7 +209,7 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
       aspect-ratio: 1.7;
     }
     p {
-      font-size: 16px;
+      font-size: 1rem;
     }
   }
 </style>
