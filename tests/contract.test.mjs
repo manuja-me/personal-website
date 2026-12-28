@@ -1339,3 +1339,40 @@ describe("Theme preference and mobile menu toggle contract (dist/)", () => {
     );
   });
 });
+
+describe("Hero viewport layout contract (dist/)", () => {
+  it("uses flex-direction: column on main > :is(.hero) and scopes main > :is(.hero) > .wrap height", () => {
+    const sources = collectAllCssSources();
+    let hasHeroFlexColumn = false;
+    let hasHeroWrapScoped = false;
+
+    for (const { css } of sources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /^main\s*>\s*:is\(\.hero(?:,\s*\.section--hero)?\)$/.test(selector) &&
+          /\bdisplay\s*:\s*flex\b/i.test(body) &&
+          /\bflex-direction\s*:\s*column\b/i.test(body)
+        ) {
+          hasHeroFlexColumn = true;
+        }
+        if (
+          /^main\s*>\s*:is\(\.hero(?:,\s*\.section--hero)?\)\s*>\s*\.wrap$/.test(selector) &&
+          /\bheight\s*:\s*auto\b/i.test(body) &&
+          /\bflex\s*:\s*1\s+0\s+auto\b/i.test(body) &&
+          /\bmin-height\s*:\s*0\b/i.test(body)
+        ) {
+          hasHeroWrapScoped = true;
+        }
+      }
+    }
+
+    assert.ok(
+      hasHeroFlexColumn,
+      "Built CSS missing display: flex + flex-direction: column on main > :is(.hero)"
+    );
+    assert.ok(
+      hasHeroWrapScoped,
+      "Built CSS missing main > :is(.hero) > .wrap with height: auto, flex: 1 0 auto, min-height: 0"
+    );
+  });
+});

@@ -549,11 +549,13 @@ main > :is(.hero, .section--hero) {
   min-height: 100svh;
   height: auto;
   display: flex;
+  flex-direction: column;
   padding: calc(var(--nav) + var(--photo, 0px) + var(--hgap)) 0 calc(var(--hpadb) + var(--bar));
 }
-:is(.hero, .section--hero) > .wrap {
+main > :is(.hero, .section--hero) > .wrap {
   height: auto;
   flex: 1 0 auto;
+  min-height: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   row-gap: var(--s-7);
