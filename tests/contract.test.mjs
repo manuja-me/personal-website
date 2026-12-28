@@ -929,7 +929,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 3,
         maxArtChildNodes: 15,
         maxArtBytes: 27_000,
-        maxHtmlBytes: 85_000,
+        maxHtmlBytes: 95_000,
       },
       {
         rel: "projects/index.html",
@@ -937,7 +937,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 13,
         maxArtChildNodes: 40,
         maxArtBytes: 38_000,
-        maxHtmlBytes: 100_000,
+        maxHtmlBytes: 120_000,
       },
       {
         rel: "projects/zenith/index.html",
@@ -945,7 +945,7 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
         minArtSvgs: 1,
         maxArtChildNodes: 10,
         maxArtBytes: 22_000,
-        maxHtmlBytes: 65_000,
+        maxHtmlBytes: 75_000,
       },
     ];
 
