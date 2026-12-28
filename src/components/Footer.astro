@@ -17,7 +17,7 @@ const { compact } = Astro.props;
       <p data-reveal>Have a project in mind or a question about my work? Send me an email.</p>
       <div class="email-row" data-reveal>
         <a class="m-link" href={"mailto:" + site.email}>
-          {site.email} <ArrowUpRight stroke-width={1.4} />
+          {site.email} <ArrowUpRight stroke-width={1.4} aria-hidden="true" focusable="false" />
         </a>
         <button
           type="button"
@@ -26,8 +26,8 @@ const { compact } = Astro.props;
           aria-label="Copy email address"
           title="Copy email address"
         >
-          <Copy size={19} class="copy-icon" />
-          <Check size={20} class="check-icon" />
+          <Copy size={19} class="copy-icon" aria-hidden="true" focusable="false" />
+          <Check size={20} class="check-icon" aria-hidden="true" focusable="false" />
         </button>
       </div>
       <div role="status" class="status"></div>
@@ -36,7 +36,7 @@ const { compact } = Astro.props;
       <div class="channels">
         <Socials />
         <a href="#top" class="inline-link inline-link--up m-link">
-          Back to top <ArrowUp size={17} />
+          Back to top <ArrowUp size={17} aria-hidden="true" focusable="false" />
         </a>
       </div>
       <div class="legal">
@@ -44,7 +44,7 @@ const { compact } = Astro.props;
           © {new Date().getFullYear()} {site.author}
         </span>
         <a class="inline-link m-link" href="/security.txt">
-          Security policy <ArrowUpRight size={15} />
+          Security policy <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
         </a>
       </div>
     </div>
@@ -75,9 +75,11 @@ const { compact } = Astro.props;
 <style>
   .contact {
     align-self: center;
+    min-width: 0;
+    max-width: 100%;
   }
   .closing h2 {
-    font-size: min(11vw, 150px);
+    font-size: clamp(4.5rem, 5.5rem + 4.125vw, 9.375rem);
     line-height: 1;
   }
   .contact h2 {
@@ -87,7 +89,7 @@ const { compact } = Astro.props;
     color: #83a3ff;
   }
   .contact p {
-    font-size: clamp(16px, 1.5vw, 21px);
+    font-size: clamp(1rem, 0.85rem + 0.4375vw, 1.3125rem);
     color: #c5c6c9;
   }
   .email-row,
@@ -98,18 +100,27 @@ const { compact } = Astro.props;
     align-items: center;
   }
   .email-row {
+    flex-wrap: wrap;
+    max-width: 100%;
     margin-top: 48px;
     gap: 24px;
+    flex-wrap: wrap;
   }
   .email-row a {
+    min-width: 0;
+    max-width: 100%;
     min-height: 44px;
+    max-width: 100%;
     font-family: var(--font-display);
-    font-size: min(4.6vw, 66px);
+    font-size: clamp(1.75rem, 2.5rem + 1.475vw, 4.125rem);
     line-height: 1.2;
     letter-spacing: -0.055em;
+    overflow-wrap: anywhere;
     gap: 0.2em;
+    overflow-wrap: anywhere;
   }
   .email-row a :global(svg) {
+    flex-shrink: 0;
     width: 0.8em;
     height: 0.8em;
     transition: transform var(--m-out, 120ms) var(--m-ease, ease);
@@ -120,6 +131,7 @@ const { compact } = Astro.props;
   .email-row button {
     display: grid;
     place-items: center;
+    flex-shrink: 0;
     width: 48px;
     height: 48px;
     border: 1px solid var(--control-border);
@@ -170,14 +182,14 @@ const { compact } = Astro.props;
     justify-content: space-between;
     gap: 12px 24px;
     flex-wrap: wrap;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .legal {
     border-top: 1px solid #404040;
     margin-top: 24px;
     padding-top: 24px;
     color: #bcbcc0;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   @media (min-width: 640px) and (max-width: 1023px) {
     .closing .channels,
@@ -193,19 +205,22 @@ const { compact } = Astro.props;
     margin-top: 20px;
   }
   .compact .email-row a {
-    font-size: min(7vw, 52px);
+    font-size: clamp(1.75rem, 2.25rem + 1.4vw, 3.25rem);
   }
   .compact h2 {
-    font-size: 38px;
+    font-size: 2.375rem;
     margin-bottom: 12px;
   }
   @media (max-width: 639px) {
+    .closing h2 {
+      font-size: clamp(2rem, 1.8rem + 3.6vw, 4.5rem);
+    }
     .email-row {
       gap: 10px;
     }
     .email-row a,
     .compact .email-row a {
-      font-size: 7.35vw;
+      font-size: clamp(1.25rem, 1rem + 3.25vw, 2.5rem);
     }
     .email-row button {
       width: 44px;
