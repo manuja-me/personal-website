@@ -1,7 +1,10 @@
 import { siteConfig as site, skills } from "../data/site";
 import { projectPath, projects } from "../data/projects";
+import { usesCategories, usesPage } from "../data/uses";
+import { getPublishedWriting, writingPath } from "../lib/writing";
 
-export function GET() {
+export async function GET() {
+  const articles = await getPublishedWriting();
   const lines = [
     "# " + site.author,
     "",
@@ -11,14 +14,30 @@ export function GET() {
     "",
     ...skills.map(([area, tools]) => `- ${area} — ${tools}`),
     "",
+    "## Workstation & Tools",
+    "",
+    `- [Uses](${site.url}/uses/) — ${usesPage.intro}`,
+    ...usesCategories.map(
+      (category) => `- ${category.title}: ${category.items.map((item) => item.name).join(", ")}`
+    ),
+    "",
     "## Projects",
     "",
     ...projects.map((p) => `- [${p.title}](${site.url}${projectPath(p)}) — ${p.description}`),
+    "",
+    "## Writing",
+    "",
+    `- [Writing archive](${site.url}/writing/)`,
+    `- [RSS feed](${site.url}/rss.xml)`,
+    ...articles.map(
+      (post) => `- [${post.data.title}](${site.url}${writingPath(post)}) — ${post.data.description}`
+    ),
     "",
     "## Contact",
     "",
     site.email,
     ...Object.values(site.socials),
+    site.url + "/rss.xml",
     site.url + "/.well-known/security.txt",
     "",
   ];

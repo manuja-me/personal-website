@@ -1,0 +1,391 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  initContactForm,
+  isValidHttpsEndpoint,
+  resolveProjectTopic,
+  validateContactForm,
+} from "../src/lib/contactForm.ts";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const distDir = path.join(rootDir, "dist");
+
+function readDist(rel) {
+  return fs.readFileSync(path.join(distDir, rel), "utf8");
+}
+
+function makeField(initialValue = "") {
+  const attrs = new Map();
+  const listeners = new Map();
+  let focused = 0;
+  let lastFocusArgs = null;
+  return {
+    value: initialValue,
+    attrs,
+    setAttribute(name, value) {
+      attrs.set(name, String(value));
+    },
+    getAttribute(name) {
+      return attrs.get(name) ?? null;
+    },
+    removeAttribute(name) {
+      attrs.delete(name);
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatch(type) {
+      for (const fn of listeners.get(type) ?? []) fn();
+    },
+    focus(opts) {
+      focused += 1;
+      lastFocusArgs = opts ?? null;
+    },
+    get focused() {
+      return focused;
+    },
+    get lastFocusArgs() {
+      return lastFocusArgs;
+    },
+  };
+}
+
+function makeFakeDoc() {
+  return {
+    createTextNode(text) {
+      return { type: "text", text };
+    },
+    createElement(tag) {
+      return { type: "element", tag, href: "", textContent: "", className: "" };
+    },
+  };
+}
+
+function makeFakeForm({
+  endpoint = "https://formspree.io/f/testform",
+  email = "contact@manuja.dev",
+  projects = { "g-helper-linux": "G-Helper Linux", apex: "Apex Coding Agent" },
+} = {}) {
+  const name = makeField();
+  const emailField = makeField();
+  const topic = makeField();
+  const message = makeField();
+  const gotcha = makeField();
+  const submitBtn = { disabled: false };
+  const statusEl = {
+    dataset: {},
+    nodes: [],
+    _text: "",
+    get textContent() {
+      return this._text;
+    },
+    set textContent(v) {
+      this._text = String(v);
+      this.nodes = [];
+    },
+    append(...items) {
+      this.nodes.push(...items);
+      for (const item of items) {
+        this._text += item.type === "text" ? item.text : item.textContent;
+      }
+    },
+  };
+
+  const attrs = new Map();
+  if (endpoint) attrs.set("action", endpoint);
+  const listeners = new Map();
+  let resetCount = 0;
+
+  const form = {
+    noValidate: false,
+    dataset: {
+      email,
+      endpoint,
+      projects: JSON.stringify(projects),
+    },
+    ownerDocument: makeFakeDoc(),
+    getAttribute(attr) {
+      return attrs.get(attr) ?? null;
+    },
+    setAttribute(attr, val) {
+      attrs.set(attr, String(val));
+    },
+    removeAttribute(attr) {
+      attrs.delete(attr);
+    },
+    querySelector(sel) {
+      if (sel === "#contact-name") return name;
+      if (sel === "#contact-email") return emailField;
+      if (sel === "#contact-topic") return topic;
+      if (sel === "#contact-message") return message;
+      if (sel === 'input[name="_gotcha"]') return gotcha;
+      if (sel === 'button[type="submit"]') return submitBtn;
+      if (sel === "[data-form-status]") return statusEl;
+      return null;
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    reset() {
+      resetCount += 1;
+      name.value = "";
+      emailField.value = "";
+      topic.value = "";
+      message.value = "";
+      gotcha.value = "";
+    },
+    async submit() {
+      let prevented = false;
+      const event = {
+        preventDefault() {
+          prevented = true;
+        },
+      };
+      for (const fn of listeners.get("submit") ?? []) {
+        await fn(event);
+      }
+      return { prevented };
+    },
+    get resetCount() {
+      return resetCount;
+    },
+  };
+
+  return { form, name, emailField, topic, message, gotcha, submitBtn, statusEl };
+}
+
+describe("contactForm.ts unit tests", () => {
+  it("validates HTTPS endpoints strictly", () => {
+    assert.equal(isValidHttpsEndpoint("https://formspree.io/f/abc123"), true);
+    assert.equal(isValidHttpsEndpoint("https://api.web3forms.com/submit"), true);
+    assert.equal(isValidHttpsEndpoint("http://formspree.io/f/abc123"), false);
+    assert.equal(isValidHttpsEndpoint("javascript:alert(1)"), false);
+    assert.equal(isValidHttpsEndpoint(""), false);
+  });
+
+  it("resolves only known project slugs and rejects unknown or prototype keys", () => {
+    const map = {
+      "g-helper-linux": "G-Helper Linux",
+      apex: "Apex Coding Agent",
+    };
+    assert.equal(resolveProjectTopic("?project=g-helper-linux", map), "G-Helper Linux");
+    assert.equal(resolveProjectTopic("?foo=1&project=apex", map), "Apex Coding Agent");
+    assert.equal(resolveProjectTopic("?project=unknown", map), null);
+    assert.equal(resolveProjectTopic("?project=<script>alert(1)</script>", map), null);
+    assert.equal(resolveProjectTopic("?project=constructor", map), null);
+    assert.equal(resolveProjectTopic("?project=__proto__", map), null);
+    assert.equal(resolveProjectTopic("", map), null);
+  });
+
+  it("validates required fields and email syntax", () => {
+    assert.equal(
+      validateContactForm({
+        name: "Jane",
+        email: "jane@example.com",
+        topic: "Hiring",
+        message: "Let's chat about a role.",
+      }).valid,
+      true
+    );
+
+    const missingName = validateContactForm({
+      name: "   ",
+      email: "jane@example.com",
+      topic: "Hiring",
+      message: "Hello",
+    });
+    assert.equal(missingName.valid, false);
+    assert.deepEqual(missingName.invalidFields, ["name"]);
+
+    const badEmail = validateContactForm({
+      name: "Jane",
+      email: "not-an-email",
+      topic: "Hiring",
+      message: "Hello",
+    });
+    assert.equal(badEmail.valid, false);
+    assert.deepEqual(badEmail.invalidFields, ["email"]);
+    assert.match(badEmail.message, /valid email/i);
+  });
+
+  it("pre-fills Topic from ?project=<slug> and focuses Message input without disrupting scroll", () => {
+    const { form, topic, message } = makeFakeForm();
+    initContactForm(form, {
+      search: "?project=g-helper-linux",
+      documentRef: form.ownerDocument,
+      fetchImpl: async () => ({ ok: true }),
+    });
+
+    assert.equal(form.noValidate, true);
+    assert.equal(topic.value, "G-Helper Linux");
+    assert.equal(message.focused, 1);
+    assert.deepEqual(message.lastFocusArgs, { preventScroll: true });
+  });
+
+  it("shows accessible validation errors and prevents network request on invalid submit", async () => {
+    let fetchCalls = 0;
+    const { form, name, emailField, topic, message, statusEl } = makeFakeForm();
+    initContactForm(form, {
+      search: "",
+      documentRef: form.ownerDocument,
+      fetchImpl: async () => {
+        fetchCalls += 1;
+        return { ok: true };
+      },
+    });
+
+    name.value = "Jane";
+    emailField.value = "invalid";
+    topic.value = "Project";
+    message.value = "Hello";
+
+    const { prevented } = await form.submit();
+    assert.equal(prevented, true);
+    assert.equal(fetchCalls, 0);
+    assert.equal(emailField.getAttribute("aria-invalid"), "true");
+    assert.equal(emailField.focused, 1);
+    assert.equal(statusEl.dataset.state, "error");
+    assert.match(statusEl.textContent, /valid email/i);
+
+    emailField.dispatch("input");
+    assert.equal(emailField.getAttribute("aria-invalid"), null);
+  });
+
+  it("silently rejects honeypot submissions without calling fetch", async () => {
+    let fetchCalls = 0;
+    const { form, name, emailField, topic, message, gotcha, statusEl } = makeFakeForm();
+    initContactForm(form, {
+      search: "",
+      documentRef: form.ownerDocument,
+      fetchImpl: async () => {
+        fetchCalls += 1;
+        return { ok: true };
+      },
+    });
+
+    name.value = "Bot";
+    emailField.value = "bot@spam.example";
+    topic.value = "Spam";
+    message.value = "Buy now";
+    gotcha.value = "https://spam.example";
+
+    await form.submit();
+    assert.equal(fetchCalls, 0);
+    assert.equal(statusEl.dataset.state, "success");
+    assert.equal(form.resetCount, 1);
+  });
+
+  it("submits valid form data and displays fallback email link on network failure", async () => {
+    const origFormData = globalThis.FormData;
+    globalThis.FormData = class FakeFormData {
+      constructor(f) {
+        this.form = f;
+      }
+    };
+
+    try {
+      let capturedUrl = "";
+      let capturedInit = null;
+      const { form, name, emailField, topic, message, submitBtn, statusEl } = makeFakeForm();
+
+      initContactForm(form, {
+        search: "?project=apex",
+        documentRef: form.ownerDocument,
+        fetchImpl: async (url, init) => {
+          capturedUrl = String(url);
+          capturedInit = init;
+          return { ok: true };
+        },
+      });
+
+      name.value = "Jane";
+      emailField.value = "jane@example.com";
+      message.value = "Interested in Apex Coding Agent.";
+
+      await form.submit();
+      assert.equal(capturedUrl, "https://formspree.io/f/testform");
+      assert.equal(capturedInit.method, "POST");
+      assert.equal(capturedInit.headers.Accept, "application/json");
+      assert.equal(statusEl.dataset.state, "success");
+      assert.equal(submitBtn.disabled, false);
+      assert.equal(topic.value, "Apex Coding Agent");
+
+      // Network failure case
+      const failing = makeFakeForm();
+      initContactForm(failing.form, {
+        search: "",
+        documentRef: failing.form.ownerDocument,
+        fetchImpl: async () => {
+          throw new Error("offline");
+        },
+      });
+      failing.name.value = "Jane";
+      failing.emailField.value = "jane@example.com";
+      failing.topic.value = "Inquiry";
+      failing.message.value = "Hello";
+
+      await failing.form.submit();
+      assert.equal(failing.statusEl.dataset.state, "error");
+      assert.match(failing.statusEl.textContent, /contact@manuja\.dev/);
+      const mailtoLink = failing.statusEl.nodes.find((n) => n.tag === "a");
+      assert.ok(mailtoLink, "expected fallback mailto anchor");
+      assert.equal(mailtoLink.href, "mailto:contact@manuja.dev");
+    } finally {
+      globalThis.FormData = origFormData;
+    }
+  });
+});
+
+describe("Contact form & hero availability built HTML/CSP contract (dist/)", () => {
+  it("renders inline contact form fields, honeypot, status region, and direct email fallback", () => {
+    for (const rel of ["index.html", "projects/g-helper-linux/index.html"]) {
+      const html = readDist(rel);
+      assert.match(html, /<form\b[^>]*id="contact-form"/i, `${rel}: missing #contact-form`);
+      assert.match(html, /id="contact-name"[^>]*name="name"/i, `${rel}: missing Name input`);
+      assert.match(html, /id="contact-email"[^>]*name="email"/i, `${rel}: missing Email input`);
+      assert.match(html, /id="contact-topic"[^>]*name="topic"/i, `${rel}: missing Topic input`);
+      assert.match(
+        html,
+        /<textarea\b[^>]*id="contact-message"[^>]*name="message"/i,
+        `${rel}: missing Message textarea`
+      );
+      assert.match(html, /name="_gotcha"/i, `${rel}: missing honeypot input`);
+      assert.match(html, /aria-live="polite"/i, `${rel}: missing aria-live="polite" status region`);
+      assert.match(
+        html,
+        /href="mailto:contact@manuja\.dev"/i,
+        `${rel}: missing direct mailto link`
+      );
+      assert.match(html, /data-email="contact@manuja\.dev"/i, `${rel}: missing copy email button`);
+    }
+  });
+
+  it("links hero Available for work kicker to #contact", () => {
+    const html = readDist("index.html");
+    assert.match(
+      html,
+      /<a\b[^>]*class="hero__kicker"[^>]*href="#contact"[^>]*>[\s\S]*?Available for work[\s\S]*?<\/a>/i,
+      "index.html should render Available for work as an anchor link to #contact"
+    );
+  });
+
+  it("allows exact static form endpoint origin in connect-src and form-action CSP directives", () => {
+    const indexHtml = readDist("index.html");
+    const metaMatch = indexHtml.match(
+      /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
+    );
+    assert.ok(metaMatch, "index.html missing CSP meta tag");
+    const csp = metaMatch[1];
+    assert.match(csp, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
+    assert.match(csp, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+
+    const headers = readDist("_headers");
+    assert.match(headers, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
+    assert.match(headers, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+  });
+});
