@@ -1,21 +1,25 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
 import { categories, projectPath, type Project } from "../../data/projects";
-import ProjectArt from "./ProjectArt.astro";
+import ProjectMedia from "./ProjectMedia.astro";
 interface Props {
   items: Project[];
   archive?: boolean;
 }
 const { items, archive = false } = Astro.props;
 const Title = archive ? "h2" : "h3";
+const widths = archive ? [160, 320, 480] : [240, 480, 720];
+const sizes = archive
+  ? "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 92px"
+  : "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 270px";
 ---
 
 <ul class:list={["work-list", { archive }]}>
   {items.map((item) => (
     <li data-category={item.category} data-reveal={!archive ? "" : undefined}>
       <a class="project-link" href={projectPath(item)}>
-        <div class="thumbnail">
-          <ProjectArt project={item} />
+        <div class:list={["thumbnail", { "thumbnail--framed": Boolean(item.image) }]}>
+          <ProjectMedia project={item} widths={widths} sizes={sizes} />
         </div>
         <div class="name">
           <span>
@@ -72,10 +76,13 @@ const Title = archive ? "h2" : "h3";
     overflow: clip;
     aspect-ratio: 2.05;
   }
+  .thumbnail--framed {
+    border: 1px solid var(--line);
+  }
   .project-link > :global(svg) {
     transition: transform 180ms var(--m-ease, ease);
   }
-  .thumbnail :global(svg) {
+  .thumbnail :global(:is(svg, img)) {
     transition: transform var(--m-image-out, 400ms) var(--m-ease, ease);
   }
   .project-link:focus-visible :is(h2, h3) {
@@ -84,7 +91,7 @@ const Title = archive ? "h2" : "h3";
   .project-link:focus-visible > :global(svg) {
     transform: translate(3px, -3px);
   }
-  .project-link:focus-visible .thumbnail :global(svg) {
+  .project-link:focus-visible .thumbnail :global(:is(svg, img)) {
     transform: scale(1.03);
     transition-duration: var(--m-image, 600ms);
   }
@@ -95,7 +102,7 @@ const Title = archive ? "h2" : "h3";
     .project-link:hover > :global(svg) {
       transform: translate(3px, -3px);
     }
-    .project-link:hover .thumbnail :global(svg) {
+    .project-link:hover .thumbnail :global(:is(svg, img)) {
       transform: scale(1.03);
       transition-duration: var(--m-image, 600ms);
     }

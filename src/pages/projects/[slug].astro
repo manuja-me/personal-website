@@ -1,8 +1,8 @@
 ---
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Mail } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
-import ProjectArt from "../../components/projects/ProjectArt.astro";
-import { categories, projectPath, projects } from "../../data/projects";
+import ProjectMedia from "../../components/projects/ProjectMedia.astro";
+import { categories, projectPath, projects, type ProjectImage } from "../../data/projects";
 
 export function getStaticPaths() {
   return projects.map((project, index) => ({
@@ -12,6 +12,9 @@ export function getStaticPaths() {
 }
 const { project, next } = Astro.props;
 const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.source);
+const gallerySlides: ProjectImage[] =
+  project.image && project.gallery?.length ? [project.image, ...project.gallery] : [];
+const hasGallery = gallerySlides.length > 1;
 ---
 
 <Layout
@@ -69,9 +72,63 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
           </div>
         )}
       </div>
-      <div class="artwork" data-reveal>
-        <ProjectArt project={project} />
-      </div>
+      {hasGallery ? (
+        <div
+          class="media-gallery"
+          role="region"
+          aria-label={`${project.title} screenshots`}
+          data-reveal
+        >
+          {gallerySlides.map((slide, index) => (
+            <input
+              type="radio"
+              name="project-gallery"
+              id={`gallery-slide-${index}`}
+              class="gallery-radio"
+              data-slide={index}
+              checked={index === 0}
+            />
+          ))}
+          <div class="artwork artwork--framed artwork--gallery">
+            {gallerySlides.map((slide, index) => (
+              <figure class="gallery-slide" data-slide={index}>
+                <ProjectMedia
+                  project={project}
+                  image={slide}
+                  priority={index === 0}
+                  widths={[400, 640, 960, 1200]}
+                  sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
+                />
+              </figure>
+            ))}
+          </div>
+          <div class="gallery-strip">
+            {gallerySlides.map((slide, index) => (
+              <label for={`gallery-slide-${index}`} class="gallery-thumb" data-slide={index}>
+                <span class="gallery-thumb__frame">
+                  <ProjectMedia
+                    project={project}
+                    image={slide}
+                    widths={[160, 320]}
+                    sizes="(max-width: 800px) 30vw, 150px"
+                    altOverride={slide.caption ?? `${project.title} view ${index + 1}`}
+                  />
+                </span>
+                <span class="gallery-thumb__dot" aria-hidden="true" />
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div class:list={["artwork", { "artwork--framed": Boolean(project.image) }]} data-reveal>
+          <ProjectMedia
+            project={project}
+            priority={Boolean(project.image)}
+            widths={[400, 640, 960, 1200]}
+            sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
+          />
+        </div>
+      )}
     </div>
     <div class="details">
       <div data-reveal>
@@ -130,6 +187,170 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
     border-radius: 18px;
     overflow: hidden;
     aspect-ratio: 1.2;
+  }
+  .artwork--framed {
+    border: 1px solid var(--line);
+    box-shadow: 0 22px 50px -32px rgb(0 0 0 / 0.2);
+  }
+  .media-gallery {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .gallery-radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .artwork--gallery {
+    display: grid;
+  }
+  .gallery-slide {
+    grid-area: 1 / 1;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms var(--m-ease, ease);
+  }
+  .gallery-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .gallery-thumb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .gallery-thumb__frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.45;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid var(--line);
+    opacity: 0.78;
+    transition:
+      border-color 150ms var(--m-ease, ease),
+      opacity 150ms var(--m-ease, ease),
+      transform 150ms var(--m-ease, ease);
+  }
+  .gallery-thumb__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 150ms var(--m-ease, ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .gallery-thumb:hover .gallery-thumb__frame {
+      opacity: 1;
+      border-color: var(--muted);
+    }
+  }
+  .gallery-radio[data-slide="0"]:checked ~ .artwork .gallery-slide[data-slide="0"],
+  .gallery-radio[data-slide="1"]:checked ~ .artwork .gallery-slide[data-slide="1"],
+  .gallery-radio[data-slide="2"]:checked ~ .artwork .gallery-slide[data-slide="2"],
+  .gallery-radio[data-slide="3"]:checked ~ .artwork .gallery-slide[data-slide="3"],
+  .gallery-radio[data-slide="4"]:checked ~ .artwork .gallery-slide[data-slide="4"],
+  .gallery-radio[data-slide="5"]:checked ~ .artwork .gallery-slide[data-slide="5"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .gallery-radio[data-slide="0"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="0"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="1"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="1"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="2"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="2"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="3"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="3"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="4"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="4"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="5"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="5"]
+    .gallery-thumb__frame {
+    opacity: 1;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .gallery-radio[data-slide="0"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="0"]
+    .gallery-thumb__dot,
+  .gallery-radio[data-slide="1"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="1"]
+    .gallery-thumb__dot,
+  .gallery-radio[data-slide="2"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="2"]
+    .gallery-thumb__dot,
+  .gallery-radio[data-slide="3"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="3"]
+    .gallery-thumb__dot,
+  .gallery-radio[data-slide="4"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="4"]
+    .gallery-thumb__dot,
+  .gallery-radio[data-slide="5"]:checked
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="5"]
+    .gallery-thumb__dot {
+    opacity: 1;
+  }
+  .gallery-radio[data-slide="0"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="0"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="1"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="1"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="2"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="2"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="3"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="3"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="4"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="4"]
+    .gallery-thumb__frame,
+  .gallery-radio[data-slide="5"]:focus-visible
+    ~ .gallery-strip
+    .gallery-thumb[data-slide="5"]
+    .gallery-thumb__frame {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
   h2 {
     font-size: clamp(30px, 3vw, 48px);

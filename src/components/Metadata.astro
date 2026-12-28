@@ -11,7 +11,21 @@ interface Props {
 }
 const { title = site.title, description = site.description, project, noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
-const share = site.url + "/share.jpg";
+const socialImageSource = project?.ogImage
+  ? "src" in project.ogImage
+    ? project.ogImage.src
+    : project.ogImage
+  : project?.image?.src;
+const optimizedShare = socialImageSource
+  ? await getImage({ src: socialImageSource, format: "jpg", width: 1200 })
+  : undefined;
+const share = optimizedShare ? new URL(optimizedShare.src, site.url).href : site.url + "/share.jpg";
+const shareAlt = socialImageSource
+  ? ((project?.ogImage && "alt" in project.ogImage ? project.ogImage.alt : undefined) ??
+    project?.image?.alt ??
+    project?.title ??
+    site.title)
+  : site.title;
 const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
 const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
@@ -62,6 +76,7 @@ const graph = {
               author: person,
               description,
               url: canonical,
+              image: socialImageSource ? share : undefined,
               operatingSystem: project.platform,
               codeRepository: project.source,
               sameAs: project.site && project.site !== "/" ? project.site : undefined,
@@ -93,7 +108,7 @@ const graph = {
 <meta property="og:url" content={canonical} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={share} />
-<meta property="og:image:alt" content={site.title} />
+<meta property="og:image:alt" content={shareAlt} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:creator" content="@manuja_me" />
 <meta name="twitter:image" content={share} />

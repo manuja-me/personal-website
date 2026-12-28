@@ -1,0 +1,55 @@
+---
+import { Picture } from "astro:assets";
+import type { Project, ProjectImage } from "../../data/projects";
+import ProjectArt from "./ProjectArt.astro";
+
+interface Props {
+  project: Project;
+  image?: ProjectImage;
+  widths?: number[];
+  sizes?: string;
+  priority?: boolean;
+  altOverride?: string;
+}
+
+const {
+  project,
+  image = project.image,
+  widths = [400, 640, 960, 1200],
+  sizes = "(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)",
+  priority = false,
+  altOverride,
+} = Astro.props;
+---
+
+{image ? (
+  <Picture
+    src={image.src}
+    formats={["avif", "webp"]}
+    widths={widths}
+    sizes={sizes}
+    width={image.src.width}
+    height={image.src.height}
+    alt={altOverride ?? image.alt}
+    pictureAttributes={{ class: "project-media" }}
+    class="project-media__img"
+    fetchpriority={priority ? "high" : undefined}
+    loading={priority ? "eager" : "lazy"}
+    decoding={priority ? "sync" : "async"}
+  />
+) : (
+  <ProjectArt project={project} />
+)}
+<style>
+  .project-media {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .project-media__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
