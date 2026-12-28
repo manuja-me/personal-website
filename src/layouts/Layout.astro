@@ -64,17 +64,21 @@ const home = Astro.url.pathname === "/";
     </noscript>
     <script is:inline>
       const root = document.documentElement;
+      let stored = null;
       try {
-        if (localStorage.getItem("theme") === "dark") root.dataset.theme = "dark";
+        stored = localStorage.getItem("theme");
       } catch {
         // Ignore storage access errors in restricted contexts
+      }
+      if (
+        stored === "dark" ||
+        (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        root.dataset.theme = "dark";
       }
     </script>
     {import.meta.env.PROD && <script is:inline>
       if (location.hostname === "manuja.dev") {
-        const tag = document.createElement("script");
-        tag.src = "https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS";
-        document.head.append(tag);
         window.dataLayer = window.dataLayer || [];
         function gtag() {
           // eslint-disable-next-line prefer-rest-params
@@ -82,6 +86,39 @@ const home = Astro.url.pathname === "/";
         }
         gtag("js", new Date());
         gtag("config", "G-QPWZ92Z5SS");
+
+        let loaded = false;
+        const events = ["pointerdown", "keydown", "scroll"];
+        const loadGtag = () => {
+          if (loaded) return;
+          loaded = true;
+          for (const event of events) {
+            window.removeEventListener(event, loadGtag);
+          }
+          const tag = document.createElement("script");
+          tag.async = true;
+          tag.src = "https://www.googletagmanager.com/gtag/js?id=G-QPWZ92Z5SS";
+          document.head.append(tag);
+        };
+
+        for (const event of events) {
+          window.addEventListener(event, loadGtag, { once: true, passive: true });
+        }
+
+        const scheduleLoad = () => {
+          if (loaded) return;
+          if (typeof window.requestIdleCallback === "function") {
+            window.requestIdleCallback(loadGtag, { timeout: 2000 });
+          } else {
+            window.setTimeout(loadGtag, 2000);
+          }
+        };
+
+        if (document.readyState === "complete") {
+          scheduleLoad();
+        } else {
+          window.addEventListener("load", scheduleLoad, { once: true });
+        }
       }
     </script>}
   </head>

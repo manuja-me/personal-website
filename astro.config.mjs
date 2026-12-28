@@ -49,6 +49,34 @@ function extractHtml(content) {
   };
 }
 
+function extractScript(content) {
+  const classes = new Set();
+  const attrNames = new Set();
+  const attrValues = new Set();
+
+  for (const match of content.matchAll(
+    /(?:classList\.(?:add|remove|toggle|contains)\(|className\s*=\s*)["']([^"']+)["']/g
+  )) {
+    for (const cls of match[1].split(/\s+/)) {
+      if (cls) classes.add(cls);
+    }
+  }
+  for (const match of content.matchAll(
+    /(?:set|get|has|remove)Attribute\(\s*["']([a-zA-Z_:][a-zA-Z0-9_.:-]*)["'](?:\s*,\s*["']([^"']*)["'])?/g
+  )) {
+    attrNames.add(match[1].toLowerCase());
+    if (match[2]) attrValues.add(match[2]);
+  }
+
+  return {
+    tags: [],
+    classes: [...classes],
+    ids: [],
+    attributes: { names: [...attrNames], values: [...attrValues] },
+    undetermined: [],
+  };
+}
+
 function purgeCssIntegration() {
   return {
     name: "purge-css",
@@ -58,7 +86,10 @@ function purgeCssIntegration() {
         const results = await new PurgeCSS().purge({
           content: [path.join(distDir, "**/*.html"), "src/scripts/**/*.ts"],
           css: [path.join(distDir, "_astro/*.css")],
-          extractors: [{ extractor: extractHtml, extensions: ["html"] }],
+          extractors: [
+            { extractor: extractHtml, extensions: ["html"] },
+            { extractor: extractScript, extensions: ["ts"] },
+          ],
           safelist: {
             standard: [
               "m-reveal-ready",
