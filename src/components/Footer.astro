@@ -148,9 +148,17 @@ const projectTitlesJson = JSON.stringify(
         <span>
           © {new Date().getFullYear()} {site.author}
         </span>
-        <a class="inline-link m-link" href="/security.txt">
-          Security policy <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
-        </a>
+        <div class="legal-links">
+          <a class="inline-link m-link" href="/uses/">
+            Uses <ArrowRight size={15} aria-hidden="true" focusable="false" />
+          </a>
+          <a class="inline-link m-link" href="/rss.xml">
+            RSS feed <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+          </a>
+          <a class="inline-link m-link" href="/security.txt">
+            Security policy <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -221,7 +229,8 @@ const projectTitlesJson = JSON.stringify(
   .email-row,
   .email-row a,
   .channels,
-  .legal {
+  .legal,
+  .legal-links {
     display: flex;
     align-items: center;
   }
@@ -470,6 +479,19 @@ const projectTitlesJson = JSON.stringify(
     padding-top: 24px;
     color: #bcbcc0;
     font-size: 0.875rem;
+  }
+  .legal-links {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .closing .channels,
+    .closing .legal {
+      flex-direction: column;
+      align-items: start;
+    }
   }
   .compact {
     padding-block: 64px 32px;
