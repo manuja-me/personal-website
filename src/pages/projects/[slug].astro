@@ -43,7 +43,8 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Visit website <ArrowUpRight size={18} />
+                Visit website<span class="sr-only"> (opens in new tab)</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </a>
             )}
             {project.source && (
@@ -53,7 +54,8 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View on GitHub <ArrowUpRight size={18} />
+                View on GitHub<span class="sr-only"> (opens in new tab)</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
               </a>
             )}
             {isPrivateOnly && (
