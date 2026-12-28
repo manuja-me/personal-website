@@ -29,10 +29,8 @@ const isPrivateOnly = Boolean(project.privateRepo && !project.site && !project.s
           {categories[project.category]}
           {project.release && " · " + project.release}
         </span>
-        <h1>
-          {project.title}
-          <span class="period">.</span>
-        </h1>
+        <!-- prettier-ignore -->
+        <h1>{project.title}<span class="period">.</span></h1>
         <p>{project.description}</p>
         {project.site || project.source || isPrivateOnly ? (
           <div class="btn-row">

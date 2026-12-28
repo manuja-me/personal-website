@@ -673,3 +673,23 @@ describe("security.txt contract (dist/)", () => {
     assert.ok(text.endsWith("\n"), "security.txt must end with a trailing newline");
   });
 });
+
+describe("Project detail heading typography contract (dist/)", () => {
+  it("renders the accent period flush after the project title without preceding whitespace", () => {
+    const html = readDist("projects/g-helper-linux/index.html");
+    const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    assert.ok(h1Match, "dist/projects/g-helper-linux/index.html is missing an <h1> element");
+
+    const h1Inner = h1Match[1];
+    assert.match(
+      h1Inner,
+      /\S<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Expected <span class="period">.</span> to follow title text directly with no whitespace, got: ${h1Inner}`
+    );
+    assert.doesNotMatch(
+      h1Inner,
+      /\s<span\b[^>]*\bclass="period"[^>]*>\.<\/span>/i,
+      `Unexpected whitespace before <span class="period">.</span> in <h1>: ${h1Inner}`
+    );
+  });
+});
