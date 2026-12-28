@@ -152,7 +152,7 @@ import profileImage from "../assets/profile.jpg";
   .hero .hero__kicker {
     color: var(--ink);
     gap: 12px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 500;
     padding-left: 0;
   }
@@ -164,15 +164,17 @@ import profileImage from "../assets/profile.jpg";
   }
   .hero h1 {
     margin: clamp(24px, 3.6svh, 40px) 0 0 0;
-    font-size: min(8.45vw, 120px);
+    max-width: 100%;
+    font-size: clamp(3.5rem, 5.25rem + 1.8875vw, 7.5rem);
     line-height: 0.96;
     letter-spacing: -0.048em;
     text-wrap: initial;
+    overflow-wrap: break-word;
   }
   .hero .hero__lead {
     margin-top: clamp(24px, 3.6svh, 40px);
     color: var(--copy);
-    font-size: clamp(18px, 1.48vw, 22px);
+    font-size: clamp(1.125rem, 0.9rem + 0.355vw, 1.375rem);
     line-height: 1.55;
     letter-spacing: -0.016em;
     max-width: 25em;
@@ -206,11 +208,13 @@ import profileImage from "../assets/profile.jpg";
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 15px;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.9375rem;
   }
   .location {
     gap: 10px;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--copy);
   }
   .location span {
@@ -258,10 +262,10 @@ import profileImage from "../assets/profile.jpg";
       gap: 32px;
     }
     .hero h1 {
-      font-size: min(7.8vw, 13svh);
+      font-size: min(clamp(3.25rem, 3.5rem + 3vw, 6.25rem), calc(2rem + 10svh));
     }
     .hero .hero__lead {
-      font-size: 18px;
+      font-size: 1.125rem;
     }
     .hero-meta {
       padding-top: 10px;
@@ -278,7 +282,7 @@ import profileImage from "../assets/profile.jpg";
       width: 100%;
     }
     .hero h1 {
-      font-size: min(12vw, 88px);
+      font-size: clamp(3.25rem, 4.5rem + 2.5vw, 5.5rem);
       margin-top: 20px;
     }
     .hero .hero__lead {
@@ -308,27 +312,27 @@ import profileImage from "../assets/profile.jpg";
       gap: 24px;
     }
     .hero h1 {
-      font-size: 15vw;
+      font-size: clamp(2.5rem, 0.25rem + 13.75vw, 4.5rem);
       margin-top: 18px;
     }
     .hero .hero__kicker {
-      font-size: 14px;
+      font-size: 0.875rem;
     }
     .hero .hero__lead {
-      font-size: 16px;
+      font-size: 1rem;
       line-height: 1.48;
       margin-top: 16px;
     }
     .hero .btn-row {
       flex-direction: row;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       gap: 10px;
       margin-top: 20px;
     }
     .hero .btn-row .btn {
-      flex: 1;
+      flex: 1 1 auto;
       width: auto;
-      padding: 0 6px;
+      padding: 0.5rem 6px;
     }
     .hero .hero__media {
       min-height: 245px;
@@ -344,7 +348,7 @@ import profileImage from "../assets/profile.jpg";
     }
     .location {
       min-height: 32px;
-      font-size: 13px;
+      font-size: 0.8125rem;
     }
     .signature {
       width: 40%;
