@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const DIST_DIR = "dist";
@@ -180,10 +180,6 @@ function generateChecksumsManifest() {
 
   writeFileSync(manifestPath, `${lines.join("\n")}\n`, "utf8");
 }
-
-// Serve both security policy URLs from the same generated content.
-mkdirSync("dist/.well-known", { recursive: true });
-copyFileSync("dist/security.txt", "dist/.well-known/security.txt");
 
 syncCspHeaders();
 generateChecksumsManifest();
