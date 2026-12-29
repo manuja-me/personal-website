@@ -7,12 +7,9 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
-import { fileURLToPath } from "node:url";
 import { categories, projects } from "../src/data/projects.ts";
 import { getProjectNavigationState } from "../src/lib/projectNavigation.ts";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
+import { distDir, readDist, rootDir, walkFiles } from "./helpers/dist.mjs";
 
 const htmlTargets = [
   "index.html",
@@ -22,20 +19,6 @@ const htmlTargets = [
   "writing/reverse-engineering-asus-fan-curves-linux/index.html",
   "404.html",
 ];
-
-function walkFiles(dir, ext) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(full, ext));
-    else if (entry.name.endsWith(ext)) out.push(full);
-  }
-  return out;
-}
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
 
 function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -314,6 +297,11 @@ describe("Seam 3 motion contract (dist/)", () => {
       /(?:^|[,}\s])\.link(?:\b|:)/,
       /(?:^|[,}\s])\.footer(?:\b|:)/,
       /(?:^|[,}\s])\.card(?:\s|\{|h3)/,
+      /\.section--hero\b/,
+      /\.card--open\b/,
+      /\bactionbar\b/,
+      /\.closing__cta\b/,
+      /\.close__media\b/,
     ];
     for (const pattern of deadSelectors) {
       assert.doesNotMatch(
@@ -1014,18 +1002,11 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
           `dist/${budget.rel} .art[data-project="${slug}"] must not emit unmerged <rect>/<circle>/<ellipse> primitives`
         );
 
-        if (slug === "zenith") {
-          assert.ok(
-            pathCount >= 6 && pathCount <= 8,
-            `dist/${budget.rel} zenith .art <svg> has ${pathCount} <path> elements (expected 6..8 opacity buckets)`
-          );
-        } else {
-          assert.equal(
-            pathCount,
-            1,
-            `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
-          );
-        }
+        assert.equal(
+          pathCount,
+          1,
+          `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
+        );
       }
 
       assert.ok(
@@ -1511,5 +1492,57 @@ describe("Project detail navigation bundle contract (dist/)", () => {
         );
       }
     }
+  });
+});
+
+describe("Article inline code wrapping contract (dist/)", () => {
+  it("enables wrapping on inline .prose code while preserving horizontal scroll on .prose pre code", () => {
+    const articleHtml = readDist("writing/reverse-engineering-asus-fan-curves-linux/index.html");
+    const cssSources = [
+      ...extractInlineStyles(articleHtml).map((css) => stripCssComments(css)),
+      ...[...articleHtml.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)]
+        .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
+        .filter((href) => href && href.startsWith("/_astro/"))
+        .map((href) => stripCssComments(readDist(href.replace(/^\//, "")))),
+    ];
+
+    let hasInlineCodeWrap = false;
+    let hasPreOverflowScroll = false;
+    let hasPreCodeReset = false;
+
+    for (const css of cssSources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+code$/.test(selector) &&
+          /\bword-break\s*:\s*break-word\b/i.test(body) &&
+          /\boverflow-wrap\s*:\s*anywhere\b/i.test(body)
+        ) {
+          hasInlineCodeWrap = true;
+        }
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+pre$/.test(selector) &&
+          /\boverflow-x\s*:\s*auto\b/i.test(body)
+        ) {
+          hasPreOverflowScroll = true;
+        }
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+pre\s+code$/.test(selector) &&
+          /\boverflow-wrap\s*:\s*normal\b/i.test(body) &&
+          /\bword-break\s*:\s*normal\b/i.test(body)
+        ) {
+          hasPreCodeReset = true;
+        }
+      }
+    }
+
+    assert.ok(
+      hasInlineCodeWrap,
+      "Compiled article CSS missing word-break: break-word and overflow-wrap: anywhere on .prose code"
+    );
+    assert.ok(hasPreOverflowScroll, "Compiled article CSS missing overflow-x: auto on .prose pre");
+    assert.ok(
+      hasPreCodeReset,
+      "Compiled article CSS missing overflow-wrap: normal and word-break: normal on .prose pre code"
+    );
   });
 });
