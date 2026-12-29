@@ -3,9 +3,9 @@ pre-commit:
   commands:
     eslint:
       glob: "*.{js,mjs,cjs,ts,tsx,astro}"
-      exclude: "(^|/)public/"
-      run: npx eslint --max-warnings 0 {staged_files}
+      exclude: ["public/**"]
+      run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
     prettier:
       glob: "*.{js,mjs,cjs,ts,tsx,astro,json,css,md,yml,yaml}"
-      exclude: "(^|/)public/"
+      exclude: ["public/**", "package-lock.json"]
       run: npx prettier --check --ignore-unknown {staged_files}
