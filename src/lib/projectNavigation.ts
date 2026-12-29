@@ -4,6 +4,25 @@ import {
   matchesProjectQuery,
   matchesProjectTech,
 } from "./projectFilter.ts";
+import {
+  isValidCategory,
+  type ActiveProjectFilters,
+  type ResolveActiveCategoryOptions,
+  type ResolveActiveProjectFiltersOptions,
+  isProjectsArchiveReferrer,
+  resolveActiveCategory,
+  resolveActiveProjectFilters,
+} from "./projectNavigationResolver.ts";
+
+export {
+  isProjectsArchiveReferrer,
+  isValidCategory,
+  resolveActiveCategory,
+  resolveActiveProjectFilters,
+  type ActiveProjectFilters,
+  type ResolveActiveCategoryOptions,
+  type ResolveActiveProjectFiltersOptions,
+};
 
 export interface NavProject {
   slug: string;
@@ -26,96 +45,6 @@ export interface ProjectNavigationState {
   backLabel: string;
   prev: ProjectNavTarget;
   next: ProjectNavTarget;
-}
-
-export interface ActiveProjectFilters {
-  category: string | null;
-  query: string | null;
-  tech: string | null;
-}
-
-export interface ResolveActiveCategoryOptions {
-  search: string;
-  referrer: string;
-  origin: string;
-  storedCategory: string | null;
-  categories: Record<string, string>;
-}
-
-export interface ResolveActiveProjectFiltersOptions {
-  search: string;
-  referrer: string;
-  origin: string;
-  storedFilters: Partial<ActiveProjectFilters> | null;
-  categories: Record<string, string>;
-}
-
-export function isValidCategory(
-  value: string | null | undefined,
-  categories: Record<string, string>
-): value is string {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(categories, value);
-}
-
-export function isProjectsArchiveReferrer(referrer: string, origin: string): boolean {
-  if (!referrer || !origin) return false;
-  try {
-    const refUrl = new URL(referrer);
-    return (
-      refUrl.origin === origin &&
-      (refUrl.pathname === "/projects/" || refUrl.pathname === "/projects")
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function resolveActiveCategory({
-  search,
-  referrer,
-  origin,
-  storedCategory,
-  categories,
-}: ResolveActiveCategoryOptions): string | null {
-  const params = new URLSearchParams(search);
-  if (params.has("category")) {
-    const queryCategory = params.get("category");
-    return isValidCategory(queryCategory, categories) ? queryCategory : null;
-  }
-
-  if (isProjectsArchiveReferrer(referrer, origin) && isValidCategory(storedCategory, categories)) {
-    return storedCategory;
-  }
-
-  return null;
-}
-
-export function resolveActiveProjectFilters({
-  search,
-  referrer,
-  origin,
-  storedFilters,
-  categories,
-}: ResolveActiveProjectFiltersOptions): ActiveProjectFilters {
-  const params = new URLSearchParams(search);
-  if (params.has("category") || params.has("q") || params.has("tech")) {
-    const queryCategory = params.get("category");
-    const category = isValidCategory(queryCategory, categories) ? queryCategory : null;
-    const query = (params.get("q") ?? "").trim() || null;
-    const tech = (params.get("tech") ?? "").trim() || null;
-    return { category, query, tech };
-  }
-
-  if (isProjectsArchiveReferrer(referrer, origin) && storedFilters) {
-    const category = isValidCategory(storedFilters.category, categories)
-      ? storedFilters.category
-      : null;
-    const query = (storedFilters.query ?? "").trim() || null;
-    const tech = (storedFilters.tech ?? "").trim() || null;
-    return { category, query, tech };
-  }
-
-  return { category: null, query: null, tech: null };
 }
 
 function formatBackLabel(

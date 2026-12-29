@@ -7,6 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
+import { categories, projects } from "../src/data/projects.ts";
+import { getProjectNavigationState } from "../src/lib/projectNavigation.ts";
 import { distDir, readDist, rootDir, walkFiles } from "./helpers/dist.mjs";
 
 const htmlTargets = [
@@ -1364,6 +1366,141 @@ describe("Hero viewport layout contract (dist/)", () => {
       hasHeroWrapScoped,
       "Built CSS missing main > :is(.hero) > .wrap with height: auto, flex: 1 0 auto, min-height: 0"
     );
+  });
+});
+
+function decodeHtmlEntities(value) {
+  return value
+    .replaceAll("&#38;", "&")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'");
+}
+
+function getHtmlAttr(tag, name) {
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = tag.match(new RegExp(`\\b${escapedName}="([^"]*)"`, "i"));
+  return match ? decodeHtmlEntities(match[1]) : null;
+}
+
+describe("Project detail navigation bundle contract (dist/)", () => {
+  it("preserves static unfiltered navigation links and embeds precomputed category metadata on all project detail pages", () => {
+    assert.ok(projects.length > 0, "expected projects in src/data/projects.ts");
+
+    for (const project of projects) {
+      const rel = `projects/${project.slug}/index.html`;
+      const html = readDist(rel);
+
+      const unfiltered = getProjectNavigationState(project.slug, null, projects, categories);
+      const scoped = getProjectNavigationState(
+        project.slug,
+        project.category,
+        projects,
+        categories
+      );
+      assert.ok(unfiltered, `missing unfiltered nav state for ${project.slug}`);
+      assert.ok(scoped && scoped.activeCategory, `missing scoped nav state for ${project.slug}`);
+
+      const articleMatch = html.match(/<article\b[^>]*\bdata-project-slug="[^"]+"[^>]*>/i);
+      assert.ok(articleMatch, `dist/${rel} missing <article data-project-slug>`);
+      const articleTag = articleMatch[0];
+
+      const expectedAttrs = [
+        ["data-category-key", scoped.activeCategory],
+        ["data-category-back-href", scoped.backHref],
+        ["data-category-back-label", scoped.backLabel],
+        ["data-category-prev-href", scoped.prev.href],
+        ["data-category-prev-title", scoped.prev.title],
+        ["data-category-next-href", scoped.next.href],
+        ["data-category-next-title", scoped.next.title],
+      ];
+
+      for (const [attr, value] of expectedAttrs) {
+        assert.equal(
+          getHtmlAttr(articleTag, attr),
+          value,
+          `dist/${rel} <article> attribute ${attr} mismatch`
+        );
+      }
+
+      const decodedHtml = decodeHtmlEntities(html);
+      const backRe = new RegExp(
+        `<a\\b[^>]*href="${unfiltered.backHref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*data-project-back[^>]*>[\\s\\S]*?${unfiltered.backLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?<\\/a>`,
+        "i"
+      );
+      assert.match(decodedHtml, backRe, `dist/${rel} missing static unfiltered back link`);
+
+      const prevRe = new RegExp(
+        `<a\\b[^>]*href="${unfiltered.prev.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*data-project-prev[^>]*>[\\s\\S]*?Previous project · ${unfiltered.prev.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?<\\/a>`,
+        "i"
+      );
+      assert.match(decodedHtml, prevRe, `dist/${rel} missing static unfiltered previous link`);
+
+      const nextRe = new RegExp(
+        `<a\\b[^>]*href="${unfiltered.next.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*data-project-next[^>]*>[\\s\\S]*?Next project · ${unfiltered.next.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?<\\/a>`,
+        "i"
+      );
+      assert.match(decodedHtml, nextRe, `dist/${rel} missing static unfiltered next link`);
+    }
+  });
+
+  it("keeps the built project detail script chunk under 2,000 B raw (900 B gzip) and excludes projects catalog prose", () => {
+    const slugScriptSrcs = new Set();
+
+    for (const project of projects) {
+      const rel = `projects/${project.slug}/index.html`;
+      const html = readDist(rel);
+      const srcs = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(
+        (m) => m[1]
+      );
+      assert.ok(
+        srcs.length <= 2,
+        `dist/${rel} loads ${srcs.length} external scripts (expected <= 2): ${srcs.join(", ")}`
+      );
+      const detailChunk = srcs.find((src) => /^\/_astro\/_slug_[^/]+\.js$/.test(src));
+      assert.ok(detailChunk, `dist/${rel} missing /_astro/_slug_*.js script chunk`);
+      slugScriptSrcs.add(detailChunk);
+    }
+
+    assert.equal(
+      slugScriptSrcs.size,
+      1,
+      `expected all project detail pages to share one _slug_ chunk, found: ${[...slugScriptSrcs].join(", ")}`
+    );
+
+    const [detailChunkSrc] = slugScriptSrcs;
+    const detailChunkPath = path.join(distDir, detailChunkSrc.replace(/^\//, ""));
+    assert.ok(fs.existsSync(detailChunkPath), `missing built chunk ${detailChunkPath}`);
+
+    const rawBuf = fs.readFileSync(detailChunkPath);
+    const gzipBytes = zlib.gzipSync(rawBuf).length;
+    assert.ok(
+      rawBuf.length < 2_000,
+      `${detailChunkSrc} is ${rawBuf.length} B raw (exceeds 2,000 B budget)`
+    );
+    assert.ok(gzipBytes < 900, `${detailChunkSrc} is ${gzipBytes} B gzip (exceeds 900 B budget)`);
+
+    const code = rawBuf.toString("utf8");
+    for (const project of projects) {
+      assert.ok(
+        !code.includes(project.slug),
+        `${detailChunkSrc} unexpectedly bundles project slug "${project.slug}"`
+      );
+      assert.ok(
+        !code.includes(project.title),
+        `${detailChunkSrc} unexpectedly bundles project title "${project.title}"`
+      );
+      assert.ok(
+        !code.includes(project.description),
+        `${detailChunkSrc} unexpectedly bundles project description for "${project.slug}"`
+      );
+      for (const highlight of project.highlights) {
+        assert.ok(
+          !code.includes(highlight),
+          `${detailChunkSrc} unexpectedly bundles highlight prose for "${project.slug}"`
+        );
+      }
+    }
   });
 });
 
