@@ -833,10 +833,10 @@ describe("Writing archive and RSS feed contract (dist/)", () => {
     }
     assert.match(
       indexHtml,
-      /Linux &amp; systems · 8 min read/,
+      /Linux &amp; systems · 4 min read/,
       "writing index missing row metadata"
     );
-    assert.match(indexHtml, /Security · 6 min read/, "writing index missing row metadata");
+    assert.match(indexHtml, /Security · 3 min read/, "writing index missing row metadata");
 
     for (const slug of expectedSlugs) {
       const articlePath = path.join(distDir, "writing", slug, "index.html");

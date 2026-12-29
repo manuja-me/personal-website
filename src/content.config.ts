@@ -12,7 +12,7 @@ const writing = defineCollection({
       category: z.enum(["linux", "web", "security", "ai"]),
       featured: z.boolean().default(false),
       draft: z.boolean().default(false),
-      readingTime: z.string(),
+      readingTime: z.string().optional(),
       relatedProject: z.string().optional(),
       ogImage: z.union([image(), z.string()]).optional(),
       ogImageAlt: z.string().optional(),

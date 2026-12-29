@@ -1,15 +1,33 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import {
+  countWords,
+  estimateReadingTime,
+  READING_TIME_WPM,
+  resolveReadingTime,
+} from "./readingTime";
+import {
   filterWritingByProject,
   getAdjacentWriting,
   partitionWritingArchive,
 } from "./writingArchive";
 
-export { filterWritingByProject, getAdjacentWriting, partitionWritingArchive };
+export {
+  countWords,
+  estimateReadingTime,
+  filterWritingByProject,
+  getAdjacentWriting,
+  partitionWritingArchive,
+  READING_TIME_WPM,
+  resolveReadingTime,
+};
 
 export type WritingEntry = CollectionEntry<"writing">;
 
 export const writingPath = (entry: Pick<WritingEntry, "id">) => `/writing/${entry.id}/`;
+
+export function getReadingTime(entry: Pick<WritingEntry, "body" | "data">): string {
+  return resolveReadingTime(entry.body, entry.data.readingTime);
+}
 
 const fullDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",

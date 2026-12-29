@@ -9,6 +9,7 @@ import {
   formatWritingDate,
   formatWritingMonthYear,
   getPublishedWriting,
+  getReadingTime,
   partitionWritingArchive,
   writingPath,
 } from "../../lib/writing";
@@ -53,7 +54,7 @@ const writingItems = articles.map((post) => ({
               <a class="featured-link" href={writingPath(post)}>
                 <p class="card-meta">
                   {categories[post.data.category]} · {formatWritingMonthYear(post.data.publishedAt)}{" "}
-                  · {post.data.readingTime}
+                  · {getReadingTime(post)}
                 </p>
                 <h3>{post.data.title}</h3>
                 <p class="card-excerpt">{post.data.description}</p>
@@ -78,7 +79,7 @@ const writingItems = articles.map((post) => ({
                     {formatWritingDate(post.data.publishedAt)}
                   </time>
                   <span class="article-submeta">
-                    {categories[post.data.category]} · {post.data.readingTime}
+                    {categories[post.data.category]} · {getReadingTime(post)}
                   </span>
                 </div>
                 <div class="article-body">

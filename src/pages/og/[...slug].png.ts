@@ -2,7 +2,7 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { categories, projects } from "../../data/projects";
 import { getProjectMedia } from "../../data/projectMedia";
 import { usesPage } from "../../data/uses";
-import { formatWritingDate, getPublishedWriting } from "../../lib/writing";
+import { formatWritingDate, getPublishedWriting, getReadingTime } from "../../lib/writing";
 import { renderOgCardPng, type OgCardInput } from "../../lib/og";
 
 export const prerender = true;
@@ -78,7 +78,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
           eyebrow: `Writing · ${categories[post.data.category]}`,
           title: post.data.title,
           description: post.data.description,
-          meta: `${formatWritingDate(post.data.publishedAt)} · ${post.data.readingTime}`,
+          meta: `${formatWritingDate(post.data.publishedAt)} · ${getReadingTime(post)}`,
         },
       } satisfies StaticOgProps,
     }));
