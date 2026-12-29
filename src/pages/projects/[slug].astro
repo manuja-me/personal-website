@@ -5,6 +5,7 @@ import ProjectMedia from "../../components/projects/ProjectMedia.astro";
 import { getProjectMedia } from "../../data/projectMedia";
 import { categories, projectPath, projects, type ProjectImage } from "../../data/projects";
 import { getGitHubRepoStats } from "../../lib/githubStats";
+import { getProjectNavigationState } from "../../lib/projectNavigation";
 
 export async function getStaticPaths() {
   return Promise.all(
@@ -14,12 +15,18 @@ export async function getStaticPaths() {
         project,
         prev: projects[(index - 1 + projects.length) % projects.length],
         next: projects[(index + 1) % projects.length],
+        categoryNav: getProjectNavigationState(
+          project.slug,
+          project.category,
+          projects,
+          categories
+        ),
         stats: await getGitHubRepoStats(project.source),
       },
     }))
   );
 }
-const { project, prev, next, stats } = Astro.props;
+const { project, prev, next, categoryNav, stats } = Astro.props;
 const showContactFallback = !project.site && !project.source;
 const releaseTag = stats?.latestRelease ?? project.release;
 const releaseUrl = stats?.latestRelease && stats?.releaseUrl ? stats.releaseUrl : undefined;
@@ -38,7 +45,17 @@ const hasGallery = gallerySlides.length > 1;
   description={project.description}
   project={project}
 >
-  <article class="inner-page wrap" data-project-slug={project.slug}>
+  <article
+    class="inner-page wrap"
+    data-project-slug={project.slug}
+    data-category-key={categoryNav?.activeCategory ?? undefined}
+    data-category-back-href={categoryNav?.backHref}
+    data-category-back-label={categoryNav?.backLabel}
+    data-category-prev-href={categoryNav?.prev.href}
+    data-category-prev-title={categoryNav?.prev.title}
+    data-category-next-href={categoryNav?.next.href}
+    data-category-next-title={categoryNav?.next.title}
+  >
     <a href="/projects/" class="inline-link inline-link--back m-link back" data-project-back>
       <ArrowLeft size={18} aria-hidden="true" focusable="false" />
       <span data-project-back-label>All projects</span>
@@ -226,40 +243,54 @@ const hasGallery = gallerySlides.length > 1;
   </article>
 </Layout>
 <script>
-  import { categories, projects } from "../../data/projects";
   import { readProjectFilters } from "../../lib/projectFilter";
-  import {
-    getProjectNavigationState,
-    resolveActiveProjectFilters,
-  } from "../../lib/projectNavigation";
+  import { resolveActiveProjectFilters } from "../../lib/projectNavigationResolver";
 
   const article = document.querySelector<HTMLElement>("[data-project-slug]");
   const slug = article?.dataset.projectSlug;
 
   if (article && slug) {
+    const categoryKey = article.dataset.categoryKey;
+    const storedFilters = readProjectFilters();
     const activeFilters = resolveActiveProjectFilters({
       search: location.search,
       referrer: document.referrer,
       origin: location.origin,
-      storedFilters: readProjectFilters(),
-      categories,
+      storedFilters,
+      categories: categoryKey ? { [categoryKey]: "" } : {},
     });
-    const navState = getProjectNavigationState(slug, activeFilters, projects, categories);
 
-    if (navState) {
-      const backLink = article.querySelector<HTMLAnchorElement>("[data-project-back]");
-      const backLabel = article.querySelector<HTMLElement>("[data-project-back-label]");
-      const prevLink = article.querySelector<HTMLAnchorElement>("[data-project-prev]");
-      const prevLabel = article.querySelector<HTMLElement>("[data-project-prev-label]");
-      const nextLink = article.querySelector<HTMLAnchorElement>("[data-project-next]");
-      const nextLabel = article.querySelector<HTMLElement>("[data-project-next-label]");
+    const applyNav = ([backHref, backLabel, prevHref, prevTitle, nextHref, nextTitle]: readonly [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ]) => {
+      const pairs: readonly [string, string, string][] = [
+        ["back", backHref, backLabel],
+        ["prev", prevHref, `Previous project · ${prevTitle}`],
+        ["next", nextHref, `Next project · ${nextTitle}`],
+      ];
+      for (const [key, href, label] of pairs) {
+        article.querySelector(`[data-project-${key}]`)?.setAttribute("href", href);
+        const labelEl = article.querySelector(`[data-project-${key}-label]`);
+        if (labelEl) labelEl.textContent = label;
+      }
+    };
 
-      if (backLink) backLink.setAttribute("href", navState.backHref);
-      if (backLabel) backLabel.textContent = navState.backLabel;
-      if (prevLink) prevLink.setAttribute("href", navState.prev.href);
-      if (prevLabel) prevLabel.textContent = `Previous project · ${navState.prev.title}`;
-      if (nextLink) nextLink.setAttribute("href", navState.next.href);
-      if (nextLabel) nextLabel.textContent = `Next project · ${navState.next.title}`;
+    if (activeFilters.query || activeFilters.tech) {
+      import("../../lib/queryNav")
+        .then((m) => m.default(slug, storedFilters, applyNav))
+        .catch(() => {});
+    } else if (activeFilters.category && activeFilters.category === categoryKey) {
+      const vals = (
+        ["BackHref", "BackLabel", "PrevHref", "PrevTitle", "NextHref", "NextTitle"] as const
+      ).map((k) => article.dataset[`category${k}`]);
+      if (vals.every((v): v is string => Boolean(v))) {
+        applyNav(vals as unknown as [string, string, string, string, string, string]);
+      }
     }
   }
 </script>

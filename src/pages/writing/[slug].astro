@@ -1,6 +1,6 @@
 ---
 import { render } from "astro:content";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "@lucide/astro";
+import { ArrowLeft, ArrowRight } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import { categories, projectPath, projects } from "../../data/projects";
 import {
@@ -85,7 +85,7 @@ const relatedProject = post.data.relatedProject
       {relatedProject && (
         <a class="inline-link m-link" href={projectPath(relatedProject)}>
           Related project · {relatedProject.title}{" "}
-          <ArrowUpRight size={18} aria-hidden="true" focusable="false" />
+          <ArrowRight size={18} aria-hidden="true" focusable="false" />
         </a>
       )}
       {next && (

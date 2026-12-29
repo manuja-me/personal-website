@@ -1,11 +1,7 @@
 import type { ImageMetadata } from "astro";
+import { categories } from "./categories.ts";
 
-export const categories = {
-  linux: "Linux & systems",
-  web: "Web apps",
-  security: "Security",
-  ai: "AI",
-};
+export { categories };
 
 export interface ProjectImage {
   src: ImageMetadata;
