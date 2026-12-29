@@ -66,7 +66,7 @@ for (const project of projects) {
 <script>
   import {
     applyProjectFilter,
-    saveSelectedCategory,
+    saveProjectFilters,
     type FilterAnimationHandle,
   } from "../../lib/projectFilter";
   import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
@@ -76,6 +76,7 @@ for (const project of projects) {
   const searchInput = filters.querySelector<HTMLInputElement>("#project-search")!;
   const clearBtn = filters.querySelector<HTMLButtonElement>(".search-clear")!;
   const status = filters.querySelector<HTMLElement>("[role=status]")!;
+  const projectList = document.querySelector<HTMLElement>(".work-list");
   const rows = document.querySelectorAll<HTMLElement>("[data-category]");
   const emptyState = document.querySelector<HTMLElement>(".empty-state")!;
   const resetBtn = emptyState.querySelector<HTMLButtonElement>(".reset-filters")!;
@@ -125,12 +126,12 @@ for (const project of projects) {
       activeAnimations,
     });
     highlightMatchedStack(query, tech);
-    saveSelectedCategory(selectedKey);
+    saveProjectFilters({ category: selectedKey, query, tech });
   }
 
   controls.forEach((control) =>
     control.addEventListener("click", () => {
-      if (control.getAttribute("aria-pressed") === "true") return;
+      if (control.disabled || control.getAttribute("aria-pressed") === "true") return;
       const url = new URL(location.href);
       const key = control.dataset.filter!;
       if (key === "all") url.searchParams.delete("category");
@@ -174,6 +175,38 @@ for (const project of projects) {
     searchInput.focus();
   });
 
+  projectList?.addEventListener("click", (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const pill = target.closest<HTMLAnchorElement>("a.stack-pill[data-stack-item]");
+    if (!pill) return;
+
+    event.preventDefault();
+    const tech = (pill.textContent ?? "").trim();
+    if (!tech) return;
+
+    const url = new URL(location.href);
+    const currentTech = url.searchParams.get("tech");
+    if (currentTech?.toLowerCase() === tech.toLowerCase() && !url.searchParams.has("q")) {
+      return;
+    }
+    url.searchParams.set("tech", tech);
+    url.searchParams.delete("q");
+    history.pushState(null, "", url);
+    syncInputFromUrl();
+    filterProjects(true);
+  });
+
   syncInputFromUrl();
   filterProjects(false);
   addEventListener("popstate", () => {
@@ -213,6 +246,7 @@ for (const project of projects) {
       background-color 150ms var(--m-ease, ease),
       color 150ms var(--m-ease, ease),
       border-color 150ms var(--m-ease, ease),
+      opacity 150ms var(--m-ease, ease),
       transform 90ms var(--m-ease, ease);
   }
   .filter-count {
@@ -221,7 +255,12 @@ for (const project of projects) {
     font-variant-numeric: tabular-nums;
     opacity: 0.65;
   }
-  .filter-btn:active {
+  .filter-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: var(--line);
+  }
+  .filter-btn:active:not(:disabled) {
     transform: translateY(1px) scale(0.985);
   }
   .filter-btn[aria-pressed="true"] {
@@ -230,11 +269,11 @@ for (const project of projects) {
     border-color: var(--ink);
   }
   @media (hover: hover) and (pointer: fine) {
-    .filter-btn:hover {
+    .filter-btn:hover:not(:disabled) {
       background: var(--surface);
       transform: translateY(-1px);
     }
-    .filter-btn[aria-pressed="true"]:hover {
+    .filter-btn[aria-pressed="true"]:hover:not(:disabled) {
       background: var(--ink);
     }
   }
@@ -258,7 +297,7 @@ for (const project of projects) {
   #project-search {
     width: 230px;
     height: 44px;
-    padding: 0 38px 0 38px;
+    padding: 0 46px 0 38px;
     border-radius: 100px;
     border: 1px solid var(--control-border);
     background: var(--bg);
@@ -283,9 +322,10 @@ for (const project of projects) {
   }
   .search-clear {
     position: absolute;
-    right: 6px;
-    width: 30px;
-    height: 30px;
+    right: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     display: grid;
     place-items: center;
