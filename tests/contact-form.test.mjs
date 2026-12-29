@@ -774,6 +774,36 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
         `${rel}: missing direct mailto link`
       );
       assert.match(html, /data-email="contact@manuja\.dev"/i, `${rel}: missing copy email button`);
+
+      const configuredEndpoint = String(process.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
+      const formTagMatch = html.match(/<form\b[^>]*id="contact-form"[^>]*>/i);
+      assert.ok(formTagMatch, `${rel}: missing #contact-form opening tag`);
+      if (isValidHttpsEndpoint(configuredEndpoint)) {
+        const escapedEndpoint = configuredEndpoint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        assert.match(formTagMatch[0], /\bmethod="POST"/i, `${rel}: expected POST when configured`);
+        assert.match(
+          formTagMatch[0],
+          new RegExp(`\\baction="${escapedEndpoint}"`, "i"),
+          `${rel}: expected configured action URL`
+        );
+        assert.match(
+          formTagMatch[0],
+          new RegExp(`\\bdata-endpoint="${escapedEndpoint}"`, "i"),
+          `${rel}: expected configured data-endpoint`
+        );
+      } else {
+        assert.match(formTagMatch[0], /\bmethod="GET"/i, `${rel}: expected GET when unconfigured`);
+        assert.match(
+          formTagMatch[0],
+          /\baction="#contact"/i,
+          `${rel}: expected #contact action when unconfigured`
+        );
+        assert.doesNotMatch(
+          formTagMatch[0],
+          /\bdata-endpoint=/i,
+          `${rel}: unexpected data-endpoint when unconfigured`
+        );
+      }
     }
   });
 

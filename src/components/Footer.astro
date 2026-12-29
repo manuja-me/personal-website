@@ -52,8 +52,8 @@ const projectTitlesJson =
         <form
           id="contact-form"
           class="contact-form"
-          method="POST"
-          action={contactEndpoint || undefined}
+          method={contactEndpoint ? "POST" : "GET"}
+          action={contactEndpoint || "#contact"}
           data-endpoint={contactEndpoint || undefined}
           data-email={site.email}
           data-projects={projectTitlesJson}
