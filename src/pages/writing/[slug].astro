@@ -1,12 +1,13 @@
 ---
 import { render } from "astro:content";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "@lucide/astro";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import { categories, projectPath, projects } from "../../data/projects";
 import {
   formatIsoDate,
   formatWritingDate,
   getPublishedWriting,
+  getReadingTime,
   writingPath,
   type WritingEntry,
 } from "../../lib/writing";
@@ -17,6 +18,7 @@ export async function getStaticPaths() {
     params: { slug: post.id },
     props: {
       post,
+      prev: articles.length > 1 ? articles[(index - 1 + articles.length) % articles.length] : null,
       next: articles.length > 1 ? articles[(index + 1) % articles.length] : null,
     },
   }));
@@ -24,12 +26,15 @@ export async function getStaticPaths() {
 
 interface Props {
   post: WritingEntry;
+  prev: WritingEntry | null;
   next: WritingEntry | null;
 }
 
-const { post, next } = Astro.props;
-const { Content } = await render(post);
+const { post, prev, next } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 const categoryLabel = categories[post.data.category];
+const readingTime = getReadingTime(post);
 const relatedProject = post.data.relatedProject
   ? projects.find((p) => p.slug === post.data.relatedProject)
   : undefined;
@@ -59,7 +64,7 @@ const relatedProject = post.data.relatedProject
           {formatWritingDate(post.data.publishedAt)}
         </time>
         <span aria-hidden="true">·</span>
-        <span>{post.data.readingTime}</span>
+        <span>{readingTime}</span>
         {post.data.updatedAt && (
           <>
             <span aria-hidden="true">·</span>
@@ -77,11 +82,39 @@ const relatedProject = post.data.relatedProject
       <p class="article-lead">{post.data.description}</p>
     </header>
 
-    <div class="prose" data-reveal>
-      <Content />
+    <div class:list={["article-layout", { "article-layout--with-toc": tocHeadings.length > 0 }]}>
+      {tocHeadings.length > 0 && (
+        <nav class="article-toc" aria-label="Table of contents" data-reveal>
+          <details class="toc-details" open>
+            <summary class="toc-summary">
+              <span>On this page</span>
+              <ChevronDown size={16} class="toc-chevron" aria-hidden="true" focusable="false" />
+            </summary>
+            <ol class="toc-list">
+              {tocHeadings.map((heading) => (
+                <li class:list={["toc-item", { "toc-item--sub": heading.depth === 3 }]}>
+                  <a class="toc-link" href={`#${heading.slug}`}>
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </nav>
+      )}
+
+      <div class="prose" data-reveal>
+        <Content />
+      </div>
     </div>
 
     <nav class="article-nav" aria-label="Article navigation" data-reveal>
+      {prev && (
+        <a class="inline-link inline-link--back m-link" href={writingPath(prev)}>
+          <ArrowLeft size={18} aria-hidden="true" focusable="false" /> Previous article ·{" "}
+          {prev.data.title}
+        </a>
+      )}
       {relatedProject && (
         <a class="inline-link m-link" href={projectPath(relatedProject)}>
           Related project · {relatedProject.title}{" "}
@@ -97,6 +130,12 @@ const relatedProject = post.data.relatedProject
     </nav>
   </article>
 </Layout>
+
+<script>
+  import { initCodeCopy } from "../../scripts/code-copy";
+
+  initCodeCopy();
+</script>
 
 <style>
   .article-header {
@@ -126,8 +165,67 @@ const relatedProject = post.data.relatedProject
     color: var(--copy);
     max-width: 56ch;
   }
+  .article-toc {
+    margin-bottom: 36px;
+    max-width: 68ch;
+  }
+  .toc-details {
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 14px 18px;
+  }
+  .toc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    min-height: 32px;
+  }
+  .toc-summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-summary :global(.toc-chevron) {
+    flex-shrink: 0;
+    transition: transform 180ms var(--m-ease, ease);
+  }
+  .toc-details[open] .toc-summary :global(.toc-chevron) {
+    transform: rotate(180deg);
+  }
+  .toc-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--line-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .toc-item--sub {
+    padding-left: 14px;
+  }
+  .toc-link {
+    display: block;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--copy);
+    padding-block: 4px;
+    text-decoration: none;
+    transition: color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .toc-link:focus-visible {
+    color: var(--accent);
+  }
   .prose {
     max-width: 68ch;
+    min-width: 0;
     font-size: 17px;
     line-height: 1.75;
     color: var(--copy);
@@ -140,6 +238,7 @@ const relatedProject = post.data.relatedProject
     color: var(--ink);
     margin-top: 2.2em;
     margin-bottom: 0.7em;
+    scroll-margin-top: calc(var(--nav) + 24px);
   }
   .prose :global(h3) {
     font-family: var(--font-display);
@@ -149,6 +248,28 @@ const relatedProject = post.data.relatedProject
     color: var(--ink);
     margin-top: 1.8em;
     margin-bottom: 0.55em;
+    scroll-margin-top: calc(var(--nav) + 24px);
+  }
+  .prose :global(h4) {
+    scroll-margin-top: calc(var(--nav) + 24px);
+  }
+  .prose :global(.heading-anchor) {
+    display: inline-block;
+    margin-left: 0.35em;
+    padding-inline: 0.15em;
+    font-family: var(--font-mono);
+    font-size: 0.72em;
+    font-weight: 400;
+    color: var(--muted);
+    text-decoration: none;
+    opacity: 0.45;
+    transition:
+      opacity 150ms var(--m-ease, ease),
+      color 150ms var(--m-ease, ease);
+  }
+  .prose :global(.heading-anchor:focus-visible) {
+    opacity: 1;
+    color: var(--accent);
   }
   .prose :global(p) {
     margin-bottom: 1.35em;
@@ -171,7 +292,7 @@ const relatedProject = post.data.relatedProject
     color: var(--ink);
     font-weight: 600;
   }
-  .prose :global(a) {
+  .prose :global(a:not(.heading-anchor)) {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.2em;
@@ -201,6 +322,64 @@ const relatedProject = post.data.relatedProject
     border-radius: 0;
     font-size: inherit;
   }
+  .prose :global(.code-block) {
+    margin-block: 1.6em;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    overflow: hidden;
+    background: #24292e;
+  }
+  .prose :global(.code-block__header) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px 8px 18px;
+    background: #1b1f23;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .prose :global(.code-block__lang) {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+  }
+  .prose :global(.code-block__copy) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    font-family: var(--font-text);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1;
+    transition:
+      background-color 150ms var(--m-ease, ease),
+      border-color 150ms var(--m-ease, ease),
+      color 150ms var(--m-ease, ease);
+  }
+  .prose :global(.code-block__copy:focus-visible) {
+    outline: 2px solid #87aaff;
+    outline-offset: 2px;
+    border-color: #87aaff;
+  }
+  .prose :global(.code-block__copy.copied) {
+    color: #87aaff;
+    border-color: rgba(135, 170, 255, 0.55);
+    background: rgba(135, 170, 255, 0.14);
+  }
+  .prose :global(.code-block pre) {
+    margin-block: 0;
+    border: none;
+    border-radius: 0;
+  }
   .prose :global(blockquote) {
     border-left: 3px solid var(--accent);
     padding-left: 20px;
@@ -217,10 +396,66 @@ const relatedProject = post.data.relatedProject
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+    align-items: center;
     gap: 16px 32px;
     margin-top: 56px;
     padding-top: 32px;
     border-top: 1px solid var(--line-strong);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .toc-link:hover {
+      color: var(--accent);
+    }
+    .prose :global(h2:hover .heading-anchor),
+    .prose :global(h3:hover .heading-anchor),
+    .prose :global(h4:hover .heading-anchor),
+    .prose :global(.heading-anchor:hover) {
+      opacity: 1;
+      color: var(--accent);
+    }
+    .prose :global(.code-block__copy:hover) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+    .prose :global(.code-block__copy.copied:hover) {
+      color: #87aaff;
+      border-color: rgba(135, 170, 255, 0.65);
+      background: rgba(135, 170, 255, 0.2);
+    }
+  }
+  @media (min-width: 1080px) {
+    .article-layout--with-toc {
+      display: grid;
+      grid-template-columns: minmax(0, 68ch) minmax(220px, 260px);
+      justify-content: space-between;
+      align-items: start;
+      gap: 48px;
+    }
+    .article-layout--with-toc .prose {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .article-layout--with-toc .article-toc {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: calc(var(--nav) + 32px);
+      margin-bottom: 0;
+      max-width: none;
+    }
+    .article-layout--with-toc .toc-details {
+      border: none;
+      border-left: 1px solid var(--line-strong);
+      border-radius: 0;
+      background: transparent;
+      padding: 0 0 0 20px;
+    }
+    .article-layout--with-toc .toc-list {
+      border-top: none;
+      margin-top: 8px;
+      padding-top: 0;
+    }
   }
   @media (max-width: 639px) {
     .article-header {
