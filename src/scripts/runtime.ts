@@ -138,10 +138,72 @@ function initWordHighlight() {
   targets.forEach((target) => io.observe(target));
 }
 
+/* ---------------------------------------------------------------- footer */
+function initFooter() {
+  const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
+  const copyStatus = document.querySelector<HTMLElement>(".copy-status");
+  if (copy && copyStatus && navigator.clipboard) {
+    copy.hidden = false;
+    let timer: number;
+    copy.addEventListener("click", async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(copy.dataset.email!);
+        copy.classList.add("copied");
+        copyStatus.textContent = "Email address copied";
+      } catch {
+        copyStatus.textContent = "Select the email address to copy it manually.";
+      }
+      timer = window.setTimeout(() => {
+        copy.classList.remove("copied");
+        copyStatus.textContent = "";
+      }, 2500);
+    });
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#contact-form");
+  if (form) {
+    let loaded = false;
+    const loadForm = () => {
+      if (loaded) return;
+      loaded = true;
+      import("../lib/contactForm.ts")
+        .then(({ initContactForm }) => {
+          initContactForm(form);
+        })
+        .catch(() => {
+          // Native form submission remains available if script loading fails.
+        });
+    };
+
+    const wantsImmediate =
+      location.search.includes("project=") ||
+      location.hash === "#contact" ||
+      !("IntersectionObserver" in window);
+
+    if (wantsImmediate) {
+      loadForm();
+    } else {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            io.disconnect();
+            loadForm();
+          }
+        },
+        { rootMargin: "400px 0px" }
+      );
+      io.observe(form);
+      form.addEventListener("focusin", loadForm, { once: true });
+    }
+  }
+}
+
 /* ---------------------------------------------------------------- start */
 function init() {
   const html = document.documentElement;
   initNav();
+  initFooter();
   if (!isMotionOff(html)) {
     if (!html.hasAttribute("data-motion")) html.setAttribute("data-motion", "");
     try {

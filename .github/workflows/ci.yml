@@ -58,10 +58,17 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_CONTACT_FORM_ENDPOINT: ${{ vars.PUBLIC_CONTACT_FORM_ENDPOINT || secrets.PUBLIC_CONTACT_FORM_ENDPOINT }}
         run: npm run build
 
       - name: Test
+        env:
+          PUBLIC_CONTACT_FORM_ENDPOINT: ${{ vars.PUBLIC_CONTACT_FORM_ENDPOINT || secrets.PUBLIC_CONTACT_FORM_ENDPOINT }}
         run: npm test
+
+      - name: Verify contact form endpoint
+        if: github.event_name != 'pull_request'
+        run: node scripts/verify-contact-endpoint.js
 
       - name: Setup Pages
         if: github.event_name != 'pull_request'

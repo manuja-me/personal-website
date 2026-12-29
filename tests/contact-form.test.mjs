@@ -3,11 +3,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  MAX_MAILTO_BODY_LENGTH,
+  buildMailtoHref,
+  formatContactMessage,
   initContactForm,
   isValidHttpsEndpoint,
   resolveProjectTopic,
   validateContactForm,
 } from "../src/lib/contactForm.ts";
+import { verifyContactEndpointHtml } from "../scripts/verify-contact-endpoint.js";
 import { distDir, readDist } from "./helpers/dist.mjs";
 
 function makeField(initialValue = "") {
@@ -47,13 +51,72 @@ function makeField(initialValue = "") {
   };
 }
 
+function makeFakeElement(tag) {
+  const attrs = new Map();
+  const listeners = new Map();
+  const el = {
+    type: "element",
+    tag,
+    href: "",
+    className: "",
+    nodes: [],
+    attrs,
+    _text: "",
+    get textContent() {
+      return this.nodes.length > 0
+        ? this.nodes.map((n) => (n.type === "text" ? n.text : n.textContent)).join("")
+        : this._text;
+    },
+    set textContent(v) {
+      this._text = String(v);
+      this.nodes = [];
+    },
+    setAttribute(name, value) {
+      attrs.set(name, String(value));
+    },
+    getAttribute(name) {
+      return attrs.get(name) ?? null;
+    },
+    removeAttribute(name) {
+      attrs.delete(name);
+    },
+    append(...items) {
+      this.nodes.push(...items);
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    async click() {
+      for (const fn of listeners.get("click") ?? []) {
+        await fn();
+      }
+    },
+  };
+  return el;
+}
+
+function findNode(root, predicate) {
+  for (const node of root.nodes ?? []) {
+    if (predicate(node)) return node;
+    if (node.nodes) {
+      const found = findNode(node, predicate);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function makeFakeDoc() {
   return {
     createTextNode(text) {
       return { type: "text", text };
     },
     createElement(tag) {
-      return { type: "element", tag, href: "", textContent: "", className: "" };
+      return makeFakeElement(tag);
+    },
+    createElementNS(_ns, tag) {
+      return makeFakeElement(tag);
     },
   };
 }
@@ -87,7 +150,9 @@ function makeFakeForm({
     nodes: [],
     _text: "",
     get textContent() {
-      return this._text;
+      return this.nodes.length > 0
+        ? this.nodes.map((n) => (n.type === "text" ? n.text : n.textContent)).join("")
+        : this._text;
     },
     set textContent(v) {
       this._text = String(v);
@@ -95,9 +160,6 @@ function makeFakeForm({
     },
     append(...items) {
       this.nodes.push(...items);
-      for (const item of items) {
-        this._text += item.type === "text" ? item.text : item.textContent;
-      }
     },
   };
 
@@ -473,29 +535,148 @@ describe("contactForm.ts unit tests", () => {
       assert.equal(submitBtn.disabled, false);
       assert.equal(topic.value, "Apex Coding Agent");
 
-      // Network failure case
+      // Network failure case: preserves fields, builds pre-filled mailto, and supports Copy message
+      const copiedTexts = [];
       const failing = makeFakeForm();
       initContactForm(failing.form, {
         search: "",
         documentRef: failing.form.ownerDocument,
+        clipboard: {
+          async writeText(text) {
+            copiedTexts.push(text);
+          },
+        },
         fetchImpl: async () => {
           throw new Error("offline");
         },
       });
-      failing.name.value = "Jane";
+      failing.name.value = "Jane Recruiter";
       failing.emailField.value = "jane@example.com";
-      failing.topic.value = "Inquiry";
-      failing.message.value = "Hello";
+      failing.topic.value = "Apex Coding Agent";
+      failing.message.value = "Hello & interested in Linux work!";
 
       await failing.form.submit();
       assert.equal(failing.statusEl.dataset.state, "error");
-      assert.match(failing.statusEl.textContent, /contact@manuja\.dev/);
-      const mailtoLink = failing.statusEl.nodes.find((n) => n.tag === "a");
-      assert.ok(mailtoLink, "expected fallback mailto anchor");
-      assert.equal(mailtoLink.href, "mailto:contact@manuja.dev");
+      assert.equal(failing.statusEl.dataset.recovery, "true");
+      assert.equal(failing.form.resetCount, 0);
+      assert.equal(failing.name.value, "Jane Recruiter");
+      assert.equal(failing.emailField.value, "jane@example.com");
+      assert.equal(failing.topic.value, "Apex Coding Agent");
+      assert.equal(failing.message.value, "Hello & interested in Linux work!");
+
+      const mailtoLink = findNode(failing.statusEl, (n) => n.tag === "a");
+      assert.ok(mailtoLink, "expected pre-filled fallback mailto anchor");
+      assert.match(
+        mailtoLink.href,
+        /^mailto:contact@manuja\.dev\?subject=Apex%20Coding%20Agent&body=/
+      );
+      assert.match(mailtoLink.href, /Jane%20Recruiter/);
+      assert.match(mailtoLink.href, /Hello%20%26%20interested%20in%20Linux%20work!/);
+
+      const copyBtn = findNode(failing.statusEl, (n) => n.tag === "button");
+      assert.ok(copyBtn, "expected Copy message button in recovery panel");
+      const copySvg = findNode(copyBtn, (n) => n.tag === "svg");
+      assert.ok(copySvg, "expected decorative copy icon SVG");
+      assert.equal(copySvg.getAttribute("aria-hidden"), "true");
+
+      await copyBtn.click();
+      assert.equal(copiedTexts.length, 1);
+      assert.equal(
+        copiedTexts[0],
+        formatContactMessage({
+          name: "Jane Recruiter",
+          email: "jane@example.com",
+          topic: "Apex Coding Agent",
+          message: "Hello & interested in Linux work!",
+        })
+      );
+      assert.equal(copyBtn.getAttribute("data-copied"), "true");
+      assert.match(copyBtn.textContent, /Copied message/);
     } finally {
       globalThis.FormData = origFormData;
     }
+  });
+
+  it("builds encoded mailto links and caps encoded body length safely", () => {
+    const shortHref = buildMailtoHref("contact@manuja.dev", {
+      name: "Jane Doe",
+      email: "jane@example.com",
+      topic: "Project & Role?",
+      message: "Line 1\nLine 2",
+    });
+    assert.ok(shortHref.startsWith("mailto:contact@manuja.dev?"));
+    assert.doesNotMatch(shortHref, /\+/, "mailto links must encode spaces as %20, not +");
+    assert.match(shortHref, /subject=Project%20%26%20Role%3F/);
+    assert.match(
+      shortHref,
+      /body=Name%3A%20Jane%20Doe%0AEmail%3A%20jane%40example\.com%0A%0ALine%201%0ALine%202/
+    );
+
+    const longMessage = "🚀 ".repeat(1000);
+    const longHref = buildMailtoHref("contact@manuja.dev", {
+      name: "Jane",
+      email: "jane@example.com",
+      topic: "Long inquiry",
+      message: longMessage,
+    });
+    const bodyParam = longHref.split("&body=")[1] ?? "";
+    assert.ok(
+      bodyParam.length <= MAX_MAILTO_BODY_LENGTH,
+      `encoded body length ${bodyParam.length} exceeds ${MAX_MAILTO_BODY_LENGTH}`
+    );
+    const decodedBody = decodeURIComponent(bodyParam);
+    assert.match(decodedBody, /\[Message truncated/);
+  });
+
+  it("preserves fields and handles missing endpoint or clipboard errors gracefully", async () => {
+    const unconfigured = makeFakeForm({ endpoint: "" });
+    initContactForm(unconfigured.form, {
+      search: "",
+      documentRef: unconfigured.form.ownerDocument,
+      clipboard: {
+        async writeText() {
+          throw new Error("denied");
+        },
+      },
+      fetchImpl: async () => ({ ok: true }),
+    });
+
+    unconfigured.name.value = "Alex";
+    unconfigured.emailField.value = "alex@example.com";
+    unconfigured.topic.value = "G-Helper Linux";
+    unconfigured.message.value = "Checking Linux support.";
+
+    await unconfigured.form.submit();
+    assert.equal(unconfigured.statusEl.dataset.state, "error");
+    assert.equal(unconfigured.statusEl.dataset.recovery, "true");
+    assert.equal(unconfigured.name.value, "Alex");
+    assert.equal(unconfigured.message.value, "Checking Linux support.");
+
+    const copyBtn = findNode(unconfigured.statusEl, (n) => n.tag === "button");
+    assert.ok(copyBtn);
+    await copyBtn.click();
+    assert.equal(copyBtn.getAttribute("data-copied"), null);
+    assert.match(unconfigured.statusEl.textContent, /Could not copy automatically/i);
+  });
+
+  it("verifies production contact form data-endpoint presence and HTTPS scheme", () => {
+    assert.equal(
+      verifyContactEndpointHtml(
+        '<form id="contact-form" action="https://formspree.io/f/abc" data-endpoint="https://formspree.io/f/abc"></form>'
+      ).ok,
+      true
+    );
+    assert.equal(
+      verifyContactEndpointHtml('<form id="contact-form" method="POST"></form>').ok,
+      false
+    );
+    assert.equal(
+      verifyContactEndpointHtml(
+        '<form id="contact-form" data-endpoint="http://formspree.io/f/abc"></form>'
+      ).ok,
+      false
+    );
+    assert.equal(verifyContactEndpointHtml("<html><body>no form</body></html>").ok, false);
   });
 });
 
@@ -553,18 +734,31 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
   });
 
   it("allows exact static form endpoint origin in connect-src and form-action CSP directives", () => {
+    const configuredEndpoint = String(process.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
+    const hasConfiguredEndpoint = isValidHttpsEndpoint(configuredEndpoint);
+    const expectedOrigin = hasConfiguredEndpoint
+      ? new URL(configuredEndpoint).origin
+      : "https://formspree.io";
+    const escapedOrigin = expectedOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
     const indexHtml = readDist("index.html");
     const metaMatch = indexHtml.match(
       /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
     );
     assert.ok(metaMatch, "index.html missing CSP meta tag");
     const csp = metaMatch[1];
-    assert.match(csp, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
-    assert.match(csp, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+    assert.match(csp, new RegExp(`connect-src[^;]*\\b${escapedOrigin}\\b`));
+    assert.match(csp, new RegExp(`form-action\\s+'self'\\s+${escapedOrigin}(?:\\s*;|$)`));
 
     const headers = readDist("_headers");
-    assert.match(headers, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
-    assert.match(headers, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+    assert.match(headers, new RegExp(`connect-src[^;]*\\b${escapedOrigin}\\b`));
+    assert.match(headers, new RegExp(`form-action\\s+'self'\\s+${escapedOrigin}(?:\\s*;|$)`));
+
+    if (hasConfiguredEndpoint) {
+      const checkEndpoint = verifyContactEndpointHtml(indexHtml);
+      assert.equal(checkEndpoint.ok, true, checkEndpoint.reason);
+      assert.equal(checkEndpoint.endpoint, configuredEndpoint);
+    }
   });
 
   it("uses --control-border or >= 3:1 contrast borders on footer inputs, textarea, and copy button", () => {
