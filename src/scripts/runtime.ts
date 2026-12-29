@@ -101,6 +101,74 @@ export function initNav(doc: Document = document, win: Window = window) {
   win.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
     if (e.matches) setOpen(false);
   });
+
+  return {
+    close: () => {
+      if (nav.classList.contains("is-open")) setOpen(false);
+    },
+    isOpen: () => nav.classList.contains("is-open"),
+  };
+}
+
+/* ---------------------------------------------------------------- lazy command-palette */
+export interface CommandPaletteTriggerOptions {
+  beforeOpen?: () => void;
+  loadPalette?: () => Promise<typeof import("./command-palette")>;
+}
+
+export function initCommandPaletteTrigger(
+  doc: Document = document,
+  win: Window = window,
+  opts: CommandPaletteTriggerOptions = {}
+) {
+  const triggers = [...doc.querySelectorAll<HTMLButtonElement>("[data-command-trigger]")];
+  const isApple =
+    typeof win.navigator?.userAgent === "string" &&
+    /\b(?:mac|iphone|ipad|ipod)\b/i.test(win.navigator.userAgent);
+
+  if (!isApple) {
+    triggers.forEach((btn) => {
+      const kbd = btn.querySelector<HTMLElement>(".cmd-trigger__kbd");
+      if (kbd) kbd.textContent = "Ctrl K";
+    });
+  }
+
+  let palettePromise: Promise<typeof import("./command-palette")> | null = null;
+  const load = () => {
+    if (!palettePromise) {
+      palettePromise = (opts.loadPalette ?? (() => import("./command-palette")))().catch((err) => {
+        palettePromise = null;
+        throw err;
+      });
+    }
+    return palettePromise;
+  };
+
+  const invoke = (mode: "open" | "toggle", trigger: HTMLElement | null) => {
+    opts.beforeOpen?.();
+    load()
+      .then((mod) =>
+        mode === "toggle"
+          ? mod.toggleCommandPalette({ trigger })
+          : mod.openCommandPalette({ trigger })
+      )
+      .catch(() => {
+        // Ignore dynamic import failures
+      });
+  };
+
+  triggers.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      invoke("open", btn);
+    });
+  });
+
+  doc.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      invoke("toggle", doc.activeElement as HTMLElement | null);
+    }
+  });
 }
 
 /* ---------------------------------------------------------------- lazy word-highlight */
@@ -227,10 +295,37 @@ function initLazyContactForm() {
   }
 }
 
+/* ---------------------------------------------------------------- copy email */
+function initCopyEmail() {
+  const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
+  const copyStatus = document.querySelector<HTMLElement>(".copy-status");
+  if (copy && copyStatus && navigator.clipboard) {
+    copy.hidden = false;
+    let timer: number;
+    copy.addEventListener("click", async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(copy.dataset.email!);
+        copy.classList.add("copied");
+        copyStatus.textContent = "Email address copied";
+      } catch {
+        copyStatus.textContent = "Select the email address to copy it manually.";
+      }
+      timer = window.setTimeout(() => {
+        copy.classList.remove("copied");
+        copyStatus.textContent = "";
+      }, 2500);
+    });
+  }
+}
+
 /* ---------------------------------------------------------------- start */
 function init() {
   const html = document.documentElement;
-  initNav();
+  const nav = initNav();
+  initCommandPaletteTrigger(document, window, {
+    beforeOpen: () => nav?.close(),
+  });
   if (!isMotionOff(html)) {
     if (!html.hasAttribute("data-motion")) html.setAttribute("data-motion", "");
     try {
@@ -240,6 +335,7 @@ function init() {
     }
   }
   initWordHighlight();
+  initCopyEmail();
   initLazyContactForm();
 }
 

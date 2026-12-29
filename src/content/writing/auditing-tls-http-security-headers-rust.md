@@ -5,7 +5,6 @@ publishedAt: 2026-10-22
 category: "security"
 featured: true
 draft: false
-readingTime: "6 min read"
 relatedProject: "vulnradar"
 ---
 

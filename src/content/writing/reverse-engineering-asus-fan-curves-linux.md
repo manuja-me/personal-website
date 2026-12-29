@@ -5,7 +5,6 @@ publishedAt: 2026-11-14
 category: "linux"
 featured: true
 draft: false
-readingTime: "8 min read"
 relatedProject: "g-helper-linux"
 ---
 

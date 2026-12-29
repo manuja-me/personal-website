@@ -1,8 +1,10 @@
 ---
+import type { ImageMetadata } from "astro";
 import { getImage } from "astro:assets";
 import { siteConfig as site, skills } from "../data/site";
 import { projects, projectPath, type Project } from "../data/projects";
 import { getProjectMedia } from "../data/projectMedia";
+import { OG_HEIGHT, OG_WIDTH, projectOgPath } from "../lib/og";
 import profileImage from "../assets/profile.jpg";
 interface ArticleMetadata {
   title: string;
@@ -10,6 +12,10 @@ interface ArticleMetadata {
   publishedAt: Date;
   updatedAt?: Date;
   category: string;
+  ogImage?: string | ImageMetadata;
+  ogImageAlt?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
 }
 interface WritingListItem {
   title: string;
@@ -21,6 +27,10 @@ interface Props {
   project?: Project;
   article?: ArticleMetadata;
   writingItems?: WritingListItem[];
+  ogImage?: string | ImageMetadata;
+  ogImageAlt?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   noindex?: boolean;
 }
 const {
@@ -29,25 +39,77 @@ const {
   project,
   article,
   writingItems,
+  ogImage,
+  ogImageAlt,
+  ogImageWidth,
+  ogImageHeight,
   noindex,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const media = getProjectMedia(project);
-const socialImageSource = media.ogImage
+const projectMediaSource = media.ogImage
   ? "src" in media.ogImage
     ? media.ogImage.src
     : media.ogImage
   : media.image?.src;
-const optimizedShare = socialImageSource
-  ? await getImage({ src: socialImageSource, format: "jpg", width: 1200 })
-  : undefined;
-const share = optimizedShare ? new URL(optimizedShare.src, site.url).href : site.url + "/share.jpg";
-const shareAlt = socialImageSource
-  ? ((media.ogImage && "alt" in media.ogImage ? media.ogImage.alt : undefined) ??
+
+const explicitOgImage = ogImage ?? article?.ogImage;
+const explicitOgAlt = ogImageAlt ?? article?.ogImageAlt;
+const explicitOgWidth = ogImageWidth ?? article?.ogImageWidth;
+const explicitOgHeight = ogImageHeight ?? article?.ogImageHeight;
+
+let share = site.url + "/share.jpg";
+let shareAlt: string = site.title;
+let shareWidth: number | undefined;
+let shareHeight: number | undefined;
+
+if (projectMediaSource) {
+  const optimizedShare = await getImage({ src: projectMediaSource, format: "jpg", width: 1200 });
+  share = new URL(optimizedShare.src, site.url).href;
+  shareWidth =
+    typeof optimizedShare.attributes.width === "number"
+      ? optimizedShare.attributes.width
+      : Number(optimizedShare.attributes.width) || undefined;
+  shareHeight =
+    typeof optimizedShare.attributes.height === "number"
+      ? optimizedShare.attributes.height
+      : Number(optimizedShare.attributes.height) || undefined;
+  shareAlt =
+    (media.ogImage && "alt" in media.ogImage ? media.ogImage.alt : undefined) ??
     media.image?.alt ??
     project?.title ??
-    site.title)
-  : site.title;
+    site.title;
+} else if (explicitOgImage) {
+  if (typeof explicitOgImage === "string") {
+    share = new URL(explicitOgImage, site.url).href;
+    const isGeneratedOg = explicitOgImage.startsWith("/og/");
+    shareWidth = explicitOgWidth ?? (isGeneratedOg ? OG_WIDTH : undefined);
+    shareHeight = explicitOgHeight ?? (isGeneratedOg ? OG_HEIGHT : undefined);
+  } else {
+    const optimizedExplicit = await getImage({
+      src: explicitOgImage,
+      format: "jpg",
+      width: 1200,
+    });
+    share = new URL(optimizedExplicit.src, site.url).href;
+    shareWidth =
+      explicitOgWidth ??
+      (typeof optimizedExplicit.attributes.width === "number"
+        ? optimizedExplicit.attributes.width
+        : Number(optimizedExplicit.attributes.width) || undefined);
+    shareHeight =
+      explicitOgHeight ??
+      (typeof optimizedExplicit.attributes.height === "number"
+        ? optimizedExplicit.attributes.height
+        : Number(optimizedExplicit.attributes.height) || undefined);
+  }
+  shareAlt = explicitOgAlt ?? project?.title ?? article?.title ?? title;
+} else if (project) {
+  share = new URL(projectOgPath(project.slug), site.url).href;
+  shareWidth = OG_WIDTH;
+  shareHeight = OG_HEIGHT;
+  shareAlt = explicitOgAlt ?? `${project.title} — ${site.author}`;
+}
 const optimizedProfile = await getImage({ src: profileImage, format: "jpg" });
 const personImage = new URL(optimizedProfile.src, site.url).href;
 const person = { "@id": site.url + "/#person" };
@@ -60,6 +122,7 @@ const pageNode = article
       name: article.title,
       url: canonical,
       description,
+      image: share,
       datePublished: article.publishedAt.toISOString(),
       dateModified: (article.updatedAt ?? article.publishedAt).toISOString(),
       articleSection: article.category,
@@ -87,7 +150,7 @@ const pageNode = article
               author: person,
               description,
               url: canonical,
-              image: socialImageSource ? share : undefined,
+              image: share,
               operatingSystem: project.platform,
               codeRepository: project.source,
               sameAs: project.site && project.site !== "/" ? project.site : undefined,
@@ -168,6 +231,8 @@ const graph = {
   <meta property="article:modified_time" content={article.updatedAt.toISOString()} />
 )}
 <meta property="og:image" content={share} />
+{shareWidth && <meta property="og:image:width" content={String(shareWidth)} />}
+{shareHeight && <meta property="og:image:height" content={String(shareHeight)} />}
 <meta property="og:image:alt" content={shareAlt} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:creator" content="@manuja_me" />
