@@ -100,8 +100,10 @@ function purgeCssIntegration() {
               "mo-w",
               "is-on",
               "copied",
+              "dialog",
+              "is-active",
             ],
-            greedy: [/^data-theme$/, /^data-state/, /^aria-invalid/],
+            greedy: [/^data-theme$/, /^data-state/, /^aria-invalid/, /^cmd-/, /^dialog/],
           },
         });
         await Promise.all(

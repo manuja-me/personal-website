@@ -207,3 +207,70 @@ export function applyProjectFilter({
 
   return { selectedKey, visibleCount: visibleRows.length, animatedCount };
 }
+
+export interface ProjectSearchShortcutsOptions {
+  doc?: Pick<Document, "addEventListener" | "removeEventListener" | "querySelector">;
+  searchInput: {
+    value: string;
+    focus: () => void;
+    blur: () => void;
+    select?: () => void;
+    addEventListener: (type: string, listener: (e: KeyboardEvent) => void) => void;
+    removeEventListener?: (type: string, listener: (e: KeyboardEvent) => void) => void;
+  };
+  isEditable?: (target: EventTarget | null) => boolean;
+  onClear: () => void;
+}
+
+export function initProjectSearchShortcuts({
+  doc = document,
+  searchInput,
+  isEditable,
+  onClear,
+}: ProjectSearchShortcutsOptions): () => void {
+  const checkEditable =
+    isEditable ??
+    ((target: EventTarget | null) => {
+      if (!target || typeof target !== "object") return false;
+      const el = target as {
+        tagName?: string;
+        isContentEditable?: boolean;
+        getAttribute?: (name: string) => string | null;
+      };
+      const tag = (el.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (el.isContentEditable) return true;
+      if (typeof el.getAttribute === "function") {
+        const attr = el.getAttribute("contenteditable");
+        if (attr !== null && attr !== "false") return true;
+      }
+      return false;
+    });
+
+  const handleGlobalKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (checkEditable(e.target)) return;
+    if (typeof doc.querySelector === "function" && doc.querySelector("dialog[open]")) return;
+    e.preventDefault();
+    searchInput.focus();
+    searchInput.select?.();
+  };
+
+  const handleInputKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    if (searchInput.value.length > 0) {
+      onClear();
+    } else {
+      searchInput.blur();
+    }
+  };
+
+  doc.addEventListener("keydown", handleGlobalKeydown as EventListener);
+  searchInput.addEventListener("keydown", handleInputKeydown);
+
+  return () => {
+    doc.removeEventListener("keydown", handleGlobalKeydown as EventListener);
+    searchInput.removeEventListener?.("keydown", handleInputKeydown);
+  };
+}
