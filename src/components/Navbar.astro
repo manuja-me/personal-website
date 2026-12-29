@@ -5,6 +5,7 @@ const links = [
   ["Home", "hero"],
   ["Projects", "projects"],
   ["Writing", "writing"],
+  ["Uses", "uses"],
   ["About", "about"],
   ["Contact", "contact"],
 ];
@@ -30,20 +31,23 @@ const links = [
             href={
               id === "writing"
                 ? "/writing/"
-                : home || id === "contact"
-                  ? "#" + id
-                  : id === "projects"
-                    ? "/projects/"
-                    : id === "hero"
-                      ? "/"
-                      : "/#" + id
+                : id === "uses"
+                  ? "/uses/"
+                  : home || id === "contact"
+                    ? "#" + id
+                    : id === "projects"
+                      ? "/projects/"
+                      : id === "hero"
+                        ? "/"
+                        : "/#" + id
             }
             aria-current={
               (
                 home
                   ? id === "hero"
                   : (id === "projects" && Astro.url.pathname.startsWith("/projects")) ||
-                    (id === "writing" && Astro.url.pathname.startsWith("/writing"))
+                    (id === "writing" && Astro.url.pathname.startsWith("/writing")) ||
+                    (id === "uses" && Astro.url.pathname.startsWith("/uses"))
               )
                 ? "page"
                 : undefined
