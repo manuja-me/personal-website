@@ -151,6 +151,46 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
     );
   });
 
+  it("hides inactive .gallery-slide elements with display: none rather than visibility: hidden in built CSS", () => {
+    const zenith = readDist("projects/zenith/index.html");
+    const cssHrefs = [
+      ...zenith.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi),
+    ].map((m) => m[1]);
+    assert.ok(cssHrefs.length > 0, "Expected /projects/zenith/ to link at least one stylesheet");
+
+    const combinedCss = cssHrefs.map((href) => readDist(href.replace(/^\//, ""))).join("\n");
+
+    const baseSlideRule = combinedCss.match(/\.gallery-slide(?:\[[^\]]+\])?\{([^}]*)\}/);
+    assert.ok(baseSlideRule, "Built CSS missing base .gallery-slide rule");
+    assert.match(
+      baseSlideRule[1],
+      /\bdisplay\s*:\s*none\b/i,
+      `Expected base .gallery-slide rule to set display: none, got: ${baseSlideRule[1]}`
+    );
+    assert.doesNotMatch(
+      baseSlideRule[1],
+      /\bvisibility\s*:\s*hidden\b/i,
+      `Expected base .gallery-slide rule not to use visibility: hidden, got: ${baseSlideRule[1]}`
+    );
+
+    assert.match(
+      combinedCss,
+      /\.gallery-radio(?:\[[^\]]+\])*\[data-slide=["']?0["']?\]:checked\s*~\s*\.artwork(?:\[[^\]]+\])?\s+\.gallery-slide(?:\[[^\]]+\])*\[data-slide=["']?0["']?\][^{]*\{[^}]*\bdisplay\s*:\s*block\b/i,
+      "Expected active checked .gallery-slide selector to set display: block"
+    );
+
+    assert.match(
+      combinedCss,
+      /@keyframes\s+gallery-slide-in\b/i,
+      "Expected PurgeCSS to preserve @keyframes gallery-slide-in"
+    );
+    assert.match(
+      combinedCss,
+      /@media\s*\(prefers-reduced-motion\s*:\s*no-preference\)\s*\{[\s\S]*?\.gallery-slide(?:\[[^\]]+\])*\[data-slide=["']?0["']?\][^{]*\{[^}]*\banimation\s*:\s*gallery-slide-in\b/i,
+      "Expected active .gallery-slide fade-in animation inside prefers-reduced-motion: no-preference"
+    );
+  });
+
   it("generates project-specific OG/Twitter JPEG and alt text for projects with images and falls back to /share.jpg otherwise", () => {
     for (const slug of featuredWithScreenshots) {
       const html = readDist(`projects/${slug}/index.html`);
