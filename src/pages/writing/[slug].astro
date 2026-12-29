@@ -3,6 +3,8 @@ import { render } from "astro:content";
 import { ArrowLeft, ArrowRight } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import { categories, projectPath, projects } from "../../data/projects";
+import { siteConfig as site } from "../../data/site";
+import { OG_HEIGHT, OG_WIDTH, writingOgPath } from "../../lib/og";
 import {
   formatIsoDate,
   formatWritingDate,
@@ -35,6 +37,9 @@ const categoryLabel = categories[post.data.category];
 const relatedProject = post.data.relatedProject
   ? projects.find((p) => p.slug === post.data.relatedProject)
   : undefined;
+const articleOgImage = post.data.ogImage ?? writingOgPath(post.id);
+const articleOgAlt = post.data.ogImageAlt ?? `${post.data.title} — ${site.author}`;
+const usesGeneratedOg = !post.data.ogImage;
 ---
 
 <Layout
@@ -46,6 +51,10 @@ const relatedProject = post.data.relatedProject
     publishedAt: post.data.publishedAt,
     updatedAt: post.data.updatedAt,
     category: categoryLabel,
+    ogImage: articleOgImage,
+    ogImageAlt: articleOgAlt,
+    ogImageWidth: usesGeneratedOg ? OG_WIDTH : undefined,
+    ogImageHeight: usesGeneratedOg ? OG_HEIGHT : undefined,
   }}
 >
   <article class="inner-page wrap article-page">

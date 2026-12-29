@@ -2,9 +2,17 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "@lucide/astro";
 import Layout from "../layouts/Layout.astro";
 import { usesCategories, usesPage } from "../data/uses";
+import { OG_HEIGHT, OG_WIDTH, sectionOgPath } from "../lib/og";
 ---
 
-<Layout title={usesPage.title} description={usesPage.description}>
+<Layout
+  title={usesPage.title}
+  description={usesPage.description}
+  ogImage={sectionOgPath("uses")}
+  ogImageAlt="Workstation and daily tools used by Manuja Medhankara"
+  ogImageWidth={OG_WIDTH}
+  ogImageHeight={OG_HEIGHT}
+>
   <article class="inner-page wrap">
     <header class="uses-hero">
       <a href="/" class="inline-link inline-link--back m-link back">

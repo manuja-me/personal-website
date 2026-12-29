@@ -1448,6 +1448,177 @@ describe("Hero viewport layout contract (dist/)", () => {
   });
 });
 
+function getMetaTagContent(html, attr, key) {
+  const re = new RegExp(
+    `<meta\\b[^>]*\\b${attr}=["']${key}["'][^>]*\\bcontent=["']([^"']+)["'][^>]*>`,
+    "i"
+  );
+  const reverseRe = new RegExp(
+    `<meta\\b[^>]*\\bcontent=["']([^"']+)["'][^>]*\\b${attr}=["']${key}["'][^>]*>`,
+    "i"
+  );
+  return html.match(re)?.[1] ?? html.match(reverseRe)?.[1] ?? null;
+}
+
+function readPngDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.ok(buf.length >= 24, `${filePath} is too small to be a valid PNG`);
+  assert.equal(
+    Buffer.compare(buf.subarray(0, 8), pngSig),
+    0,
+    `${filePath} does not have a valid PNG signature`
+  );
+  assert.equal(buf.subarray(12, 16).toString("ascii"), "IHDR", `${filePath} missing IHDR chunk`);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+function extractJsonLdGraph(html, rel) {
+  const match = html.match(
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i
+  );
+  assert.ok(match, `dist/${rel} missing application/ld+json script`);
+  const parsed = JSON.parse(match[1]);
+  assert.ok(Array.isArray(parsed["@graph"]), `dist/${rel} JSON-LD missing @graph array`);
+  return parsed["@graph"];
+}
+
+describe("Static Open Graph cards and JSON-LD image contract (dist/)", () => {
+  const screenshotProjectSlugs = ["g-helper-linux", "zenith", "vulnradar"];
+  const generatedProjectSlugs = [
+    "linux-configs",
+    "vpn-gate",
+    "kumana-guest",
+    "synapse",
+    "apex",
+    "heckzar",
+    "ieee-uwu",
+    "lan-challenge",
+    "portfolio",
+    "sinhala-explainer",
+  ];
+  const articleSlugs = [
+    "reverse-engineering-asus-fan-curves-linux",
+    "auditing-tls-http-security-headers-rust",
+    "reproducible-nixos-flakes-hardened-workstations",
+  ];
+  const sectionSlugs = ["projects", "writing", "uses"];
+
+  it("outputs 1200x630 PNG files in dist/og/ for sections, articles, and screenshot-less projects", () => {
+    const expectedOgRelPaths = [
+      ...sectionSlugs.map((slug) => `og/${slug}.png`),
+      ...articleSlugs.map((slug) => `og/writing/${slug}.png`),
+      ...generatedProjectSlugs.map((slug) => `og/projects/${slug}.png`),
+    ];
+
+    for (const rel of expectedOgRelPaths) {
+      const fullPath = path.join(distDir, rel);
+      assert.ok(fs.existsSync(fullPath), `Missing generated OG PNG: dist/${rel}`);
+      const { width, height } = readPngDimensions(fullPath);
+      assert.equal(width, 1200, `dist/${rel} width should be 1200, got ${width}`);
+      assert.equal(height, 630, `dist/${rel} height should be 630, got ${height}`);
+    }
+
+    for (const slug of screenshotProjectSlugs) {
+      assert.ok(
+        !fs.existsSync(path.join(distDir, "og", "projects", `${slug}.png`)),
+        `Screenshot-backed project ${slug} should not emit an unused dist/og/projects/${slug}.png`
+      );
+    }
+  });
+
+  it("resolves a non-fallback og:image, twitter:image, and dimensions on every non-home route", () => {
+    const htmlFiles = walkFiles(distDir, ".html");
+    const nonHomeIndexable = htmlFiles
+      .map((file) => path.relative(distDir, file).split(path.sep).join("/"))
+      .filter((rel) => rel !== "index.html" && rel !== "404.html")
+      .sort();
+
+    assert.ok(
+      nonHomeIndexable.length >= 19,
+      `Expected at least 19 non-home HTML routes, found ${nonHomeIndexable.length}`
+    );
+
+    const seenOgImages = new Set();
+
+    for (const rel of nonHomeIndexable) {
+      const html = readDist(rel);
+      const ogImage = getMetaTagContent(html, "property", "og:image");
+      const twitterImage = getMetaTagContent(html, "name", "twitter:image");
+      const ogWidth = getMetaTagContent(html, "property", "og:image:width");
+      const ogHeight = getMetaTagContent(html, "property", "og:image:height");
+      const ogAlt = getMetaTagContent(html, "property", "og:image:alt");
+
+      assert.ok(ogImage, `dist/${rel} missing og:image`);
+      assert.equal(ogImage, twitterImage, `dist/${rel} og:image and twitter:image must match`);
+      assert.doesNotMatch(
+        ogImage,
+        /\/share\.jpg$/i,
+        `dist/${rel} must not fall back to /share.jpg (got ${ogImage})`
+      );
+      assert.ok(ogWidth && Number(ogWidth) > 0, `dist/${rel} missing positive og:image:width`);
+      assert.ok(ogHeight && Number(ogHeight) > 0, `dist/${rel} missing positive og:image:height`);
+      assert.ok(ogAlt && ogAlt.length > 5, `dist/${rel} missing og:image:alt`);
+
+      const assetRel = new URL(ogImage).pathname.replace(/^\//, "");
+      const assetPath = path.join(distDir, assetRel);
+      assert.ok(
+        fs.existsSync(assetPath),
+        `dist/${rel} references og:image ${ogImage}, but dist/${assetRel} does not exist`
+      );
+
+      assert.ok(
+        !seenOgImages.has(ogImage),
+        `dist/${rel} shares duplicate og:image ${ogImage} with another route`
+      );
+      seenOgImages.add(ogImage);
+    }
+  });
+
+  it("populates valid image URLs on all BlogPosting and project JSON-LD nodes", () => {
+    for (const slug of articleSlugs) {
+      const rel = `writing/${slug}/index.html`;
+      const html = readDist(rel);
+      const ogImage = getMetaTagContent(html, "property", "og:image");
+      const graph = extractJsonLdGraph(html, rel);
+      const blogPost = graph.find((node) => node["@type"] === "BlogPosting");
+      assert.ok(blogPost, `dist/${rel} missing BlogPosting node`);
+      assert.equal(blogPost.image, ogImage, `dist/${rel} BlogPosting.image should match og:image`);
+      assert.match(
+        blogPost.image,
+        new RegExp(`^https://manuja\\.dev/og/writing/${slug}\\.png$`),
+        `dist/${rel} BlogPosting.image unexpected: ${blogPost.image}`
+      );
+    }
+
+    for (const slug of [...screenshotProjectSlugs, ...generatedProjectSlugs]) {
+      const rel = `projects/${slug}/index.html`;
+      const html = readDist(rel);
+      const ogImage = getMetaTagContent(html, "property", "og:image");
+      const graph = extractJsonLdGraph(html, rel);
+      const webPage = graph.find((node) => node["@type"] === "WebPage");
+      const entity = webPage?.mainEntity;
+      assert.ok(entity, `dist/${rel} missing project mainEntity JSON-LD`);
+      assert.ok(
+        entity["@type"] === "SoftwareApplication" || entity["@type"] === "SoftwareSourceCode",
+        `dist/${rel} unexpected project JSON-LD @type: ${entity["@type"]}`
+      );
+      assert.equal(
+        entity.image,
+        ogImage,
+        `dist/${rel} project JSON-LD image should match og:image`
+      );
+      assert.ok(
+        typeof entity.image === "string" && entity.image.startsWith("https://manuja.dev/"),
+        `dist/${rel} project JSON-LD image must be an absolute URL`
+      );
+    }
+  });
+});
+
 function decodeHtmlEntities(value) {
   return value
     .replaceAll("&#38;", "&")
