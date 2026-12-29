@@ -5,14 +5,7 @@
 /* ---------------------------------------------------------------- tokens */
 :root {
   --ly-nav: var(--nav, 72px);
-  --ly-screen: calc(100svh - var(--ly-nav));
-  --ly-pad: var(--padt, 120px);
-  --ly-hero-pad: var(--hgap, 48px);
   --ly-head-gap: var(--head-gap, 48px);
-  --ly-fit: calc(100svh - var(--padt, 120px) - var(--padb, 72px) - var(--bar, 0px));
-  --ly-hero-h: calc(
-    100svh - var(--nav, 72px) - var(--hgap, 48px) - var(--hpadb, 64px) - var(--bar, 0px)
-  );
   --ly-scale: 1;
   --ly-h1: calc(var(--ly-scale) * clamp(2.5rem, 3.048vw + 1.756875rem, 4.5rem));
   --ly-lead: clamp(1.0625rem, 0.286vw + 0.993125rem, 1.25rem);
@@ -24,11 +17,6 @@ h2,
 h3 {
   font-stretch: var(--display-stretch, 100%);
   font-variation-settings: var(--display-axes, normal);
-}
-.card h3,
-.card h4 {
-  font-stretch: 100%;
-  font-variation-settings: normal;
 }
 
 /* ---------------------------------------------------------------- section helpers */
@@ -56,10 +44,6 @@ main > .section .section-head {
   max-width: 42ch;
   text-wrap: pretty;
   color: var(--ink);
-}
-.hero .hero__lead .muted,
-.hero__lead.muted {
-  color: var(--muted);
 }
 .hero__kicker {
   display: flex;

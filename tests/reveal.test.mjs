@@ -1,25 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { initReveals } from "../src/scripts/reveal.ts";
-
-function makeClassList() {
-  const set = new Set();
-  return {
-    add: (...names) => names.forEach((n) => set.add(n)),
-    remove: (...names) => names.forEach((n) => set.delete(n)),
-    contains: (name) => set.has(name),
-    get values() {
-      return [...set];
-    },
-  };
-}
+import { createClassList } from "./helpers/dom.mjs";
 
 function makeEl(parentElement = null, dataset = {}) {
   const styles = new Map();
   return {
     parentElement,
     dataset: { ...dataset },
-    classList: makeClassList(),
+    classList: createClassList(),
     style: {
       setProperty: (k, v) => styles.set(k, v),
       getPropertyValue: (k) => styles.get(k) ?? "",
@@ -28,7 +17,7 @@ function makeEl(parentElement = null, dataset = {}) {
 }
 
 function makeRoot(els, rootDataset = {}) {
-  const rootEl = { dataset: { ...rootDataset }, classList: makeClassList() };
+  const rootEl = { dataset: { ...rootDataset }, classList: createClassList() };
   return {
     documentElement: rootEl,
     querySelectorAll: (sel) => (sel === "[data-reveal]" ? els : []),
