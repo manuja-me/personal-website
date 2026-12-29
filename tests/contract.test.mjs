@@ -1012,18 +1012,11 @@ describe("ProjectArt inline SVG consolidation contract (dist/)", () => {
           `dist/${budget.rel} .art[data-project="${slug}"] must not emit unmerged <rect>/<circle>/<ellipse> primitives`
         );
 
-        if (slug === "zenith") {
-          assert.ok(
-            pathCount >= 6 && pathCount <= 8,
-            `dist/${budget.rel} zenith .art <svg> has ${pathCount} <path> elements (expected 6..8 opacity buckets)`
-          );
-        } else {
-          assert.equal(
-            pathCount,
-            1,
-            `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
-          );
-        }
+        assert.equal(
+          pathCount,
+          1,
+          `dist/${budget.rel} .art[data-project="${slug}"] has ${pathCount} <path> elements (expected 1)`
+        );
       }
 
       assert.ok(
