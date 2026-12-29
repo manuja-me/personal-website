@@ -11,6 +11,7 @@ interface Props {
   sizes?: string;
   priority?: boolean;
   altOverride?: string;
+  fit?: "contain" | "cover";
 }
 
 const {
@@ -20,6 +21,7 @@ const {
   sizes = "(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)",
   priority = false,
   altOverride,
+  fit = "contain",
 } = Astro.props;
 ---
 
@@ -33,7 +35,7 @@ const {
     height={image.src.height}
     alt={altOverride ?? image.alt}
     pictureAttributes={{ class: "project-media" }}
-    class="project-media__img"
+    class:list={["project-media__img", fit === "cover" && "project-media__img--cover"]}
     fetchpriority={priority ? "high" : undefined}
     loading={priority ? "eager" : "lazy"}
     decoding={priority ? "sync" : "async"}
@@ -46,11 +48,15 @@ const {
     display: block;
     width: 100%;
     height: 100%;
+    background: var(--surface);
   }
   .project-media__img {
     display: block;
     width: 100%;
     height: 100%;
+    object-fit: contain;
+  }
+  .project-media__img--cover {
     object-fit: cover;
   }
 </style>
