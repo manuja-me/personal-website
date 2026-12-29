@@ -629,7 +629,7 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
     );
     assert.doesNotMatch(
       indexHtml,
-      /Direct form delivery is temporarily unavailable|Please complete all required fields before sending/,
+      /Direct form delivery is temporarily unavailable|Please fix the following fields:/,
       "dist/index.html should not inline contactForm.ts validation/submission code"
     );
 
@@ -639,7 +639,7 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
       const content = fs.readFileSync(path.join(astroDir, name), "utf8");
       return (
         content.includes("Direct form delivery is temporarily unavailable") &&
-        content.includes("Please complete all required fields before sending")
+        content.includes("Please fix the following fields:")
       );
     });
     assert.equal(
