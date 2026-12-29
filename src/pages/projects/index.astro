@@ -44,7 +44,11 @@ for (const project of projects) {
             type="search"
             placeholder="Search projects..."
             autocomplete="off"
+            aria-keyshortcuts="/"
           />
+          <kbd class="search-hint" aria-hidden="true">
+            /
+          </kbd>
           <button type="button" class="search-clear" aria-label="Clear search" hidden>
             <X size={15} stroke-width={2} aria-hidden="true" focusable="false" />
           </button>
@@ -66,14 +70,17 @@ for (const project of projects) {
 <script>
   import {
     applyProjectFilter,
+    initProjectSearchShortcuts,
     saveProjectFilters,
     type FilterAnimationHandle,
   } from "../../lib/projectFilter";
+  import { isEditableElement } from "../../lib/commandPalette";
   import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
 
   const filters = document.querySelector<HTMLElement>(".filters")!;
   const controls = filters.querySelectorAll<HTMLButtonElement>("button[data-filter]");
   const searchInput = filters.querySelector<HTMLInputElement>("#project-search")!;
+  const searchHint = filters.querySelector<HTMLElement>(".search-hint");
   const clearBtn = filters.querySelector<HTMLButtonElement>(".search-clear")!;
   const status = filters.querySelector<HTMLElement>("[role=status]")!;
   const projectList = document.querySelector<HTMLElement>(".work-list");
@@ -84,7 +91,9 @@ for (const project of projects) {
   const isReduced = () => prefersReducedMotion() || isMotionOff();
 
   function syncClearButton() {
-    clearBtn.hidden = searchInput.value.length === 0;
+    const empty = searchInput.value.length === 0;
+    clearBtn.hidden = empty;
+    if (searchHint) searchHint.hidden = !empty;
   }
 
   function highlightMatchedStack(query: string | null, tech: string | null) {
@@ -152,7 +161,7 @@ for (const project of projects) {
     filterProjects(false);
   });
 
-  clearBtn.addEventListener("click", () => {
+  function clearSearch() {
     searchInput.value = "";
     const url = new URL(location.href);
     url.searchParams.delete("q");
@@ -161,6 +170,14 @@ for (const project of projects) {
     syncClearButton();
     filterProjects(false);
     searchInput.focus();
+  }
+
+  clearBtn.addEventListener("click", clearSearch);
+
+  initProjectSearchShortcuts({
+    searchInput,
+    isEditable: isEditableElement,
+    onClear: clearSearch,
   });
 
   resetBtn.addEventListener("click", () => {
@@ -319,6 +336,26 @@ for (const project of projects) {
     outline: none;
     border-color: var(--action);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 20%, transparent);
+  }
+  .search-hint {
+    position: absolute;
+    right: 12px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    pointer-events: none;
+  }
+  #project-search:focus + .search-hint {
+    opacity: 0;
   }
   .search-clear {
     position: absolute;

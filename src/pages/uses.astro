@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "@lucide/astro";
 import Layout from "../layouts/Layout.astro";
 import { usesCategories, usesPage } from "../data/uses";
 ---
@@ -17,7 +17,7 @@ import { usesCategories, usesPage } from "../data/uses";
         <p class="uses-hero__lead">{usesPage.intro}</p>
         <a class="inline-link m-link uses-hero__crosslink" href="/projects/linux-configs/">
           Linux Hardening &amp; Configs{" "}
-          <ArrowUpRight size={17} aria-hidden="true" focusable="false" />
+          <ArrowRight size={17} aria-hidden="true" focusable="false" />
         </a>
       </div>
     </header>
@@ -37,14 +37,22 @@ import { usesCategories, usesPage } from "../data/uses";
                   <span>{item.name}</span>
                   {item.href && (
                     <a
-                      class="uses-row__link m-link"
+                      class:list={[
+                        "uses-row__link",
+                        "m-link",
+                        { "uses-row__link--external": item.external },
+                      ]}
                       href={item.href}
                       target={item.external ? "_blank" : undefined}
                       rel={item.external ? "noopener noreferrer" : undefined}
                     >
                       {item.linkLabel ?? "Details"}
                       {item.external && <span class="sr-only"> (opens in new tab)</span>}
-                      <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+                      {item.external ? (
+                        <ArrowUpRight size={15} aria-hidden="true" focusable="false" />
+                      ) : (
+                        <ArrowRight size={15} aria-hidden="true" focusable="false" />
+                      )}
                     </a>
                   )}
                 </dt>
@@ -119,9 +127,9 @@ import { usesCategories, usesPage } from "../data/uses";
   }
   .uses-row dt {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px 20px;
+    gap: 8px 20px;
     flex-wrap: wrap;
     font-weight: 500;
     font-size: var(--t-item);
@@ -136,17 +144,23 @@ import { usesCategories, usesPage } from "../data/uses";
     font-size: var(--t-small);
     font-weight: 500;
     color: var(--accent);
-    min-height: 32px;
+    min-height: 44px;
     transition: color var(--m-out, 120ms) var(--m-ease, ease);
   }
   .uses-row__link :global(svg) {
     transition: transform var(--m-out, 120ms) var(--m-ease, ease);
   }
   .uses-row__link:focus-visible :global(svg) {
+    transform: translateX(3px);
+  }
+  .uses-row__link--external:focus-visible :global(svg) {
     transform: translate(2px, -2px);
   }
   @media (hover: hover) and (pointer: fine) {
     .uses-row__link:hover :global(svg) {
+      transform: translateX(3px);
+    }
+    .uses-row__link--external:hover :global(svg) {
       transform: translate(2px, -2px);
     }
   }
