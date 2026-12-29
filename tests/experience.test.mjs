@@ -1,12 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { education, timeline, workExperience } from "../src/data/experience.ts";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distIndexPath = path.join(rootDir, "dist", "index.html");
+import { readDist } from "./helpers/dist.mjs";
 
 function extractAboutSection(html) {
   const match = html.match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
@@ -41,7 +36,7 @@ describe("About Experience & Education timeline", () => {
   });
 
   it("renders semantic Experience & Education timeline inside #about while keeping resume CTA", () => {
-    const html = fs.readFileSync(distIndexPath, "utf8");
+    const html = readDist("index.html");
     const about = extractAboutSection(html);
     assert.ok(about, "dist/index.html should contain #about section");
 
