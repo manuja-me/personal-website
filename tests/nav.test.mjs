@@ -1,27 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { initNav } from "../src/scripts/runtime.ts";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
-
-function createClassList(initial = []) {
-  const set = new Set(initial);
-  return {
-    contains: (cls) => set.has(cls),
-    add: (cls) => set.add(cls),
-    remove: (cls) => set.delete(cls),
-    toggle: (cls, force) => {
-      const next = force === undefined ? !set.has(cls) : Boolean(force);
-      if (next) set.add(cls);
-      else set.delete(cls);
-      return next;
-    },
-  };
-}
+import { readDist } from "./helpers/dist.mjs";
+import { createClassList } from "./helpers/dom.mjs";
 
 function createFakeElement(tag, { id = "", classes = [], attrs = {}, visible = true } = {}, doc) {
   const attributes = new Map(Object.entries(attrs));
@@ -221,7 +202,7 @@ function createNavFixture() {
 
 describe("Navigation accessibility (initNav + built markup)", () => {
   it("renders aria-label='Open menu' on .nav__toggle in built dist/index.html", () => {
-    const html = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+    const html = readDist("index.html");
     const toggleMatch = html.match(/<button\b[^>]*class="[^"]*\bnav__toggle\b[^"]*"[^>]*>/i);
     assert.ok(toggleMatch, "dist/index.html missing .nav__toggle button");
     assert.match(toggleMatch[0], /\baria-label="Open menu"/);
