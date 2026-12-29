@@ -39,12 +39,25 @@ export const usesCategories: UsesCategory[] = [
         external: true,
       },
       {
-        name: "Hyprland & Waybar",
-        role: "Wayland tiling compositor paired with a minimal status bar and keyboard-driven workflow.",
+        name: "Hyprland",
+        role: "Wayland tiling compositor driving a fast, keyboard-centric desktop workflow.",
+        href: "https://hyprland.org/",
+        linkLabel: "Hyprland",
+        external: true,
+      },
+      {
+        name: "Waybar",
+        role: "Minimal Wayland status bar paired with Hyprland for workspace and system telemetry.",
+        href: "https://github.com/Alexays/Waybar",
+        linkLabel: "GitHub",
+        external: true,
       },
       {
         name: "Debian & Ubuntu",
         role: "Production Linux servers managed via systemd, Docker, and Nginx.",
+        href: "https://www.debian.org/",
+        linkLabel: "Debian",
+        external: true,
       },
     ],
   },
@@ -61,6 +74,9 @@ export const usesCategories: UsesCategory[] = [
       {
         name: "Bash & systemd",
         role: "Automation scripts, one-line workstation bootstrap, and service hardening.",
+        href: "https://systemd.io/",
+        linkLabel: "systemd Docs",
+        external: true,
       },
     ],
   },
@@ -71,10 +87,16 @@ export const usesCategories: UsesCategory[] = [
       {
         name: "Docker & Nginx",
         role: "Containerized workloads and reverse-proxy routing on self-managed Debian and Ubuntu servers.",
+        href: "https://docs.docker.com/",
+        linkLabel: "Docker Docs",
+        external: true,
       },
       {
         name: "CIS Benchmarks & Hardening",
         role: "Linux hardening baselines, systemd service isolation, and OWASP security checks.",
+        href: "https://www.cisecurity.org/cis-benchmarks",
+        linkLabel: "CIS Benchmarks",
+        external: true,
       },
       {
         name: "VulnRadar",
@@ -90,13 +112,15 @@ export const usesCategories: UsesCategory[] = [
     items: [
       {
         name: "Primary Workstation",
-        role: "Arch Linux workstation laptop tuned for daily development and kernel power management (exact hardware specifications to be documented).",
+        role: "Arch Linux workstation laptop tuned for daily development and kernel power management.",
         href: "/projects/g-helper-linux/",
         linkLabel: "G-Helper Linux",
       },
       {
         name: "Peripherals & Display",
-        role: "Keyboard-driven tiling workstation layout (specific display and peripheral models to be added).",
+        role: "Keyboard-driven tiling workstation layout configured with custom Wayland keybindings.",
+        href: "/projects/linux-configs/",
+        linkLabel: "Configs",
       },
     ],
   },

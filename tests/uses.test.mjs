@@ -17,7 +17,8 @@ function getNavLinks(html) {
   let m;
   while ((m = re.exec(html)) !== null) {
     const href = m[0].match(/\bhref="([^"]+)"/i)?.[1];
-    links.set(m[1], { href, label: m[2].replace(/<[^>]+>/g, "").trim() });
+    const ariaCurrent = m[0].match(/\baria-current="([^"]+)"/i)?.[1];
+    links.set(m[1], { href, ariaCurrent, label: m[2].replace(/<[^>]+>/g, "").trim() });
   }
   return links;
 }
@@ -52,29 +53,85 @@ describe("/uses/ static workstation page (dist/)", () => {
     );
   });
 
-  it("keeps the exact five top-level navigation links on /uses/ and homepage", () => {
+  it("keeps the exact six top-level navigation links on /uses/ and homepage with active /uses/ state", () => {
     const expected = [
       ["hero", "Home"],
       ["projects", "Projects"],
       ["writing", "Writing"],
+      ["uses", "Uses"],
       ["about", "About"],
       ["contact", "Contact"],
     ];
 
     for (const rel of ["index.html", "uses/index.html"]) {
       const navLinks = getNavLinks(readDist(rel));
-      assert.equal(navLinks.size, 5, `${rel} navbar should have exactly 5 links`);
+      assert.equal(navLinks.size, 6, `${rel} navbar should have exactly 6 links`);
       for (const [key, label] of expected) {
         assert.equal(navLinks.get(key)?.label, label, `${rel} navbar label for ${key}`);
       }
     }
 
+    const homeNav = getNavLinks(readDist("index.html"));
+    assert.equal(homeNav.get("uses")?.href, "/uses/");
+    assert.equal(homeNav.get("uses")?.ariaCurrent, undefined);
+
     const usesNav = getNavLinks(readDist("uses/index.html"));
     assert.equal(usesNav.get("hero")?.href, "/");
     assert.equal(usesNav.get("projects")?.href, "/projects/");
     assert.equal(usesNav.get("writing")?.href, "/writing/");
+    assert.equal(usesNav.get("uses")?.href, "/uses/");
+    assert.equal(usesNav.get("uses")?.ariaCurrent, "page");
     assert.equal(usesNav.get("about")?.href, "/#about");
     assert.equal(usesNav.get("contact")?.href, "#contact");
+  });
+
+  it("excludes placeholder copy and links all /uses/ tools with safe external link attributes", () => {
+    const html = readDist("uses/index.html");
+
+    assert.doesNotMatch(
+      html,
+      /to be documented/i,
+      'dist/uses/index.html must not contain "to be documented" placeholder copy'
+    );
+    assert.doesNotMatch(
+      html,
+      /to be added/i,
+      'dist/uses/index.html must not contain "to be added" placeholder copy'
+    );
+
+    const rows = [
+      ...html.matchAll(/<div\b[^>]*class="[^"]*\buses-row\b[^"]*"[^>]*>([\s\S]*?)<\/div>/gi),
+    ];
+    assert.ok(rows.length >= 11, `expected at least 11 .uses-row entries, found ${rows.length}`);
+    for (const [, rowHtml] of rows) {
+      assert.match(
+        rowHtml,
+        /<a\b[^>]*class="[^"]*\buses-row__link\b[^"]*"[^>]*\bhref="[^"]+"[^>]*>/i,
+        `every .uses-row should include a link: ${rowHtml}`
+      );
+    }
+
+    const externalRowLinks = [
+      ...html.matchAll(
+        /<a\b[^>]*class="[^"]*\buses-row__link\b[^"]*"[^>]*\bhref="https?:\/\/[^"]+"[^>]*>[\s\S]*?<\/a>/gi
+      ),
+    ].map((m) => m[0]);
+    assert.ok(
+      externalRowLinks.length >= 6,
+      `expected at least 6 external tool links on /uses/, found ${externalRowLinks.length}`
+    );
+    for (const anchor of externalRowLinks) {
+      assert.match(
+        anchor,
+        /\btarget="_blank"/i,
+        `external /uses/ link missing target="_blank": ${anchor}`
+      );
+      assert.match(
+        anchor,
+        /\brel="noopener noreferrer"/i,
+        `external /uses/ link missing rel="noopener noreferrer": ${anchor}`
+      );
+    }
   });
 
   it("links to /uses/ from homepage #about alongside the primary résumé CTA and from full footer", () => {
