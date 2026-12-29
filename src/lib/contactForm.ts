@@ -16,6 +16,7 @@ export interface ContactValidationResult {
 export type ContactFormState = "idle" | "submitting" | "success" | "error";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_MAILTO_LENGTH = 1999;
 
 export function isValidHttpsEndpoint(value: string): boolean {
   const trimmed = value.trim();
@@ -26,6 +27,74 @@ export function isValidHttpsEndpoint(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function truncateEncodedBody(rawBody: string, maxEncodedLength: number): string {
+  if (maxEncodedLength <= 0) return "";
+  const fullEncoded = encodeURIComponent(rawBody);
+  if (fullEncoded.length <= maxEncodedLength) return fullEncoded;
+
+  const ellipsis = "...";
+  if (maxEncodedLength <= encodeURIComponent(ellipsis).length) return "";
+
+  let low = 0;
+  let high = rawBody.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    const candidate = rawBody.slice(0, mid).trimEnd() + ellipsis;
+    if (encodeURIComponent(candidate).length <= maxEncodedLength) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  // Avoid splitting a UTF-16 surrogate pair at the truncation boundary.
+  if (low > 0 && low < rawBody.length) {
+    const code = rawBody.charCodeAt(low - 1);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      low -= 1;
+    }
+  }
+
+  return encodeURIComponent(rawBody.slice(0, low).trimEnd() + ellipsis);
+}
+
+export function buildMailtoHref(email: string, values: Partial<ContactFormValues> = {}): string {
+  const base = `mailto:${email.trim()}`;
+  const topic = values.topic?.trim() ?? "";
+  const message = values.message?.trim() ?? "";
+  const name = values.name?.trim() ?? "";
+  const senderEmail = values.email?.trim() ?? "";
+
+  const bodyLines: string[] = [];
+  if (message) bodyLines.push(message);
+
+  const senderLines: string[] = [];
+  if (name) senderLines.push(`Name: ${name}`);
+  if (senderEmail) senderLines.push(`Email: ${senderEmail}`);
+  if (senderLines.length > 0) {
+    if (bodyLines.length > 0) bodyLines.push("");
+    bodyLines.push(...senderLines);
+  }
+
+  const rawBody = bodyLines.join("\n");
+  if (!topic && !rawBody) return base;
+
+  const params: string[] = [];
+  if (topic) {
+    params.push(`subject=${encodeURIComponent(topic)}`);
+  }
+
+  if (rawBody) {
+    const prefix = params.length > 0 ? `${base}?${params.join("&")}&body=` : `${base}?body=`;
+    const encodedBody = truncateEncodedBody(rawBody, MAX_MAILTO_LENGTH - prefix.length);
+    if (encodedBody) {
+      params.push(`body=${encodedBody}`);
+    }
+  }
+
+  return params.length > 0 ? `${base}?${params.join("&")}` : base;
 }
 
 export function resolveProjectTopic(
@@ -97,13 +166,14 @@ function setStatusWithEmailFallback(
   statusEl: HTMLElement,
   prefix: string,
   email: string,
+  values: ContactFormValues,
   doc: Document
 ) {
   statusEl.dataset.state = "error";
   statusEl.textContent = "";
   statusEl.append(doc.createTextNode(`${prefix} `));
   const link = doc.createElement("a");
-  link.href = `mailto:${email}`;
+  link.href = buildMailtoHref(email, values);
   link.textContent = email;
   link.className = "form-status-link";
   statusEl.append(link);
@@ -210,6 +280,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
         statusEl,
         "Direct form delivery is temporarily unavailable. Please email",
         fallbackEmail,
+        values,
         doc
       );
       return;
@@ -234,6 +305,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
           statusEl,
           "Could not send your message right now. Please email",
           fallbackEmail,
+          values,
           doc
         );
         return;
@@ -247,6 +319,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
         statusEl,
         "Network error while sending your message. Please email",
         fallbackEmail,
+        values,
         doc
       );
     } finally {

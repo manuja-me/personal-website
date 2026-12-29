@@ -4,11 +4,32 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  buildMailtoHref,
   initContactForm,
   isValidHttpsEndpoint,
   resolveProjectTopic,
   validateContactForm,
 } from "../src/lib/contactForm.ts";
+
+const DEFAULT_CONTACT_FORM_ORIGIN = "https://formspree.io";
+
+function resolveExpectedContactOrigin(endpoint = process.env.PUBLIC_CONTACT_FORM_ENDPOINT) {
+  const trimmed = (endpoint ?? "").trim();
+  if (!trimmed) return DEFAULT_CONTACT_FORM_ORIGIN;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to default origin if env var is malformed
+  }
+  return DEFAULT_CONTACT_FORM_ORIGIN;
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(rootDir, "dist");
@@ -182,6 +203,43 @@ describe("contactForm.ts unit tests", () => {
     assert.equal(resolveProjectTopic("", map), null);
   });
 
+  it("builds bare and prefilled mailto URLs with %20 encoding and length capping", () => {
+    assert.equal(buildMailtoHref("contact@manuja.dev"), "mailto:contact@manuja.dev");
+    assert.equal(
+      buildMailtoHref("contact@manuja.dev", { name: "   ", email: "", topic: " ", message: "\n" }),
+      "mailto:contact@manuja.dev"
+    );
+
+    const prefilled = buildMailtoHref("contact@manuja.dev", {
+      name: "Jane Doe",
+      email: "jane@example.com",
+      topic: "Project inquiry",
+      message: "Hello from Jane!\nLet's discuss Apex.",
+    });
+    assert.ok(prefilled.startsWith("mailto:contact@manuja.dev?"));
+    assert.ok(!prefilled.includes("+"), "should encode spaces as %20 rather than +");
+    assert.ok(prefilled.includes("subject=Project%20inquiry"));
+    assert.ok(
+      prefilled.includes(
+        `body=${encodeURIComponent("Hello from Jane!\nLet's discuss Apex.\n\nName: Jane Doe\nEmail: jane@example.com")}`
+      )
+    );
+
+    const topicOnly = buildMailtoHref("contact@manuja.dev", { topic: "G-Helper Linux" });
+    assert.equal(topicOnly, "mailto:contact@manuja.dev?subject=G-Helper%20Linux");
+
+    const longMessage = "Interested in collaborating on Linux tooling. ".repeat(80);
+    const capped = buildMailtoHref("contact@manuja.dev", {
+      name: "Jane Doe",
+      email: "jane@example.com",
+      topic: "Long inquiry",
+      message: longMessage,
+    });
+    assert.ok(capped.length < 2000, `expected mailto URL < 2000 chars, got ${capped.length}`);
+    assert.ok(capped.endsWith("..."), "expected truncated body to end with ellipsis");
+    assert.doesNotThrow(() => decodeURIComponent(capped));
+  });
+
   it("validates required fields and email syntax", () => {
     assert.equal(
       validateContactForm({
@@ -327,14 +385,82 @@ describe("contactForm.ts unit tests", () => {
       failing.name.value = "Jane";
       failing.emailField.value = "jane@example.com";
       failing.topic.value = "Inquiry";
-      failing.message.value = "Hello";
+      failing.message.value = "Hello there";
 
       await failing.form.submit();
       assert.equal(failing.statusEl.dataset.state, "error");
       assert.match(failing.statusEl.textContent, /contact@manuja\.dev/);
-      const mailtoLink = failing.statusEl.nodes.find((n) => n.tag === "a");
-      assert.ok(mailtoLink, "expected fallback mailto anchor");
-      assert.equal(mailtoLink.href, "mailto:contact@manuja.dev");
+      const networkMailto = failing.statusEl.nodes.find((n) => n.tag === "a");
+      assert.ok(networkMailto, "expected fallback mailto anchor on network error");
+      assert.equal(
+        networkMailto.href,
+        buildMailtoHref("contact@manuja.dev", {
+          name: "Jane",
+          email: "jane@example.com",
+          topic: "Inquiry",
+          message: "Hello there",
+        })
+      );
+
+      // HTTP error response case
+      const httpError = makeFakeForm();
+      initContactForm(httpError.form, {
+        search: "",
+        documentRef: httpError.form.ownerDocument,
+        fetchImpl: async () => ({ ok: false, status: 500 }),
+      });
+      httpError.name.value = "Alex";
+      httpError.emailField.value = "alex@example.com";
+      httpError.topic.value = "G-Helper Linux";
+      httpError.message.value = "Question about fan curves.";
+
+      await httpError.form.submit();
+      assert.equal(httpError.statusEl.dataset.state, "error");
+      assert.match(httpError.statusEl.textContent, /contact@manuja\.dev/);
+      const httpMailto = httpError.statusEl.nodes.find((n) => n.tag === "a");
+      assert.ok(httpMailto, "expected fallback mailto anchor on HTTP error");
+      assert.equal(
+        httpMailto.href,
+        buildMailtoHref("contact@manuja.dev", {
+          name: "Alex",
+          email: "alex@example.com",
+          topic: "G-Helper Linux",
+          message: "Question about fan curves.",
+        })
+      );
+
+      // Unconfigured endpoint case
+      const unconfigured = makeFakeForm({ endpoint: "" });
+      unconfigured.form.setAttribute("action", "#contact");
+      initContactForm(unconfigured.form, {
+        search: "",
+        documentRef: unconfigured.form.ownerDocument,
+        fetchImpl: async () => {
+          throw new Error("should not call fetch without valid endpoint");
+        },
+      });
+      unconfigured.name.value = "Sam";
+      unconfigured.emailField.value = "sam@example.com";
+      unconfigured.topic.value = "Role inquiry";
+      unconfigured.message.value = "Would love to connect.";
+
+      await unconfigured.form.submit();
+      assert.equal(unconfigured.statusEl.dataset.state, "error");
+      assert.match(unconfigured.statusEl.textContent, /contact@manuja\.dev/);
+      const unconfiguredMailto = unconfigured.statusEl.nodes.find((n) => n.tag === "a");
+      assert.ok(
+        unconfiguredMailto,
+        "expected fallback mailto anchor when endpoint is unconfigured"
+      );
+      assert.equal(
+        unconfiguredMailto.href,
+        buildMailtoHref("contact@manuja.dev", {
+          name: "Sam",
+          email: "sam@example.com",
+          topic: "Role inquiry",
+          message: "Would love to connect.",
+        })
+      );
     } finally {
       globalThis.FormData = origFormData;
     }
@@ -362,6 +488,35 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
         `${rel}: missing direct mailto link`
       );
       assert.match(html, /data-email="contact@manuja\.dev"/i, `${rel}: missing copy email button`);
+
+      const configuredEndpoint = (process.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
+      const formTagMatch = html.match(/<form\b[^>]*id="contact-form"[^>]*>/i);
+      assert.ok(formTagMatch, `${rel}: missing #contact-form opening tag`);
+      if (isValidHttpsEndpoint(configuredEndpoint)) {
+        assert.match(formTagMatch[0], /\bmethod="POST"/i, `${rel}: expected POST when configured`);
+        assert.match(
+          formTagMatch[0],
+          new RegExp(`\\baction="${escapeRegExp(configuredEndpoint)}"`, "i"),
+          `${rel}: expected configured action URL`
+        );
+        assert.match(
+          formTagMatch[0],
+          new RegExp(`\\bdata-endpoint="${escapeRegExp(configuredEndpoint)}"`, "i"),
+          `${rel}: expected configured data-endpoint`
+        );
+      } else {
+        assert.match(formTagMatch[0], /\bmethod="GET"/i, `${rel}: expected GET when unconfigured`);
+        assert.match(
+          formTagMatch[0],
+          /\baction="#contact"/i,
+          `${rel}: expected #contact action when unconfigured`
+        );
+        assert.doesNotMatch(
+          formTagMatch[0],
+          /\bdata-endpoint=/i,
+          `${rel}: unexpected data-endpoint when unconfigured`
+        );
+      }
     }
   });
 
@@ -375,17 +530,22 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
   });
 
   it("allows exact static form endpoint origin in connect-src and form-action CSP directives", () => {
+    const expectedOrigin = resolveExpectedContactOrigin();
+    const escapedOrigin = escapeRegExp(expectedOrigin);
+    const connectSrcRe = new RegExp(`connect-src[^;]*\\b${escapedOrigin}(?=[\\s;]|$)`);
+    const formActionRe = new RegExp(`form-action\\s+'self'\\s+${escapedOrigin}(?:\\s*;|$)`);
+
     const indexHtml = readDist("index.html");
     const metaMatch = indexHtml.match(
       /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent="([^"]+)"/i
     );
     assert.ok(metaMatch, "index.html missing CSP meta tag");
     const csp = metaMatch[1];
-    assert.match(csp, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
-    assert.match(csp, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+    assert.match(csp, connectSrcRe);
+    assert.match(csp, formActionRe);
 
     const headers = readDist("_headers");
-    assert.match(headers, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
-    assert.match(headers, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+    assert.match(headers, connectSrcRe);
+    assert.match(headers, formActionRe);
   });
 });

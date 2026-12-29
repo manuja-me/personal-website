@@ -50,8 +50,8 @@ const projectTitlesJson = JSON.stringify(
         <form
           id="contact-form"
           class="contact-form"
-          method="POST"
-          action={contactEndpoint || undefined}
+          method={contactEndpoint ? "POST" : "GET"}
+          action={contactEndpoint || "#contact"}
           data-endpoint={contactEndpoint || undefined}
           data-email={site.email}
           data-projects={projectTitlesJson}
@@ -163,35 +163,6 @@ const projectTitlesJson = JSON.stringify(
     </div>
   </div>
 </footer>
-<script>
-  import { initContactForm } from "../lib/contactForm";
-
-  const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
-  const copyStatus = document.querySelector<HTMLElement>(".copy-status");
-  if (copy && copyStatus && navigator.clipboard) {
-    copy.hidden = false;
-    let timer: number;
-    copy.addEventListener("click", async () => {
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(copy.dataset.email!);
-        copy.classList.add("copied");
-        copyStatus.textContent = "Email address copied";
-      } catch {
-        copyStatus.textContent = "Select the email address to copy it manually.";
-      }
-      timer = window.setTimeout(() => {
-        copy.classList.remove("copied");
-        copyStatus.textContent = "";
-      }, 2500);
-    });
-  }
-
-  const form = document.querySelector<HTMLFormElement>("#contact-form");
-  if (form) {
-    initContactForm(form);
-  }
-</script>
 <style>
   .contact {
     align-self: center;
