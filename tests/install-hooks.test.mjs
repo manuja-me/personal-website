@@ -34,6 +34,21 @@ function initPreCommitRepo(dir) {
   fs.copyFileSync(prettierIgnorePath, path.join(dir, ".prettierignore"));
   fs.copyFileSync(prettierConfigPath, path.join(dir, ".prettierrc"));
   fs.symlinkSync(nodeModulesPath, path.join(dir, "node_modules"), "junction");
+  fs.writeFileSync(
+    path.join(dir, "package.json"),
+    JSON.stringify(
+      {
+        name: "lefthook-test",
+        type: "module",
+        scripts: {
+          check: 'node -e "process.exit(0)"',
+        },
+      },
+      null,
+      2
+    ) + "\n",
+    "utf8"
+  );
 }
 
 function writeAndStage(dir, relativePath, content) {
@@ -149,7 +164,7 @@ describe("scripts/install-hooks.js", () => {
 });
 
 describe("lefthook pre-commit exclusions", () => {
-  it("skips eslint and prettier when only public/ files and package-lock.json are staged", (t) => {
+  it("skips eslint, prettier, and astro-check when only public/ files and package-lock.json are staged", (t) => {
     const tmpDir = createTempDir("lefthook-exclude-ignored-");
     t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
     initPreCommitRepo(tmpDir);
@@ -161,7 +176,7 @@ describe("lefthook pre-commit exclusions", () => {
     const result = runPreCommit(tmpDir);
     const output = `${result.stdout}\n${result.stderr}`;
     assert.equal(result.status, 0, output);
-    assert.match(output, /2 skipped/i, `expected both commands to be skipped:\n${output}`);
+    assert.match(output, /3 skipped/i, `expected all three commands to be skipped:\n${output}`);
     assert.match(
       output,
       /eslint\s+·\s+no matching files/i,
@@ -172,9 +187,14 @@ describe("lefthook pre-commit exclusions", () => {
       /prettier\s+·\s+no matching files/i,
       `expected prettier to be skipped:\n${output}`
     );
+    assert.match(
+      output,
+      /astro-check\s+·\s+no matching staged files/i,
+      `expected astro-check to be skipped:\n${output}`
+    );
   });
 
-  it("runs eslint and prettier when a valid src/ file is staged", (t) => {
+  it("runs eslint, prettier, and astro-check when a valid src/ file is staged", (t) => {
     const tmpDir = createTempDir("lefthook-check-src-");
     t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
     initPreCommitRepo(tmpDir);
@@ -184,9 +204,10 @@ describe("lefthook pre-commit exclusions", () => {
     const result = runPreCommit(tmpDir);
     const output = `${result.stdout}\n${result.stderr}`;
     assert.equal(result.status, 0, output);
-    assert.match(output, /2 passed/i, `expected both commands to pass:\n${output}`);
+    assert.match(output, /3 passed/i, `expected all three commands to pass:\n${output}`);
     assert.match(output, /✓\s+eslint/i, `expected eslint to pass:\n${output}`);
     assert.match(output, /✓\s+prettier/i, `expected prettier to pass:\n${output}`);
+    assert.match(output, /✓\s+astro-check/i, `expected astro-check to pass:\n${output}`);
   });
 
   it("skips public/ and package-lock.json while checking staged src/ files in a mixed commit", (t) => {
@@ -202,9 +223,14 @@ describe("lefthook pre-commit exclusions", () => {
     const result = runPreCommit(tmpDir);
     const output = `${result.stdout}\n${result.stderr}`;
     assert.equal(result.status, 0, output);
-    assert.match(output, /2 passed/i, `expected both commands to pass:\n${output}`);
+    assert.match(output, /3 passed/i, `expected all three commands to pass:\n${output}`);
     assert.match(output, /✓\s+eslint/i, `expected eslint to pass on src/valid.js:\n${output}`);
     assert.match(output, /✓\s+prettier/i, `expected prettier to pass on src/valid.js:\n${output}`);
+    assert.match(
+      output,
+      /✓\s+astro-check/i,
+      `expected astro-check to pass on src/valid.js:\n${output}`
+    );
   });
 
   it("fails when a staged src/ file violates lint or formatting rules", (t) => {
@@ -216,5 +242,30 @@ describe("lefthook pre-commit exclusions", () => {
 
     const result = runPreCommit(tmpDir);
     assert.notEqual(result.status, 0, "expected pre-commit to fail on invalid src/ file");
+  });
+
+  it("skips eslint and astro-check when only non-code files are staged", (t) => {
+    const tmpDir = createTempDir("lefthook-non-code-");
+    t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+    initPreCommitRepo(tmpDir);
+
+    writeAndStage(tmpDir, "README.md", "# Test\n");
+
+    const result = runPreCommit(tmpDir);
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(result.status, 0, output);
+    assert.match(output, /1 passed/i, `expected prettier to pass:\n${output}`);
+    assert.match(output, /2 skipped/i, `expected eslint and astro-check to skip:\n${output}`);
+    assert.match(output, /✓\s+prettier/i, `expected prettier to pass:\n${output}`);
+    assert.match(
+      output,
+      /eslint\s+·\s+no matching files/i,
+      `expected eslint to be skipped:\n${output}`
+    );
+    assert.match(
+      output,
+      /astro-check\s+·\s+no matching staged files/i,
+      `expected astro-check to be skipped:\n${output}`
+    );
   });
 });
