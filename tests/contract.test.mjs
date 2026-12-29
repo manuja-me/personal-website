@@ -295,6 +295,11 @@ describe("Seam 3 motion contract (dist/)", () => {
       /(?:^|[,}\s])\.link(?:\b|:)/,
       /(?:^|[,}\s])\.footer(?:\b|:)/,
       /(?:^|[,}\s])\.card(?:\s|\{|h3)/,
+      /\.section--hero\b/,
+      /\.card--open\b/,
+      /\bactionbar\b/,
+      /\.closing__cta\b/,
+      /\.close__media\b/,
     ];
     for (const pattern of deadSelectors) {
       assert.doesNotMatch(

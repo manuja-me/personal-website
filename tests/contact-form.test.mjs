@@ -1,12 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   initContactForm,
   isValidHttpsEndpoint,
   resolveProjectTopic,
   validateContactForm,
 } from "../src/lib/contactForm.ts";
-import { readDist } from "./helpers/dist.mjs";
+import { distDir, readDist } from "./helpers/dist.mjs";
 
 function makeField(initialValue = "") {
   const attrs = new Map();
