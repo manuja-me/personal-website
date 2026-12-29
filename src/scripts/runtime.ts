@@ -206,6 +206,95 @@ function initWordHighlight() {
   targets.forEach((target) => io.observe(target));
 }
 
+/* ---------------------------------------------------------------- lazy contact form */
+function initLazyContactForm() {
+  const form = document.querySelector<HTMLFormElement>("#contact-form");
+  if (!form) return;
+
+  const contactSection = document.querySelector<HTMLElement>("#contact") ?? form;
+  let contactFormPromise: Promise<typeof import("../lib/contactForm")> | null = null;
+  let contactFormReady = false;
+  let pendingSubmit = false;
+  let observer: IntersectionObserver | null = null;
+
+  const cleanupTriggers = () => {
+    observer?.disconnect();
+    observer = null;
+    window.removeEventListener("hashchange", onHashChange);
+    form.removeEventListener("focusin", triggerLoad);
+    form.removeEventListener("pointerdown", triggerLoad);
+  };
+
+  const loadContactForm = () => {
+    if (!contactFormPromise) {
+      cleanupTriggers();
+      contactFormPromise = import("../lib/contactForm")
+        .then((mod) => {
+          mod.initContactForm(form);
+          contactFormReady = true;
+          form.removeEventListener("submit", onEarlySubmit);
+          return mod;
+        })
+        .catch((error) => {
+          contactFormPromise = null;
+          throw error;
+        });
+    }
+    return contactFormPromise;
+  };
+
+  const triggerLoad = () => {
+    loadContactForm().catch(() => {
+      // Native form submission remains available if the dynamic chunk fails to load.
+    });
+  };
+
+  const onHashChange = () => {
+    if (location.hash === "#contact") {
+      triggerLoad();
+    }
+  };
+
+  const onEarlySubmit = (event: SubmitEvent) => {
+    if (contactFormReady) return;
+    event.preventDefault();
+    if (pendingSubmit) return;
+    pendingSubmit = true;
+    loadContactForm()
+      .then(() => {
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      })
+      .catch(() => {
+        // Allow retry if the dynamic import failed transiently.
+      })
+      .finally(() => {
+        pendingSubmit = false;
+      });
+  };
+
+  form.addEventListener("submit", onEarlySubmit);
+
+  const hasProjectParam = new URLSearchParams(location.search).has("project");
+  if (location.hash === "#contact" || hasProjectParam || !("IntersectionObserver" in window)) {
+    triggerLoad();
+  } else {
+    window.addEventListener("hashchange", onHashChange);
+    form.addEventListener("focusin", triggerLoad, { once: true });
+    form.addEventListener("pointerdown", triggerLoad, { once: true });
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          triggerLoad();
+          break;
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(contactSection);
+  }
+}
+
 /* ---------------------------------------------------------------- start */
 function init() {
   const html = document.documentElement;
@@ -222,6 +311,7 @@ function init() {
     }
   }
   initWordHighlight();
+  initLazyContactForm();
 }
 
 if (typeof document !== "undefined") {
