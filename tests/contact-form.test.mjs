@@ -1,21 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   initContactForm,
   isValidHttpsEndpoint,
   resolveProjectTopic,
   validateContactForm,
 } from "../src/lib/contactForm.ts";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
+import { readDist } from "./helpers/dist.mjs";
 
 function makeField(initialValue = "") {
   const attrs = new Map();

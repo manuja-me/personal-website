@@ -81,7 +81,6 @@ const links = [
   const root = document.documentElement;
   const theme = document.querySelector<HTMLButtonElement>(".theme")!;
   const header = document.querySelector("header")!;
-  const menu = header.querySelector<HTMLButtonElement>(".nav__toggle")!;
   function syncTheme() {
     const dark = root.dataset.theme === "dark";
     theme.setAttribute("aria-pressed", String(dark));
@@ -132,11 +131,4 @@ const links = [
       .querySelectorAll("main > section, footer")
       .forEach((section) => observer.observe(section));
   }
-
-  // Keep keyboard focus inside the full-screen menu until it closes.
-  new MutationObserver(() => {
-    const open = menu.getAttribute("aria-expanded") === "true";
-    document.querySelectorAll<HTMLElement>("main, footer").forEach((el) => (el.inert = open));
-    if (open) links[0].focus();
-  }).observe(menu, { attributes: true, attributeFilter: ["aria-expanded"] });
 </script>

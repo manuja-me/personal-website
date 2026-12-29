@@ -73,17 +73,17 @@ function buildCspPolicy({ scriptHashes = [], includeFrameAncestors = false }) {
   return `${directives.join("; ")};`;
 }
 
-function walkHtmlFiles(dir) {
+function walkFiles(dir, { ext = "", sort = false } = {}) {
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      files.push(...walkHtmlFiles(fullPath));
-    } else if (entry.name.endsWith(".html")) {
+      files.push(...walkFiles(fullPath, { ext }));
+    } else if (entry.isFile() && (!ext || entry.name.endsWith(ext))) {
       files.push(fullPath);
     }
   }
-  return files.sort();
+  return sort ? files.sort() : files;
 }
 
 function isExecutableScriptType(type) {
@@ -138,7 +138,7 @@ function updateMetaCsp(html, policy, filePath) {
 }
 
 function syncCspHeaders() {
-  const htmlFiles = walkHtmlFiles(DIST_DIR);
+  const htmlFiles = walkFiles(DIST_DIR, { ext: ".html", sort: true });
   const allHashes = new Set();
 
   for (const filePath of htmlFiles) {
@@ -180,24 +180,11 @@ function syncCspHeaders() {
   writeFileSync(headersPath, updatedHeaders, "utf8");
 }
 
-function walkAllFiles(dir) {
-  const files = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...walkAllFiles(fullPath));
-    } else if (entry.isFile()) {
-      files.push(fullPath);
-    }
-  }
-  return files;
-}
-
 function generateChecksumsManifest() {
   const manifestPath = path.join(DIST_DIR, CHECKSUM_MANIFEST_REL);
   mkdirSync(path.dirname(manifestPath), { recursive: true });
 
-  const entries = walkAllFiles(DIST_DIR)
+  const entries = walkFiles(DIST_DIR)
     .map((fullPath) => ({
       fullPath,
       relPath: path.relative(DIST_DIR, fullPath).split(path.sep).join("/"),

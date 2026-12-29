@@ -1,26 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
-
-function getNavLinks(html) {
-  const links = new Map();
-  const re = /<a\b[^>]*data-section="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    const href = m[0].match(/\bhref="([^"]+)"/i)?.[1];
-    links.set(m[1], { href, label: m[2].replace(/<[^>]+>/g, "").trim() });
-  }
-  return links;
-}
+import { getNavLinks, readDist } from "./helpers/dist.mjs";
 
 describe("/uses/ static workstation page (dist/)", () => {
   it("renders all four workstation categories and cross-links to /projects/linux-configs/", () => {
