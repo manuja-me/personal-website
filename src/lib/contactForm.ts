@@ -117,7 +117,13 @@ function setStatusWithEmailFallback(
   statusEl.append(link, doc.createTextNode("."));
 }
 
+const initializedForms = new WeakSet<HTMLFormElement>();
+
 export function initContactForm(form: HTMLFormElement, options: InitContactFormOptions = {}): void {
+  if (initializedForms.has(form)) {
+    return;
+  }
+
   const doc = options.documentRef ?? form.ownerDocument ?? document;
   const fetchFn = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
   const fieldMap = {} as Record<ContactFieldName, HTMLInputElement | HTMLTextAreaElement>;
@@ -134,6 +140,8 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const statusEl = form.querySelector<HTMLElement>("[data-form-status]");
   if (!submitButton || !statusEl) return;
+
+  initializedForms.add(form);
 
   // Enable accessible inline validation when JS is active while preserving native HTML validation without JS.
   form.noValidate = true;
