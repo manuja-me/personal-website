@@ -46,6 +46,9 @@ export function initNav(doc: Document = document, win: Window = window) {
     doc.querySelectorAll<HTMLElement>("main, footer").forEach((el) => {
       el.inert = open;
     });
+    if (open) {
+      getOpenFocusables()[0]?.focus();
+    }
   };
 
   toggle?.addEventListener("click", () => {
