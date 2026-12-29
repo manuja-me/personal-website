@@ -1352,3 +1352,55 @@ describe("Hero viewport layout contract (dist/)", () => {
     );
   });
 });
+
+describe("Article inline code wrapping contract (dist/)", () => {
+  it("enables wrapping on inline .prose code while preserving horizontal scroll on .prose pre code", () => {
+    const articleHtml = readDist("writing/reverse-engineering-asus-fan-curves-linux/index.html");
+    const cssSources = [
+      ...extractInlineStyles(articleHtml).map((css) => stripCssComments(css)),
+      ...[...articleHtml.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)]
+        .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1])
+        .filter((href) => href && href.startsWith("/_astro/"))
+        .map((href) => stripCssComments(readDist(href.replace(/^\//, "")))),
+    ];
+
+    let hasInlineCodeWrap = false;
+    let hasPreOverflowScroll = false;
+    let hasPreCodeReset = false;
+
+    for (const css of cssSources) {
+      for (const { selector, body } of findRules(css)) {
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+code$/.test(selector) &&
+          /\bword-break\s*:\s*break-word\b/i.test(body) &&
+          /\boverflow-wrap\s*:\s*anywhere\b/i.test(body)
+        ) {
+          hasInlineCodeWrap = true;
+        }
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+pre$/.test(selector) &&
+          /\boverflow-x\s*:\s*auto\b/i.test(body)
+        ) {
+          hasPreOverflowScroll = true;
+        }
+        if (
+          /^\.prose(?:\[data-astro-cid-[^\]]+\])?\s+pre\s+code$/.test(selector) &&
+          /\boverflow-wrap\s*:\s*normal\b/i.test(body) &&
+          /\bword-break\s*:\s*normal\b/i.test(body)
+        ) {
+          hasPreCodeReset = true;
+        }
+      }
+    }
+
+    assert.ok(
+      hasInlineCodeWrap,
+      "Compiled article CSS missing word-break: break-word and overflow-wrap: anywhere on .prose code"
+    );
+    assert.ok(hasPreOverflowScroll, "Compiled article CSS missing overflow-x: auto on .prose pre");
+    assert.ok(
+      hasPreCodeReset,
+      "Compiled article CSS missing overflow-wrap: normal and word-break: normal on .prose pre code"
+    );
+  });
+});
