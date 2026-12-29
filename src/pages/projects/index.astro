@@ -3,6 +3,7 @@ import { Search, X } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import ProjectList from "../../components/projects/ProjectList.astro";
 import { categories, projects } from "../../data/projects";
+import { OG_HEIGHT, OG_WIDTH, sectionOgPath } from "../../lib/og";
 
 const categoryCounts: Record<string, number> = { all: projects.length };
 for (const project of projects) {
@@ -13,6 +14,10 @@ for (const project of projects) {
 <Layout
   title="Projects | Manuja Medhankara"
   description="Browse Manuja’s Linux utilities, web applications, security software and Sinhala language tools."
+  ogImage={sectionOgPath("projects")}
+  ogImageAlt="All projects by Manuja Medhankara"
+  ogImageWidth={OG_WIDTH}
+  ogImageHeight={OG_HEIGHT}
 >
   <div class="inner-page wrap">
     <h1 data-reveal>

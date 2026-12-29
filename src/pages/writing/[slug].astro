@@ -3,9 +3,12 @@ import { render } from "astro:content";
 import { ArrowLeft, ArrowRight, ChevronDown } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import { categories, projectPath, projects } from "../../data/projects";
+import { siteConfig as site } from "../../data/site";
+import { OG_HEIGHT, OG_WIDTH, writingOgPath } from "../../lib/og";
 import {
   formatIsoDate,
   formatWritingDate,
+  getAdjacentWriting,
   getPublishedWriting,
   getReadingTime,
   writingPath,
@@ -18,8 +21,7 @@ export async function getStaticPaths() {
     params: { slug: post.id },
     props: {
       post,
-      prev: articles.length > 1 ? articles[(index - 1 + articles.length) % articles.length] : null,
-      next: articles.length > 1 ? articles[(index + 1) % articles.length] : null,
+      ...getAdjacentWriting(articles, index),
     },
   }));
 }
@@ -38,6 +40,9 @@ const readingTime = getReadingTime(post);
 const relatedProject = post.data.relatedProject
   ? projects.find((p) => p.slug === post.data.relatedProject)
   : undefined;
+const articleOgImage = post.data.ogImage ?? writingOgPath(post.id);
+const articleOgAlt = post.data.ogImageAlt ?? `${post.data.title} — ${site.author}`;
+const usesGeneratedOg = !post.data.ogImage;
 ---
 
 <Layout
@@ -49,6 +54,10 @@ const relatedProject = post.data.relatedProject
     publishedAt: post.data.publishedAt,
     updatedAt: post.data.updatedAt,
     category: categoryLabel,
+    ogImage: articleOgImage,
+    ogImageAlt: articleOgAlt,
+    ogImageWidth: usesGeneratedOg ? OG_WIDTH : undefined,
+    ogImageHeight: usesGeneratedOg ? OG_HEIGHT : undefined,
   }}
 >
   <article class="inner-page wrap article-page">
@@ -108,26 +117,34 @@ const relatedProject = post.data.relatedProject
       </div>
     </div>
 
-    <nav class="article-nav" aria-label="Article navigation" data-reveal>
-      {prev && (
-        <a class="inline-link inline-link--back m-link" href={writingPath(prev)}>
-          <ArrowLeft size={18} aria-hidden="true" focusable="false" /> Previous article ·{" "}
-          {prev.data.title}
-        </a>
-      )}
-      {relatedProject && (
-        <a class="inline-link m-link" href={projectPath(relatedProject)}>
-          Related project · {relatedProject.title}{" "}
-          <ArrowRight size={18} aria-hidden="true" focusable="false" />
-        </a>
-      )}
-      {next && (
-        <a class="inline-link m-link" href={writingPath(next)}>
-          Next article · {next.data.title}{" "}
-          <ArrowRight size={18} aria-hidden="true" focusable="false" />
-        </a>
-      )}
-    </nav>
+    {(relatedProject || prev || next) && (
+      <nav class="article-nav" aria-label="Article navigation" data-reveal>
+        {relatedProject && (
+          <div class="article-nav__related">
+            <a class="inline-link m-link" href={projectPath(relatedProject)}>
+              <span>Related project · {relatedProject.title}</span>
+              <ArrowRight size={18} aria-hidden="true" focusable="false" />
+            </a>
+          </div>
+        )}
+        {(prev || next) && (
+          <div class="article-nav__pager">
+            {prev && (
+              <a class="inline-link inline-link--back m-link" href={writingPath(prev)}>
+                <ArrowLeft size={18} aria-hidden="true" focusable="false" />
+                <span>Previous article · {prev.data.title}</span>
+              </a>
+            )}
+            {next && (
+              <a class="inline-link m-link article-nav__next" href={writingPath(next)}>
+                <span>Next article · {next.data.title}</span>
+                <ArrowRight size={18} aria-hidden="true" focusable="false" />
+              </a>
+            )}
+          </div>
+        )}
+      </nav>
+    )}
   </article>
 </Layout>
 
@@ -398,13 +415,24 @@ const relatedProject = post.data.relatedProject
   }
   .article-nav {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px 32px;
+    flex-direction: column;
+    gap: 20px;
     margin-top: 56px;
     padding-top: 32px;
     border-top: 1px solid var(--line-strong);
+  }
+  .article-nav :global(svg) {
+    flex-shrink: 0;
+  }
+  .article-nav__pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 32px;
+  }
+  .article-nav__next {
+    justify-self: end;
+    text-align: right;
   }
   @media (hover: hover) and (pointer: fine) {
     .toc-link:hover {
@@ -470,10 +498,16 @@ const relatedProject = post.data.relatedProject
       font-size: var(--t-body);
     }
     .article-nav {
-      flex-direction: column;
-      align-items: flex-start;
+      gap: 16px;
       margin-top: 40px;
       padding-top: 24px;
+    }
+    .article-nav__pager {
+      grid-template-columns: 1fr;
+    }
+    .article-nav__next {
+      justify-self: start;
+      text-align: left;
     }
   }
 </style>

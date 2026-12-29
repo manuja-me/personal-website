@@ -236,12 +236,14 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
     );
   });
 
-  it("generates project-specific OG/Twitter JPEG and alt text for projects with images and falls back to /share.jpg otherwise", () => {
+  it("generates project-specific OG/Twitter JPEG for projects with screenshots and static 1200x630 PNG cards otherwise", () => {
     for (const slug of featuredWithScreenshots) {
       const html = readDist(`projects/${slug}/index.html`);
       const ogImage = getMetaContent(html, "property", "og:image");
       const twitterImage = getMetaContent(html, "name", "twitter:image");
       const ogAlt = getMetaContent(html, "property", "og:image:alt");
+      const ogWidth = getMetaContent(html, "property", "og:image:width");
+      const ogHeight = getMetaContent(html, "property", "og:image:height");
 
       assert.ok(ogImage, `/projects/${slug}/ missing og:image`);
       assert.equal(
@@ -258,6 +260,14 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
         ogImage,
         /^https:\/\/manuja\.dev\/_astro\/.+\.jpg$/i,
         `/projects/${slug}/ og:image should be an optimized JPEG under /_astro/: ${ogImage}`
+      );
+      assert.ok(
+        ogWidth && Number(ogWidth) > 0,
+        `/projects/${slug}/ missing positive og:image:width`
+      );
+      assert.ok(
+        ogHeight && Number(ogHeight) > 0,
+        `/projects/${slug}/ missing positive og:image:height`
       );
 
       const relAsset = new URL(ogImage).pathname.replace(/^\//, "");
@@ -279,14 +289,28 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
       const ogImage = getMetaContent(html, "property", "og:image");
       const twitterImage = getMetaContent(html, "name", "twitter:image");
       const ogAlt = getMetaContent(html, "property", "og:image:alt");
+      const ogWidth = getMetaContent(html, "property", "og:image:width");
+      const ogHeight = getMetaContent(html, "property", "og:image:height");
 
+      const expectedUrl = `https://manuja.dev/og/projects/${slug}.png`;
       assert.equal(
         ogImage,
-        "https://manuja.dev/share.jpg",
-        `/projects/${slug}/ should fall back to /share.jpg`
+        expectedUrl,
+        `/projects/${slug}/ should use generated OG card ${expectedUrl}`
       );
-      assert.equal(twitterImage, "https://manuja.dev/share.jpg");
-      assert.equal(ogAlt, "Manuja Medhankara | Linux Systems Engineer &#38; Full-Stack Developer");
+      assert.equal(twitterImage, expectedUrl);
+      assert.equal(ogWidth, "1200");
+      assert.equal(ogHeight, "630");
+      assert.ok(ogAlt && ogAlt.length > 10, `/projects/${slug}/ missing descriptive og:image:alt`);
+      assert.notEqual(
+        ogAlt,
+        "Manuja Medhankara | Linux Systems Engineer &#38; Full-Stack Developer",
+        `/projects/${slug}/ og:image:alt should not fall back to site.title`
+      );
+      assert.ok(
+        fs.existsSync(path.join(distDir, "og", "projects", `${slug}.png`)),
+        `Generated OG card missing in dist/og/projects/${slug}.png`
+      );
     }
   });
 });

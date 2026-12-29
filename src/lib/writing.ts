@@ -5,8 +5,21 @@ import {
   READING_TIME_WPM,
   resolveReadingTime,
 } from "./readingTime";
+import {
+  filterWritingByProject,
+  getAdjacentWriting,
+  partitionWritingArchive,
+} from "./writingArchive";
 
-export { countWords, estimateReadingTime, READING_TIME_WPM, resolveReadingTime };
+export {
+  countWords,
+  estimateReadingTime,
+  filterWritingByProject,
+  getAdjacentWriting,
+  partitionWritingArchive,
+  READING_TIME_WPM,
+  resolveReadingTime,
+};
 
 export type WritingEntry = CollectionEntry<"writing">;
 
@@ -44,4 +57,12 @@ export function formatIsoDate(date: Date): string {
 export async function getPublishedWriting(): Promise<WritingEntry[]> {
   const entries = await getCollection("writing", ({ data }) => !data.draft);
   return entries.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
+}
+
+export async function getPublishedWritingForProject(
+  projectSlug: string,
+  articles?: readonly WritingEntry[]
+): Promise<WritingEntry[]> {
+  const published = articles ?? (await getPublishedWriting());
+  return filterWritingByProject(published, projectSlug);
 }
