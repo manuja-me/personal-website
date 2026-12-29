@@ -110,31 +110,31 @@ const relatedProject = post.data.relatedProject
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--t-small);
     color: var(--muted);
     margin-bottom: 18px;
   }
   .article-header h1 {
-    font-size: clamp(38px, 5vw, 68px);
+    font-size: var(--t-article-h1);
     line-height: 1.06;
     letter-spacing: -0.04em;
     margin-bottom: 20px;
   }
   .article-lead {
-    font-size: clamp(18px, 1.5vw, 21px);
+    font-size: var(--t-article-lead);
     line-height: 1.55;
     color: var(--copy);
     max-width: 56ch;
   }
   .prose {
     max-width: 68ch;
-    font-size: 17px;
+    font-size: var(--t-prose);
     line-height: 1.75;
     color: var(--copy);
   }
   .prose :global(h2) {
     font-family: var(--font-display);
-    font-size: clamp(26px, 2.5vw, 36px);
+    font-size: var(--t-prose-h2);
     line-height: 1.18;
     letter-spacing: -0.03em;
     color: var(--ink);
@@ -143,7 +143,7 @@ const relatedProject = post.data.relatedProject
   }
   .prose :global(h3) {
     font-family: var(--font-display);
-    font-size: clamp(21px, 1.8vw, 26px);
+    font-size: var(--t-prose-h3);
     line-height: 1.25;
     letter-spacing: -0.02em;
     color: var(--ink);
@@ -188,7 +188,7 @@ const relatedProject = post.data.relatedProject
   }
   .prose :global(pre) {
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: var(--t-small);
     line-height: 1.65;
     padding: 20px 22px;
     border-radius: 12px;
@@ -232,7 +232,7 @@ const relatedProject = post.data.relatedProject
       margin-bottom: 32px;
     }
     .prose {
-      font-size: 16px;
+      font-size: var(--t-body);
     }
     .article-nav {
       flex-direction: column;
