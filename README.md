@@ -18,4 +18,6 @@ Run `npm run check` for type diagnostics, `npm run build` to generate the site i
 - The layout owns site navigation, metadata, local fonts and the contact footer. Page components own their styles. Shared typography, colors, focus states and breakpoints live in `src/styles/global.css`.
 - The design-taste-frontend runtime in `public/assets/` handles the navigation sheet, entrance and About text highlight. Keep custom styles and interactions in `src/`.
 
+- Configure direct contact form delivery by setting `PUBLIC_CONTACT_FORM_ENDPOINT` to a Formspree URL (or another `https://` form endpoint) as a GitHub Actions repository variable (**Settings** → **Secrets and variables** → **Actions** → **Variables**) or in your local environment before `npm run build`. When unset, the form degrades to a prefilled `mailto:` fallback.
+
 The production analytics tag only runs on manuja.dev. The existing GitHub Pages workflow deploys from main.

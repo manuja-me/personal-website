@@ -126,6 +126,57 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     );
   });
 
+  it("renders ArrowRight on internal Related project links in .article-nav on built writing pages", () => {
+    const writingDir = path.join(distDir, "writing");
+    const articleFiles = fs
+      .readdirSync(writingDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join("writing", entry.name, "index.html"))
+      .filter((rel) => fs.existsSync(path.join(distDir, rel)));
+
+    assert.ok(articleFiles.length > 0, "expected built writing article pages in dist/writing/");
+
+    let relatedProjectLinks = 0;
+    for (const rel of articleFiles) {
+      const html = readDist(rel);
+      const navMatch = html.match(
+        /<nav\b[^>]*class="[^"]*\barticle-nav\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/i
+      );
+      assert.ok(navMatch, `${rel} missing .article-nav`);
+
+      const anchors = [...navMatch[1].matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map((m) => m[0]);
+      for (const anchor of anchors) {
+        if (!/Related project/i.test(anchor)) continue;
+        relatedProjectLinks += 1;
+        assert.match(
+          anchor,
+          /\bhref="\/projects\/[^"]+"/i,
+          `${rel}: expected internal project href`
+        );
+        assert.doesNotMatch(
+          anchor,
+          /\btarget="_blank"/i,
+          `${rel}: Related project should stay in tab`
+        );
+        assert.match(
+          anchor,
+          /\blucide-arrow-right\b/,
+          `${rel}: Related project link should render lucide-arrow-right`
+        );
+        assert.doesNotMatch(
+          anchor,
+          /\blucide-arrow-up-right\b/,
+          `${rel}: Related project link should not render lucide-arrow-up-right`
+        );
+      }
+    }
+
+    assert.ok(
+      relatedProjectLinks > 0,
+      "expected at least one Related project link across built writing pages"
+    );
+  });
+
   it("includes sr-only new-tab and PDF warnings on every target=_blank link and preserves .sr-only in built CSS", () => {
     const htmlFiles = walkFiles(distDir, ".html");
     assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
@@ -216,12 +267,17 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
         assert.ok(titleMatch, `dist/${rel} row missing .project-link`);
         const title = decodeEntities(titleMatch[1].replace(/<[^>]+>/g, "").trim());
 
-        const pills = [
-          ...row.matchAll(/<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi),
+        const techPills = [
+          ...row.matchAll(
+            /<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>/gi
+          ),
         ].map((m) => m[1].trim());
-        assert.ok(pills.length >= 1, `dist/${rel} row "${title}" missing stack pills`);
-        const techPills = pills.filter((p) => !/^\+\d+$/.test(p));
-        const overflowPills = pills.filter((p) => /^\+\d+$/.test(p));
+        const overflowPills = [
+          ...row.matchAll(
+            /<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi
+          ),
+        ].map((m) => m[1].trim());
+        assert.ok(techPills.length >= 1, `dist/${rel} row "${title}" missing stack pill links`);
         assert.ok(
           techPills.length <= 4,
           `dist/${rel} row "${title}" rendered ${techPills.length} tech pills (max 4)`
@@ -295,5 +351,81 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
     assert.ok(portfolio, "missing portfolio row");
     assert.match(portfolio, /href="https:\/\/github\.com\/manuja-me\/personal-website"/i);
     assert.doesNotMatch(portfolio, />Live\b/);
+  });
+
+  it("enforces WCAG 2.5.8 minimum target size (>=24x24px) and spacing on .work-list .action-link across / and /projects/", () => {
+    const collectPageCss = (rel) => {
+      const html = readDist(rel);
+      const chunks = [];
+      for (const match of html.matchAll(
+        /<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>|<link\b[^>]*href="([^"]+)"[^>]*rel="stylesheet"[^>]*>/gi
+      )) {
+        const href = match[1] || match[2];
+        if (!href || !href.startsWith("/")) continue;
+        const cssPath = path.join(distDir, href.replace(/^\/+/, ""));
+        if (fs.existsSync(cssPath)) {
+          chunks.push(fs.readFileSync(cssPath, "utf8"));
+        }
+      }
+      for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+        chunks.push(match[1]);
+      }
+      return chunks.join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+    };
+
+    const getDeclarationsForSelector = (css, targetSelector) => {
+      const declarations = new Map();
+      const normalize = (s) => s.replace(/\s+/g, " ").trim();
+      const normalizedTarget = normalize(targetSelector);
+      for (const match of css.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+        const selectors = match[1].split(",").map(normalize);
+        if (!selectors.includes(normalizedTarget)) continue;
+        for (const decl of match[2].split(";")) {
+          const idx = decl.indexOf(":");
+          if (idx === -1) continue;
+          const prop = decl.slice(0, idx).trim().toLowerCase();
+          const val = decl.slice(idx + 1).trim();
+          if (prop && val) declarations.set(prop, val);
+        }
+      }
+      return declarations;
+    };
+
+    const parsePx = (value, label) => {
+      assert.ok(value, `missing CSS declaration for ${label}`);
+      const m = value.match(/^(\d+(?:\.\d+)?)px$/i);
+      assert.ok(m, `expected pixel value for ${label}, got "${value}"`);
+      return Number.parseFloat(m[1]);
+    };
+
+    for (const rel of ["index.html", "projects/index.html"]) {
+      const css = collectPageCss(rel);
+      const actionLinkDecls = getDeclarationsForSelector(css, ".work-list .action-link");
+      const minHeight = parsePx(
+        actionLinkDecls.get("min-height"),
+        `dist/${rel} .work-list .action-link min-height`
+      );
+      const minWidth = parsePx(
+        actionLinkDecls.get("min-width"),
+        `dist/${rel} .work-list .action-link min-width`
+      );
+      assert.ok(
+        minHeight >= 24,
+        `dist/${rel} .work-list .action-link min-height (${minHeight}px) must be >= 24px`
+      );
+      assert.ok(
+        minWidth >= 24,
+        `dist/${rel} .work-list .action-link min-width (${minWidth}px) must be >= 24px`
+      );
+
+      const actionsDecls = getDeclarationsForSelector(css, ".work-list .actions");
+      const gap = parsePx(actionsDecls.get("gap"), `dist/${rel} .work-list .actions gap`);
+      assert.ok(gap >= 16, `dist/${rel} .work-list .actions gap (${gap}px) must be >= 16px`);
+      assert.equal(
+        actionsDecls.get("align-items"),
+        "center",
+        `dist/${rel} .work-list .actions should keep align-items: center`
+      );
+    }
   });
 });

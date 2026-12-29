@@ -28,7 +28,8 @@ export function getNavLinks(html) {
   let m;
   while ((m = re.exec(html)) !== null) {
     const href = m[0].match(/\bhref="([^"]+)"/i)?.[1];
-    links.set(m[1], { href, label: m[2].replace(/<[^>]+>/g, "").trim() });
+    const ariaCurrent = m[0].match(/\baria-current="([^"]+)"/i)?.[1];
+    links.set(m[1], { href, ariaCurrent, label: m[2].replace(/<[^>]+>/g, "").trim() });
   }
   return links;
 }

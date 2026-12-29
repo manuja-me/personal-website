@@ -5,7 +5,6 @@ publishedAt: 2026-09-28
 category: "linux"
 featured: false
 draft: false
-readingTime: "7 min read"
 relatedProject: "linux-configs"
 ---
 

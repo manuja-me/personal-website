@@ -35,9 +35,6 @@ jobs:
   verify:
     permissions:
       contents: read
-      pages: read
-      id-token: write
-      attestations: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -75,23 +72,62 @@ jobs:
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_CONTACT_FORM_ENDPOINT: ${{ vars.PUBLIC_CONTACT_FORM_ENDPOINT || secrets.PUBLIC_CONTACT_FORM_ENDPOINT }}
         run: npm run build
 
       - name: Test
+        env:
+          PUBLIC_CONTACT_FORM_ENDPOINT: ${{ vars.PUBLIC_CONTACT_FORM_ENDPOINT || secrets.PUBLIC_CONTACT_FORM_ENDPOINT }}
         run: npm test
 
-      - name: Setup Pages
+      - name: Verify contact form endpoint
         if: github.event_name != 'pull_request'
+        env:
+          PUBLIC_CONTACT_FORM_ENDPOINT: ${{ vars.PUBLIC_CONTACT_FORM_ENDPOINT || secrets.PUBLIC_CONTACT_FORM_ENDPOINT }}
+        run: |
+          if [ -n "$PUBLIC_CONTACT_FORM_ENDPOINT" ]; then
+            node scripts/verify-contact-endpoint.js
+          else
+            echo "::warning::PUBLIC_CONTACT_FORM_ENDPOINT is not configured; deploying with pre-filled email recovery fallback."
+          fi
+
+      - name: Upload built site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dist
+          path: ./dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  package-and-attest:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    permissions:
+      contents: read
+      pages: read
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dist
+          path: ./dist
+
+      - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: "./dist"
 
       - name: Attest build provenance
-        if: github.event_name != 'pull_request' && github.event.repository.private == false
+        if: github.event.repository.private == false
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -99,7 +135,6 @@ jobs:
             dist/.well-known/checksums.sha256
 
       - name: Upload checksum manifest
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-checksums
@@ -109,7 +144,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: verify
+    needs: package-and-attest
     permissions:
       pages: write
       id-token: write

@@ -5,8 +5,11 @@ import ProjectMedia from "../../components/projects/ProjectMedia.astro";
 import { getProjectMedia } from "../../data/projectMedia";
 import { categories, projectPath, projects, type ProjectImage } from "../../data/projects";
 import { getGitHubRepoStats } from "../../lib/githubStats";
+import { getProjectNavigationState } from "../../lib/projectNavigation";
+import { filterWritingByProject, getPublishedWriting, writingPath } from "../../lib/writing";
 
 export async function getStaticPaths() {
+  const articles = await getPublishedWriting();
   return Promise.all(
     projects.map(async (project, index) => ({
       params: { slug: project.slug },
@@ -14,12 +17,19 @@ export async function getStaticPaths() {
         project,
         prev: projects[(index - 1 + projects.length) % projects.length],
         next: projects[(index + 1) % projects.length],
+        categoryNav: getProjectNavigationState(
+          project.slug,
+          project.category,
+          projects,
+          categories
+        ),
         stats: await getGitHubRepoStats(project.source),
+        relatedArticles: filterWritingByProject(articles, project.slug),
       },
     }))
   );
 }
-const { project, prev, next, stats } = Astro.props;
+const { project, prev, next, categoryNav, stats, relatedArticles } = Astro.props;
 const showContactFallback = !project.site && !project.source;
 const releaseTag = stats?.latestRelease ?? project.release;
 const releaseUrl = stats?.latestRelease && stats?.releaseUrl ? stats.releaseUrl : undefined;
@@ -38,7 +48,17 @@ const hasGallery = gallerySlides.length > 1;
   description={project.description}
   project={project}
 >
-  <article class="inner-page wrap" data-project-slug={project.slug}>
+  <article
+    class="inner-page wrap"
+    data-project-slug={project.slug}
+    data-category-key={categoryNav?.activeCategory ?? undefined}
+    data-category-back-href={categoryNav?.backHref}
+    data-category-back-label={categoryNav?.backLabel}
+    data-category-prev-href={categoryNav?.prev.href}
+    data-category-prev-title={categoryNav?.prev.title}
+    data-category-next-href={categoryNav?.next.href}
+    data-category-next-title={categoryNav?.next.title}
+  >
     <a href="/projects/" class="inline-link inline-link--back m-link back" data-project-back>
       <ArrowLeft size={18} aria-hidden="true" focusable="false" />
       <span data-project-back-label>All projects</span>
@@ -146,21 +166,24 @@ const hasGallery = gallerySlides.length > 1;
               type="radio"
               name="project-gallery"
               id={`gallery-slide-${index}`}
-              class="gallery-radio"
+              class="gallery-radio sr-only"
               data-slide={index}
               checked={index === 0}
             />
           ))}
-          <div class="artwork artwork--framed artwork--gallery">
+          <div class="gallery-stage">
             {gallerySlides.map((slide, index) => (
               <figure class="gallery-slide" data-slide={index}>
-                <ProjectMedia
-                  project={project}
-                  image={slide}
-                  priority={index === 0}
-                  widths={[400, 640, 960, 1200]}
-                  sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
-                />
+                <div class="artwork artwork--framed">
+                  <ProjectMedia
+                    project={project}
+                    image={slide}
+                    priority={index === 0}
+                    widths={[400, 640, 960, 1200]}
+                    sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
+                  />
+                </div>
+                {slide.caption && <figcaption class="gallery-caption">{slide.caption}</figcaption>}
               </figure>
             ))}
           </div>
@@ -203,10 +226,21 @@ const hasGallery = gallerySlides.length > 1;
         <h2>Technology</h2>
         <p>{project.stack.join(" · ")}</p>
         {project.platform && <p>{project.platform}</p>}
-        {project.related && (
-          <a class="inline-link m-link related-link" href={project.related.href}>
-            {project.related.label} <ArrowRight size={17} aria-hidden="true" focusable="false" />
-          </a>
+        {(relatedArticles.length > 0 || project.related) && (
+          <div class="related-links">
+            {relatedArticles.map((article) => (
+              <a class="inline-link m-link related-link" href={writingPath(article)}>
+                <span>Related article · {article.data.title}</span>
+                <ArrowRight size={17} aria-hidden="true" focusable="false" />
+              </a>
+            ))}
+            {project.related && (
+              <a class="inline-link m-link related-link" href={project.related.href}>
+                <span>{project.related.label}</span>
+                <ArrowRight size={17} aria-hidden="true" focusable="false" />
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -223,37 +257,54 @@ const hasGallery = gallerySlides.length > 1;
   </article>
 </Layout>
 <script>
-  import { categories, projects } from "../../data/projects";
-  import { readSelectedCategory } from "../../lib/projectFilter";
-  import { getProjectNavigationState, resolveActiveCategory } from "../../lib/projectNavigation";
+  import { readProjectFilters } from "../../lib/projectFilter";
+  import { resolveActiveProjectFilters } from "../../lib/projectNavigationResolver";
 
   const article = document.querySelector<HTMLElement>("[data-project-slug]");
   const slug = article?.dataset.projectSlug;
 
   if (article && slug) {
-    const activeCategory = resolveActiveCategory({
+    const categoryKey = article.dataset.categoryKey;
+    const storedFilters = readProjectFilters();
+    const activeFilters = resolveActiveProjectFilters({
       search: location.search,
       referrer: document.referrer,
       origin: location.origin,
-      storedCategory: readSelectedCategory(),
-      categories,
+      storedFilters,
+      categories: categoryKey ? { [categoryKey]: "" } : {},
     });
-    const navState = getProjectNavigationState(slug, activeCategory, projects, categories);
 
-    if (navState) {
-      const backLink = article.querySelector<HTMLAnchorElement>("[data-project-back]");
-      const backLabel = article.querySelector<HTMLElement>("[data-project-back-label]");
-      const prevLink = article.querySelector<HTMLAnchorElement>("[data-project-prev]");
-      const prevLabel = article.querySelector<HTMLElement>("[data-project-prev-label]");
-      const nextLink = article.querySelector<HTMLAnchorElement>("[data-project-next]");
-      const nextLabel = article.querySelector<HTMLElement>("[data-project-next-label]");
+    const applyNav = ([backHref, backLabel, prevHref, prevTitle, nextHref, nextTitle]: readonly [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ]) => {
+      const pairs: readonly [string, string, string][] = [
+        ["back", backHref, backLabel],
+        ["prev", prevHref, `Previous project · ${prevTitle}`],
+        ["next", nextHref, `Next project · ${nextTitle}`],
+      ];
+      for (const [key, href, label] of pairs) {
+        article.querySelector(`[data-project-${key}]`)?.setAttribute("href", href);
+        const labelEl = article.querySelector(`[data-project-${key}-label]`);
+        if (labelEl) labelEl.textContent = label;
+      }
+    };
 
-      if (backLink) backLink.setAttribute("href", navState.backHref);
-      if (backLabel) backLabel.textContent = navState.backLabel;
-      if (prevLink) prevLink.setAttribute("href", navState.prev.href);
-      if (prevLabel) prevLabel.textContent = `Previous project · ${navState.prev.title}`;
-      if (nextLink) nextLink.setAttribute("href", navState.next.href);
-      if (nextLabel) nextLabel.textContent = `Next project · ${navState.next.title}`;
+    if (activeFilters.query || activeFilters.tech) {
+      import("../../lib/queryNav")
+        .then((m) => m.default(slug, storedFilters, applyNav))
+        .catch(() => {});
+    } else if (activeFilters.category && activeFilters.category === categoryKey) {
+      const vals = (
+        ["BackHref", "BackLabel", "PrevHref", "PrevTitle", "NextHref", "NextTitle"] as const
+      ).map((k) => article.dataset[`category${k}`]);
+      if (vals.every((v): v is string => Boolean(v))) {
+        applyNav(vals as unknown as [string, string, string, string, string, string]);
+      }
     }
   }
 </script>
@@ -337,6 +388,7 @@ const hasGallery = gallerySlides.length > 1;
     color: var(--copy);
   }
   .artwork {
+    width: 100%;
     border-radius: 18px;
     overflow: hidden;
     aspect-ratio: 1.2;
@@ -351,29 +403,22 @@ const hasGallery = gallerySlides.length > 1;
     flex-direction: column;
     gap: 14px;
   }
-  .gallery-radio {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-  .artwork--gallery {
+  .gallery-stage {
     display: grid;
   }
   .gallery-slide {
+    display: none;
     grid-area: 1 / 1;
     margin: 0;
     width: 100%;
-    height: 100%;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 180ms var(--m-ease, ease);
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gallery-caption {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--muted);
+    text-align: center;
   }
   .gallery-strip {
     display: grid;
@@ -390,7 +435,7 @@ const hasGallery = gallerySlides.length > 1;
   .gallery-thumb__frame {
     display: block;
     width: 100%;
-    aspect-ratio: 1.45;
+    aspect-ratio: 1.2;
     border-radius: 10px;
     overflow: hidden;
     border: 1.5px solid var(--line);
@@ -414,15 +459,31 @@ const hasGallery = gallerySlides.length > 1;
       border-color: var(--muted);
     }
   }
-  .gallery-radio[data-slide="0"]:checked ~ .artwork .gallery-slide[data-slide="0"],
-  .gallery-radio[data-slide="1"]:checked ~ .artwork .gallery-slide[data-slide="1"],
-  .gallery-radio[data-slide="2"]:checked ~ .artwork .gallery-slide[data-slide="2"],
-  .gallery-radio[data-slide="3"]:checked ~ .artwork .gallery-slide[data-slide="3"],
-  .gallery-radio[data-slide="4"]:checked ~ .artwork .gallery-slide[data-slide="4"],
-  .gallery-radio[data-slide="5"]:checked ~ .artwork .gallery-slide[data-slide="5"] {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+  .gallery-radio[data-slide="0"]:checked ~ .gallery-stage .gallery-slide[data-slide="0"],
+  .gallery-radio[data-slide="1"]:checked ~ .gallery-stage .gallery-slide[data-slide="1"],
+  .gallery-radio[data-slide="2"]:checked ~ .gallery-stage .gallery-slide[data-slide="2"],
+  .gallery-radio[data-slide="3"]:checked ~ .gallery-stage .gallery-slide[data-slide="3"],
+  .gallery-radio[data-slide="4"]:checked ~ .gallery-stage .gallery-slide[data-slide="4"],
+  .gallery-radio[data-slide="5"]:checked ~ .gallery-stage .gallery-slide[data-slide="5"] {
+    display: flex;
+  }
+  @keyframes gallery-slide-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-radio[data-slide="0"]:checked ~ .gallery-stage .gallery-slide[data-slide="0"],
+    .gallery-radio[data-slide="1"]:checked ~ .gallery-stage .gallery-slide[data-slide="1"],
+    .gallery-radio[data-slide="2"]:checked ~ .gallery-stage .gallery-slide[data-slide="2"],
+    .gallery-radio[data-slide="3"]:checked ~ .gallery-stage .gallery-slide[data-slide="3"],
+    .gallery-radio[data-slide="4"]:checked ~ .gallery-stage .gallery-slide[data-slide="4"],
+    .gallery-radio[data-slide="5"]:checked ~ .gallery-stage .gallery-slide[data-slide="5"] {
+      animation: gallery-slide-in 180ms var(--m-ease, ease);
+    }
   }
   .gallery-radio[data-slide="0"]:checked
     ~ .gallery-strip
@@ -524,9 +585,18 @@ const hasGallery = gallerySlides.length > 1;
   .project-nav__next {
     margin-left: auto;
   }
-  .related-link {
+  .related-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     margin-top: 16px;
+  }
+  .related-link {
     color: var(--accent);
+  }
+  .related-link :global(svg) {
+    flex-shrink: 0;
   }
   @media (max-width: 800px) {
     .intro,
@@ -535,9 +605,6 @@ const hasGallery = gallerySlides.length > 1;
       gap: 40px;
       padding-bottom: 40px;
       margin-bottom: 40px;
-    }
-    .artwork {
-      aspect-ratio: 1.7;
     }
     p {
       font-size: 1rem;
