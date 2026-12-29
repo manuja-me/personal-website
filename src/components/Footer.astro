@@ -312,7 +312,7 @@ const projectTitlesJson = JSON.stringify(
   .copy-status {
     min-height: 24px;
     padding-top: 8px;
-    font-size: 13px;
+    font-size: var(--t-label);
     color: #a1a1aa;
     opacity: 0;
     transition: opacity 150ms var(--m-ease, ease);
@@ -351,7 +351,7 @@ const projectTitlesJson = JSON.stringify(
     gap: 8px;
   }
   .form-field label {
-    font-size: 14px;
+    font-size: var(--t-small);
     font-weight: 500;
     color: #f4f4f5;
   }
@@ -364,7 +364,7 @@ const projectTitlesJson = JSON.stringify(
     color: #ffffff;
     padding: 12px 15px;
     font: inherit;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     line-height: 1.5;
     transition:
       border-color 150ms var(--m-ease, ease),
@@ -400,12 +400,12 @@ const projectTitlesJson = JSON.stringify(
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 46px;
-    padding: 0 24px;
+    min-height: 46px;
+    padding: 0.625rem 24px;
     border-radius: 999px;
     background: #6e8eff;
     color: #0b0d14;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     font-weight: 500;
     transition:
       background-color 150ms var(--m-ease, ease),
@@ -423,7 +423,7 @@ const projectTitlesJson = JSON.stringify(
     cursor: wait;
   }
   .form-status {
-    font-size: 14px;
+    font-size: var(--t-small);
     line-height: 1.45;
     color: #a1a1aa;
     min-height: 21px;
@@ -441,7 +441,7 @@ const projectTitlesJson = JSON.stringify(
     text-underline-offset: 3px;
   }
   .noscript-note {
-    font-size: 13.5px;
+    font-size: var(--t-small);
     color: #a1a1aa;
   }
 
