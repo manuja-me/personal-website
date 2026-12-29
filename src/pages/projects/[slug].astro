@@ -243,7 +243,6 @@ const hasGallery = gallerySlides.length > 1;
   </article>
 </Layout>
 <script>
-  import { categories } from "../../data/categories";
   import { readProjectFilters } from "../../lib/projectFilter";
   import { resolveActiveProjectFilters } from "../../lib/projectNavigationResolver";
 
@@ -251,12 +250,14 @@ const hasGallery = gallerySlides.length > 1;
   const slug = article?.dataset.projectSlug;
 
   if (article && slug) {
+    const categoryKey = article.dataset.categoryKey;
+    const storedFilters = readProjectFilters();
     const activeFilters = resolveActiveProjectFilters({
       search: location.search,
       referrer: document.referrer,
       origin: location.origin,
-      storedFilters: readProjectFilters(),
-      categories,
+      storedFilters,
+      categories: categoryKey ? { [categoryKey]: "" } : {},
     });
 
     const applyNav = ([backHref, backLabel, prevHref, prevTitle, nextHref, nextTitle]: readonly [
@@ -280,8 +281,10 @@ const hasGallery = gallerySlides.length > 1;
     };
 
     if (activeFilters.query || activeFilters.tech) {
-      import("../../lib/queryNav").then((m) => m.default(slug, activeFilters, applyNav));
-    } else if (activeFilters.category === article.dataset.categoryKey) {
+      import("../../lib/queryNav")
+        .then((m) => m.default(slug, storedFilters, applyNav))
+        .catch(() => {});
+    } else if (activeFilters.category && activeFilters.category === categoryKey) {
       const vals = (
         ["BackHref", "BackLabel", "PrevHref", "PrevTitle", "NextHref", "NextTitle"] as const
       ).map((k) => article.dataset[`category${k}`]);

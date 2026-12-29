@@ -329,6 +329,15 @@ describe("Seam 3 motion contract (dist/)", () => {
         `Built CSS is missing required active selector matching ${pattern}`
       );
     }
+
+    const allCss = collectAllCssSources()
+      .map((s) => s.css)
+      .join("\n");
+    assert.match(
+      allCss,
+      /\.stack-pill\.is-match\b/,
+      "Built CSS is missing required .stack-pill.is-match highlight rule"
+    );
   });
 
   it("loads all first-party CSS and JS from hashed /_astro/* with zero /assets/* references across all built HTML", () => {
