@@ -1,10 +1,12 @@
 # Agent Guidelines
 
-This repository is an Astro static portfolio site. Use Node.js 22 (22.12 or later).
+This repository is an Astro static portfolio site. Use Node.js 22.22.3 or later (pinned in `.nvmrc`).
 
 ## Pre-Commit Hooks
 
 This repository uses [Lefthook](https://github.com/evilmartians/lefthook), Astro Check, ESLint (`eslint-plugin-astro`), and Prettier (`prettier-plugin-astro`) to enforce code quality and formatting before commit and in CI.
+
+The `pre-commit` hook runs `eslint` and `prettier` on staged files, and runs `npm run check` (Astro Check) whenever staged code or config files (`*.{ts,tsx,mts,cts,astro,js,mjs,cjs}`, `tsconfig.json`, or `astro.config.mjs`, excluding `public/**`) change. Non-code commits (such as pure Markdown or CSS edits) skip `npm run check`.
 
 ### Install Git Hooks
 
