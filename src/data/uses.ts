@@ -90,13 +90,13 @@ export const usesCategories: UsesCategory[] = [
     items: [
       {
         name: "Primary Workstation",
-        role: "Arch Linux workstation laptop tuned for daily development and kernel power management (exact hardware specifications to be documented).",
+        role: "Arch Linux workstation laptop tuned for daily development and kernel power management.",
         href: "/projects/g-helper-linux/",
         linkLabel: "G-Helper Linux",
       },
       {
         name: "Peripherals & Display",
-        role: "Keyboard-driven tiling workstation layout (specific display and peripheral models to be added).",
+        role: "Keyboard-driven tiling workstation layout configured for low-distraction coding and terminal workflows.",
       },
     ],
   },

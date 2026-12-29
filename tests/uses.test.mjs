@@ -1,6 +1,27 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getNavLinks, readDist } from "./helpers/dist.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { distDir, getNavLinks, readDist } from "./helpers/dist.mjs";
+
+function collectPageCss(rel) {
+  const html = readDist(rel);
+  const chunks = [];
+  for (const match of html.matchAll(
+    /<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>|<link\b[^>]*href="([^"]+)"[^>]*rel="stylesheet"[^>]*>/gi
+  )) {
+    const href = match[1] || match[2];
+    if (!href || !href.startsWith("/")) continue;
+    const cssPath = path.join(distDir, href.replace(/^\/+/, ""));
+    if (fs.existsSync(cssPath)) {
+      chunks.push(fs.readFileSync(cssPath, "utf8"));
+    }
+  }
+  for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    chunks.push(match[1]);
+  }
+  return chunks.join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+}
 
 describe("/uses/ static workstation page (dist/)", () => {
   it("renders all four workstation categories and cross-links to /projects/linux-configs/", () => {
@@ -116,5 +137,87 @@ describe("/uses/ static workstation page (dist/)", () => {
     const pageNode = graph["@graph"].find((node) => node.url === "https://manuja.dev/uses/");
     assert.ok(pageNode, "JSON-LD missing page node for https://manuja.dev/uses/");
     assert.equal(pageNode["@type"], "WebPage");
+  });
+
+  it("omits unfinished hardware placeholder notes while keeping hardware item names", () => {
+    const html = readDist("uses/index.html");
+    assert.match(html, /Primary Workstation/);
+    assert.match(html, /Peripherals &amp; Display/);
+    assert.doesNotMatch(html, /to be documented/i);
+    assert.doesNotMatch(html, /to be added/i);
+    assert.doesNotMatch(html, /exact hardware specifications/i);
+    assert.doesNotMatch(html, /specific display and peripheral models/i);
+  });
+
+  it("renders ArrowRight on internal links, keeps ArrowUpRight on external links, and sets 44px touch targets for .uses-row__link", () => {
+    const html = readDist("uses/index.html");
+
+    const heroLinkMatch = html.match(
+      /<a\b[^>]*class="[^"]*\buses-hero__crosslink\b[^"]*"[^>]*>[\s\S]*?<\/a>/i
+    );
+    assert.ok(heroLinkMatch, "dist/uses/index.html missing .uses-hero__crosslink");
+    assert.match(
+      heroLinkMatch[0],
+      /\blucide-arrow-right\b/,
+      ".uses-hero__crosslink should render lucide-arrow-right"
+    );
+    assert.doesNotMatch(
+      heroLinkMatch[0],
+      /\blucide-arrow-up-right\b/,
+      ".uses-hero__crosslink should not render lucide-arrow-up-right"
+    );
+
+    const rowLinks = [
+      ...html.matchAll(/<a\b[^>]*class="[^"]*\buses-row__link\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi),
+    ].map((m) => m[0]);
+    assert.equal(rowLinks.length, 5, "expected 5 .uses-row__link anchors on /uses/");
+
+    const internalLinks = rowLinks.filter((anchor) => /\bhref="\//i.test(anchor));
+    const externalLinks = rowLinks.filter((anchor) => /\bhref="https?:\/\//i.test(anchor));
+    assert.equal(internalLinks.length, 4, "expected 4 internal .uses-row__link anchors");
+    assert.equal(externalLinks.length, 1, "expected 1 external .uses-row__link anchor");
+
+    for (const anchor of internalLinks) {
+      assert.match(
+        anchor,
+        /\blucide-arrow-right\b/,
+        `internal .uses-row__link should render lucide-arrow-right: ${anchor}`
+      );
+      assert.doesNotMatch(
+        anchor,
+        /\blucide-arrow-up-right\b/,
+        `internal .uses-row__link should not render lucide-arrow-up-right: ${anchor}`
+      );
+      assert.doesNotMatch(
+        anchor,
+        /\btarget="_blank"/i,
+        `internal .uses-row__link should not open in new tab: ${anchor}`
+      );
+    }
+
+    const githubLink = externalLinks[0];
+    assert.match(githubLink, /\bhref="https:\/\/github\.com\/manuja-me\/Linux-Configs"/i);
+    assert.match(
+      githubLink,
+      /\blucide-arrow-up-right\b/,
+      "external GitHub link should render lucide-arrow-up-right"
+    );
+    assert.doesNotMatch(
+      githubLink,
+      /\blucide-arrow-right\b/,
+      "external GitHub link should not render lucide-arrow-right"
+    );
+    assert.match(githubLink, /\btarget="_blank"/i);
+    assert.match(githubLink, /\brel="noopener noreferrer"/i);
+    assert.match(githubLink, /<span\b[^>]*\bclass="sr-only"[^>]*> \(opens in new tab\)<\/span>/i);
+
+    const css = collectPageCss("uses/index.html");
+    const rowLinkRule = css.match(/\.uses-row__link(?:\[data-astro-cid-[^\]]+\])?\{([^}]*)\}/);
+    assert.ok(rowLinkRule, "built CSS for /uses/ missing .uses-row__link rule");
+    assert.match(
+      rowLinkRule[1],
+      /\bmin-height\s*:\s*44px\b/i,
+      `.uses-row__link should set min-height: 44px (got: ${rowLinkRule[1]})`
+    );
   });
 });

@@ -126,6 +126,57 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
     );
   });
 
+  it("renders ArrowRight on internal Related project links in .article-nav on built writing pages", () => {
+    const writingDir = path.join(distDir, "writing");
+    const articleFiles = fs
+      .readdirSync(writingDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join("writing", entry.name, "index.html"))
+      .filter((rel) => fs.existsSync(path.join(distDir, rel)));
+
+    assert.ok(articleFiles.length > 0, "expected built writing article pages in dist/writing/");
+
+    let relatedProjectLinks = 0;
+    for (const rel of articleFiles) {
+      const html = readDist(rel);
+      const navMatch = html.match(
+        /<nav\b[^>]*class="[^"]*\barticle-nav\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/i
+      );
+      assert.ok(navMatch, `${rel} missing .article-nav`);
+
+      const anchors = [...navMatch[1].matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map((m) => m[0]);
+      for (const anchor of anchors) {
+        if (!/Related project/i.test(anchor)) continue;
+        relatedProjectLinks += 1;
+        assert.match(
+          anchor,
+          /\bhref="\/projects\/[^"]+"/i,
+          `${rel}: expected internal project href`
+        );
+        assert.doesNotMatch(
+          anchor,
+          /\btarget="_blank"/i,
+          `${rel}: Related project should stay in tab`
+        );
+        assert.match(
+          anchor,
+          /\blucide-arrow-right\b/,
+          `${rel}: Related project link should render lucide-arrow-right`
+        );
+        assert.doesNotMatch(
+          anchor,
+          /\blucide-arrow-up-right\b/,
+          `${rel}: Related project link should not render lucide-arrow-up-right`
+        );
+      }
+    }
+
+    assert.ok(
+      relatedProjectLinks > 0,
+      "expected at least one Related project link across built writing pages"
+    );
+  });
+
   it("includes sr-only new-tab and PDF warnings on every target=_blank link and preserves .sr-only in built CSS", () => {
     const htmlFiles = walkFiles(distDir, ".html");
     assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
