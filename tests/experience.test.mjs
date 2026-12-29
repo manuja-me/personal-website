@@ -61,9 +61,25 @@ describe("About Experience & Education timeline", () => {
       about,
       /Engineered interactive user dashboards and backend services for web platform modules\./
     );
-    for (const tag of ["TypeScript", "React", "Next.js", "PostgreSQL", "Docker"]) {
-      assert.ok(about.includes(tag), `#about should include technology tag ${tag}`);
+    for (const tag of ["TypeScript", "React", "Next.js", "PostgreSQL"]) {
+      assert.match(
+        about,
+        new RegExp(
+          `<a\\b[^>]*class="[^"]*\\btimeline__tag-link\\b[^"]*"[^>]*href="/projects/\\?q=${encodeURIComponent(tag).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/a>`
+        ),
+        `#about should link matching Experience tag ${tag} to /projects/?q=`
+      );
     }
+    assert.match(
+      about,
+      /<li\b[^>]*>\s*Docker\s*<\/li>/,
+      "#about should render non-matching Experience tag Docker as plain text"
+    );
+    assert.doesNotMatch(
+      about,
+      /href="\/projects\/\?q=Docker"/i,
+      "#about must not link non-matching Experience tag Docker"
+    );
 
     // Ensure no personal phone numbers appear in built homepage HTML
     assert.doesNotMatch(html, /\+94[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{4}/);

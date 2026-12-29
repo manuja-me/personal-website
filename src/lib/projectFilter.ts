@@ -1,4 +1,11 @@
 export const PROJECT_CATEGORY_STORAGE_KEY = "projects:category";
+export const PROJECT_FILTER_STORAGE_KEY = "projects:filter";
+
+export interface ProjectFilterState {
+  category: string | null;
+  query: string | null;
+  tech: string | null;
+}
 
 export interface FilterLink {
   getAttribute(name: string): string | null;
@@ -8,6 +15,7 @@ export interface FilterLink {
 export interface FilterControl {
   dataset: { filter?: string };
   setAttribute(name: string, value: string): void;
+  querySelector?: (selector: string) => { textContent: string | null } | null;
 }
 
 export interface FilterAnimationHandle {
@@ -53,6 +61,88 @@ export function readSelectedCategory(
   } catch {
     return null;
   }
+}
+
+export function saveProjectFilterState(
+  { category = null, query = null, tech = null }: Partial<ProjectFilterState>,
+  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
+): void {
+  const normalizedCategory = category && category !== "all" ? category : null;
+  const normalizedQuery = query?.trim() || null;
+  const normalizedTech = tech?.trim() || null;
+  saveSelectedCategory(normalizedCategory ?? "all", storage);
+  if (!storage) return;
+  try {
+    if (normalizedCategory || normalizedQuery || normalizedTech) {
+      storage.setItem(
+        PROJECT_FILTER_STORAGE_KEY,
+        JSON.stringify({
+          category: normalizedCategory,
+          query: normalizedQuery,
+          tech: normalizedTech,
+        })
+      );
+    } else {
+      storage.removeItem(PROJECT_FILTER_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted/private contexts
+  }
+}
+
+export function readProjectFilterState(
+  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
+): ProjectFilterState {
+  if (!storage) return { category: null, query: null, tech: null };
+  try {
+    const raw = storage.getItem(PROJECT_FILTER_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === "object") {
+        const category =
+          typeof parsed.category === "string" && parsed.category.trim() && parsed.category !== "all"
+            ? parsed.category.trim()
+            : null;
+        const query =
+          typeof parsed.query === "string" && parsed.query.trim() ? parsed.query.trim() : null;
+        const tech =
+          typeof parsed.tech === "string" && parsed.tech.trim() ? parsed.tech.trim() : null;
+        return { category, query, tech };
+      }
+    }
+  } catch {
+    return { category: null, query: null, tech: null };
+  }
+  return {
+    category: readSelectedCategory(storage),
+    query: null,
+    tech: null,
+  };
+}
+
+export function withProjectFilterQuery(
+  href: string,
+  { category = null, query = null, tech = null }: Partial<ProjectFilterState>
+): string {
+  const url = new URL(href, "https://example.invalid");
+  if (!category || category === "all") {
+    url.searchParams.delete("category");
+  } else {
+    url.searchParams.set("category", category);
+  }
+  const normalizedQuery = query?.trim() ?? "";
+  if (normalizedQuery) {
+    url.searchParams.set("q", normalizedQuery);
+  } else {
+    url.searchParams.delete("q");
+  }
+  const normalizedTech = tech?.trim() ?? "";
+  if (normalizedTech) {
+    url.searchParams.set("tech", normalizedTech);
+  } else {
+    url.searchParams.delete("tech");
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export function withCategoryQuery(href: string, category: string): string {
@@ -126,6 +216,7 @@ export interface ApplyProjectFilterOptions {
   staggerMs?: number;
   maxStagger?: number;
   activeAnimations?: Map<unknown, FilterAnimationHandle>;
+  storage?: StorageLike | null;
 }
 
 export interface ApplyProjectFilterResult {
@@ -147,6 +238,7 @@ export function applyProjectFilter({
   staggerMs = 40,
   maxStagger = 6,
   activeAnimations = new Map(),
+  storage = typeof sessionStorage !== "undefined" ? sessionStorage : null,
 }: ApplyProjectFilterOptions): ApplyProjectFilterResult {
   const controlList = Array.from(controls);
   const selected = controlList.find((c) => c.dataset.filter === category) ?? controlList[0];
@@ -154,6 +246,7 @@ export function applyProjectFilter({
   controlList.forEach((c) => c.setAttribute("aria-pressed", String(c === selected)));
 
   const visibleRows: FilterRow[] = [];
+  const categoryCounts: Record<string, number> = { all: 0 };
   for (const row of Array.from(rows)) {
     const prev = activeAnimations.get(row);
     if (prev) {
@@ -163,15 +256,34 @@ export function applyProjectFilter({
     const matchesCategory = selectedKey === "all" || selectedKey === row.dataset.category;
     const matchesQuery = matchesProjectQuery(row.dataset.search, query);
     const matchesTech = matchesProjectTech(row.dataset.stack, tech);
+    if (matchesQuery && matchesTech) {
+      categoryCounts.all += 1;
+      if (row.dataset.category) {
+        categoryCounts[row.dataset.category] = (categoryCounts[row.dataset.category] ?? 0) + 1;
+      }
+    }
     const visible = matchesCategory && matchesQuery && matchesTech;
     row.hidden = !visible;
     const link = row.querySelector?.("a.project-link");
     const rawHref = link?.getAttribute("href");
     if (link && rawHref) {
-      link.setAttribute("href", withCategoryQuery(rawHref, selectedKey));
+      link.setAttribute(
+        "href",
+        withProjectFilterQuery(rawHref, { category: selectedKey, query, tech })
+      );
     }
     if (visible) visibleRows.push(row);
   }
+
+  for (const control of controlList) {
+    const countEl = control.querySelector?.(".filter-count");
+    if (countEl) {
+      const key = control.dataset.filter ?? "all";
+      countEl.textContent = String(categoryCounts[key] ?? 0);
+    }
+  }
+
+  saveProjectFilterState({ category: selectedKey, query, tech }, storage);
 
   status.textContent = visibleRows.length === 1 ? "1 project" : `${visibleRows.length} projects`;
   if (emptyState) {

@@ -244,12 +244,17 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
         assert.ok(titleMatch, `dist/${rel} row missing .project-link`);
         const title = decodeEntities(titleMatch[1].replace(/<[^>]+>/g, "").trim());
 
-        const pills = [
-          ...row.matchAll(/<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi),
+        const techPills = [
+          ...row.matchAll(
+            /<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>/gi
+          ),
         ].map((m) => m[1].trim());
-        assert.ok(pills.length >= 1, `dist/${rel} row "${title}" missing stack pills`);
-        const techPills = pills.filter((p) => !/^\+\d+$/.test(p));
-        const overflowPills = pills.filter((p) => /^\+\d+$/.test(p));
+        const overflowPills = [
+          ...row.matchAll(
+            /<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi
+          ),
+        ].map((m) => m[1].trim());
+        assert.ok(techPills.length >= 1, `dist/${rel} row "${title}" missing stack pill links`);
         assert.ok(
           techPills.length <= 4,
           `dist/${rel} row "${title}" rendered ${techPills.length} tech pills (max 4)`

@@ -224,21 +224,21 @@ const hasGallery = gallerySlides.length > 1;
 </Layout>
 <script>
   import { categories, projects } from "../../data/projects";
-  import { readSelectedCategory } from "../../lib/projectFilter";
-  import { getProjectNavigationState, resolveActiveCategory } from "../../lib/projectNavigation";
+  import { readProjectFilterState } from "../../lib/projectFilter";
+  import { getProjectNavigationState, resolveActiveFilters } from "../../lib/projectNavigation";
 
   const article = document.querySelector<HTMLElement>("[data-project-slug]");
   const slug = article?.dataset.projectSlug;
 
   if (article && slug) {
-    const activeCategory = resolveActiveCategory({
+    const activeFilters = resolveActiveFilters({
       search: location.search,
       referrer: document.referrer,
       origin: location.origin,
-      storedCategory: readSelectedCategory(),
+      storedFilter: readProjectFilterState(),
       categories,
     });
-    const navState = getProjectNavigationState(slug, activeCategory, projects, categories);
+    const navState = getProjectNavigationState(slug, activeFilters, projects, categories);
 
     if (navState) {
       const backLink = article.querySelector<HTMLAnchorElement>("[data-project-back]");

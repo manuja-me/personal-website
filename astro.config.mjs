@@ -100,6 +100,7 @@ function purgeCssIntegration() {
               "mo-w",
               "is-on",
               "copied",
+              "is-match",
             ],
             greedy: [/^data-theme$/, /^data-state/, /^aria-invalid/],
           },

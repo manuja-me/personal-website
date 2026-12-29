@@ -88,12 +88,13 @@ const rows = await Promise.all(
             {visibleStack.length > 0 && (
               <div class="stack" aria-label="Technologies">
                 {visibleStack.map((tech) => (
-                  <span
+                  <a
                     class="stack-pill"
+                    href={`/projects/?tech=${encodeURIComponent(tech)}`}
                     data-stack-item={archive ? tech.toLowerCase() : undefined}
                   >
                     {tech}
-                  </span>
+                  </a>
                 ))}
                 {overflowCount > 0 && (
                   <span
@@ -223,7 +224,10 @@ const rows = await Promise.all(
     margin-top: 10px;
   }
   .work-list .stack {
+    position: relative;
+    z-index: 1;
     gap: 6px;
+    width: fit-content;
   }
   .work-list .action-link,
   .work-list .priv {
@@ -238,6 +242,16 @@ const rows = await Promise.all(
     background: var(--surface);
     border: 1px solid var(--line);
     white-space: nowrap;
+  }
+  .work-list a.stack-pill {
+    transition:
+      color var(--t),
+      border-color var(--t),
+      background-color var(--t);
+  }
+  .work-list a.stack-pill:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .work-list .stack-pill.is-match {
     color: var(--accent);
@@ -297,6 +311,10 @@ const rows = await Promise.all(
     transition-duration: var(--ti);
   }
   @media (hover: hover) and (pointer: fine) {
+    .work-list a.stack-pill:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     .work-list .action-link:hover,
     .work-list .row:has(.project-link:hover) .title {
       color: var(--accent);

@@ -1,7 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { categories, projects } from "../src/data/projects.ts";
-import { getProjectNavigationState, resolveActiveCategory } from "../src/lib/projectNavigation.ts";
+import {
+  getProjectNavigationState,
+  resolveActiveCategory,
+  resolveActiveFilters,
+} from "../src/lib/projectNavigation.ts";
 
 describe("resolveActiveCategory", () => {
   const origin = "https://manuja.dev";
@@ -145,5 +149,127 @@ describe("getProjectNavigationState", () => {
     assert.equal(mismatch?.backLabel, "All projects");
     assert.equal(mismatch?.prev.slug, "g-helper-linux");
     assert.equal(mismatch?.next.slug, "vulnradar");
+  });
+
+  it("scopes Back, Previous, and Next links to active ?q= and ?tech= filters and round-trips query params", () => {
+    const rustTech = getProjectNavigationState(
+      "vulnradar",
+      { category: null, query: null, tech: "Rust" },
+      projects,
+      categories
+    );
+    assert.deepEqual(rustTech, {
+      activeCategory: null,
+      backHref: "/projects/?tech=Rust",
+      backLabel: "Back to filtered projects",
+      prev: {
+        slug: "g-helper-linux",
+        title: "G-Helper Linux",
+        href: "/projects/g-helper-linux/?tech=Rust",
+      },
+      next: {
+        slug: "vpn-gate",
+        title: "VPN Gate Studio",
+        href: "/projects/vpn-gate/?tech=Rust",
+      },
+    });
+
+    const combined = getProjectNavigationState(
+      "vulnradar",
+      { category: "security", query: "Rust", tech: null },
+      projects,
+      categories
+    );
+    assert.deepEqual(combined, {
+      activeCategory: "security",
+      backHref: "/projects/?category=security&q=Rust",
+      backLabel: "Back to filtered projects",
+      prev: {
+        slug: "vpn-gate",
+        title: "VPN Gate Studio",
+        href: "/projects/vpn-gate/?category=security&q=Rust",
+      },
+      next: {
+        slug: "vpn-gate",
+        title: "VPN Gate Studio",
+        href: "/projects/vpn-gate/?category=security&q=Rust",
+      },
+    });
+  });
+
+  it("falls back to unfiltered navigation when ?q= or ?tech= yields zero matches or excludes current project", () => {
+    const noMatch = getProjectNavigationState(
+      "g-helper-linux",
+      { category: null, query: "nonexistent-xyz", tech: null },
+      projects,
+      categories
+    );
+    assert.equal(noMatch?.backHref, "/projects/");
+    assert.equal(noMatch?.backLabel, "All projects");
+    assert.equal(noMatch?.prev.href, "/projects/sinhala-explainer/");
+    assert.equal(noMatch?.next.href, "/projects/zenith/");
+
+    const excluded = getProjectNavigationState(
+      "zenith",
+      { category: null, query: null, tech: "Rust" },
+      projects,
+      categories
+    );
+    assert.equal(excluded?.backHref, "/projects/");
+    assert.equal(excluded?.backLabel, "All projects");
+    assert.equal(excluded?.prev.slug, "g-helper-linux");
+    assert.equal(excluded?.next.slug, "vulnradar");
+  });
+});
+
+describe("resolveActiveFilters", () => {
+  const origin = "https://manuja.dev";
+
+  it("reads category, q, and tech from location.search without blending stored values", () => {
+    assert.deepEqual(
+      resolveActiveFilters({
+        search: "?category=security&q=Rust",
+        referrer: "https://manuja.dev/projects/",
+        origin,
+        storedFilter: { category: "web", query: null, tech: "Next.js" },
+        categories,
+      }),
+      { category: "security", query: "Rust", tech: null }
+    );
+
+    assert.deepEqual(
+      resolveActiveFilters({
+        search: "?tech=Tailwind%20CSS",
+        referrer: "",
+        origin,
+        storedFilter: { category: "linux", query: "fan", tech: null },
+        categories,
+      }),
+      { category: null, query: null, tech: "Tailwind CSS" }
+    );
+  });
+
+  it("restores stored filter state only when referrer is same-origin /projects/", () => {
+    assert.deepEqual(
+      resolveActiveFilters({
+        search: "",
+        referrer: "https://manuja.dev/projects/",
+        origin,
+        storedFilter: { category: "web", query: "Next.js", tech: null },
+        categories,
+      }),
+      { category: "web", query: "Next.js", tech: null }
+    );
+
+    assert.deepEqual(
+      resolveActiveFilters({
+        search: "",
+        referrer: "https://manuja.dev/",
+        origin,
+        storedFilter: { category: "web", query: "Next.js", tech: null },
+        categories,
+      }),
+      { category: null, query: null, tech: null }
+    );
   });
 });
