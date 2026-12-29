@@ -2,19 +2,21 @@
 import { ArrowRight, ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig as site } from "../data/site";
-import { projects } from "../data/projects";
+import type { Project } from "../data/projects";
 import { isValidHttpsEndpoint } from "../lib/contactForm";
 
 interface Props {
   compact: boolean;
+  project?: Project;
 }
-const { compact } = Astro.props;
+const { compact, project } = Astro.props;
 
 const rawEndpoint = String(import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
 const contactEndpoint = isValidHttpsEndpoint(rawEndpoint) ? rawEndpoint : "";
-const projectTitlesJson = JSON.stringify(
-  Object.fromEntries(projects.map((project) => [project.slug, project.title]))
-);
+const projectTitlesJson =
+  project && !project.site && !project.source
+    ? JSON.stringify({ [project.slug]: project.title })
+    : undefined;
 ---
 
 <footer class:list={["ground-inverse", { closing: !compact, compact }]} id="contact">
@@ -164,8 +166,6 @@ const projectTitlesJson = JSON.stringify(
   </div>
 </footer>
 <script>
-  import { initContactForm } from "../lib/contactForm";
-
   const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
   const copyStatus = document.querySelector<HTMLElement>(".copy-status");
   if (copy && copyStatus && navigator.clipboard) {
@@ -185,11 +185,6 @@ const projectTitlesJson = JSON.stringify(
         copyStatus.textContent = "";
       }, 2500);
     });
-  }
-
-  const form = document.querySelector<HTMLFormElement>("#contact-form");
-  if (form) {
-    initContactForm(form);
   }
 </script>
 <style>

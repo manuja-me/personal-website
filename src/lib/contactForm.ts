@@ -110,7 +110,13 @@ function setStatusWithEmailFallback(
   statusEl.append(doc.createTextNode("."));
 }
 
+const initializedForms = new WeakSet<HTMLFormElement>();
+
 export function initContactForm(form: HTMLFormElement, options: InitContactFormOptions = {}): void {
+  if (initializedForms.has(form)) {
+    return;
+  }
+
   const doc = options.documentRef ?? form.ownerDocument ?? document;
   const fetchFn = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
   const nameInput = form.querySelector<HTMLInputElement>("#contact-name");
@@ -124,6 +130,8 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
   if (!nameInput || !emailInput || !topicInput || !messageInput || !submitButton || !statusEl) {
     return;
   }
+
+  initializedForms.add(form);
 
   // Enable accessible inline validation when JS is active while preserving native HTML validation without JS.
   form.noValidate = true;

@@ -100,13 +100,17 @@ function makeFakeForm({
   const listeners = new Map();
   let resetCount = 0;
 
+  const dataset = {
+    email,
+    endpoint,
+  };
+  if (projects !== null) {
+    dataset.projects = JSON.stringify(projects);
+  }
+
   const form = {
     noValidate: false,
-    dataset: {
-      email,
-      endpoint,
-      projects: JSON.stringify(projects),
-    },
+    dataset,
     ownerDocument: makeFakeDoc(),
     getAttribute(attr) {
       return attrs.get(attr) ?? null;
@@ -339,6 +343,55 @@ describe("contactForm.ts unit tests", () => {
       globalThis.FormData = origFormData;
     }
   });
+
+  it("works when data-projects is absent and ignores duplicate initContactForm calls", async () => {
+    const origFormData = globalThis.FormData;
+    globalThis.FormData = class FakeFormData {
+      constructor(f) {
+        this.form = f;
+      }
+    };
+
+    try {
+      let fetchCalls = 0;
+      const { form, name, emailField, topic, message, statusEl } = makeFakeForm({
+        projects: null,
+      });
+
+      assert.equal("projects" in form.dataset, false);
+
+      const opts = {
+        search: "?project=apex",
+        documentRef: form.ownerDocument,
+        fetchImpl: async () => {
+          fetchCalls += 1;
+          return { ok: true };
+        },
+      };
+
+      initContactForm(form, opts);
+      initContactForm(form, opts);
+
+      assert.equal(form.noValidate, true);
+      assert.equal(topic.value, "");
+      assert.equal(message.focused, 0);
+
+      name.value = "Jane";
+      emailField.value = "jane@example.com";
+      topic.value = "General inquiry";
+      message.value = "Hello there!";
+
+      await form.submit();
+      assert.equal(
+        fetchCalls,
+        1,
+        "duplicate initContactForm calls must not bind duplicate submit listeners"
+      );
+      assert.equal(statusEl.dataset.state, "success");
+    } finally {
+      globalThis.FormData = origFormData;
+    }
+  });
 });
 
 describe("Contact form & hero availability built HTML/CSP contract (dist/)", () => {
@@ -387,5 +440,62 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
     const headers = readDist("_headers");
     assert.match(headers, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
     assert.match(headers, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
+  });
+
+  it("omits data-projects and inlined contactForm.ts from dist/index.html, emits a lazy chunk in dist/_astro/, and scopes data-projects to private project pages", () => {
+    const indexHtml = readDist("index.html");
+    assert.doesNotMatch(
+      indexHtml,
+      /\bdata-projects=/i,
+      "dist/index.html should omit data-projects on #contact-form"
+    );
+    assert.doesNotMatch(
+      indexHtml,
+      /Direct form delivery is temporarily unavailable|Please complete all required fields before sending/,
+      "dist/index.html should not inline contactForm.ts validation/submission code"
+    );
+
+    const astroDir = path.join(distDir, "_astro");
+    const jsFiles = fs.readdirSync(astroDir).filter((name) => name.endsWith(".js"));
+    const contactFormChunks = jsFiles.filter((name) => {
+      const content = fs.readFileSync(path.join(astroDir, name), "utf8");
+      return (
+        content.includes("Direct form delivery is temporarily unavailable") &&
+        content.includes("Please complete all required fields before sending")
+      );
+    });
+    assert.equal(
+      contactFormChunks.length,
+      1,
+      `Expected exactly 1 lazy contactForm chunk in dist/_astro/, found: ${contactFormChunks.join(", ")}`
+    );
+
+    const decodeAttr = (val) => val.replace(/&#34;|&quot;/g, '"');
+
+    const apexHtml = readDist("projects/apex/index.html");
+    const apexMatch = apexHtml.match(/<form\b[^>]*id="contact-form"[^>]*data-projects="([^"]+)"/i);
+    assert.ok(
+      apexMatch,
+      "dist/projects/apex/index.html should retain data-projects on #contact-form"
+    );
+    assert.deepEqual(
+      JSON.parse(decodeAttr(apexMatch[1])),
+      { apex: "Apex Coding Agent" },
+      "dist/projects/apex/index.html should scope data-projects to only the apex project"
+    );
+
+    const gHelperHtml = readDist("projects/g-helper-linux/index.html");
+    const gHelperMatch = gHelperHtml.match(
+      /<form\b[^>]*id="contact-form"[^>]*data-projects="([^"]+)"/i
+    );
+    assert.ok(
+      gHelperMatch,
+      "dist/projects/g-helper-linux/index.html should retain data-projects on #contact-form"
+    );
+    assert.deepEqual(
+      JSON.parse(decodeAttr(gHelperMatch[1])),
+      { "g-helper-linux": "G-Helper Linux" },
+      "dist/projects/g-helper-linux/index.html should scope data-projects to only g-helper-linux"
+    );
   });
 });
