@@ -5,8 +5,15 @@ import ProjectMedia from "../../components/projects/ProjectMedia.astro";
 import { getProjectMedia } from "../../data/projectMedia";
 import { categories, projectPath, projects, type ProjectImage } from "../../data/projects";
 import { getGitHubRepoStats } from "../../lib/githubStats";
+import {
+  filterWritingByProject,
+  getPublishedWriting,
+  writingPath,
+  type WritingEntry,
+} from "../../lib/writing";
 
 export async function getStaticPaths() {
+  const articles = await getPublishedWriting();
   return Promise.all(
     projects.map(async (project, index) => ({
       params: { slug: project.slug },
@@ -15,11 +22,18 @@ export async function getStaticPaths() {
         prev: projects[(index - 1 + projects.length) % projects.length],
         next: projects[(index + 1) % projects.length],
         stats: await getGitHubRepoStats(project.source),
+        relatedArticles: filterWritingByProject(articles, project.slug),
       },
     }))
   );
 }
-const { project, prev, next, stats } = Astro.props;
+const { project, prev, next, stats, relatedArticles } = Astro.props as {
+  project: (typeof projects)[number];
+  prev: (typeof projects)[number];
+  next: (typeof projects)[number];
+  stats: Awaited<ReturnType<typeof getGitHubRepoStats>>;
+  relatedArticles: WritingEntry[];
+};
 const showContactFallback = !project.site && !project.source;
 const releaseTag = stats?.latestRelease ?? project.release;
 const releaseUrl = stats?.latestRelease && stats?.releaseUrl ? stats.releaseUrl : undefined;
@@ -203,10 +217,21 @@ const hasGallery = gallerySlides.length > 1;
         <h2>Technology</h2>
         <p>{project.stack.join(" · ")}</p>
         {project.platform && <p>{project.platform}</p>}
-        {project.related && (
-          <a class="inline-link m-link related-link" href={project.related.href}>
-            {project.related.label} <ArrowRight size={17} aria-hidden="true" focusable="false" />
-          </a>
+        {(relatedArticles.length > 0 || project.related) && (
+          <div class="related-links">
+            {relatedArticles.map((article) => (
+              <a class="inline-link m-link related-link" href={writingPath(article)}>
+                <span>Related article · {article.data.title}</span>
+                <ArrowRight size={17} aria-hidden="true" focusable="false" />
+              </a>
+            ))}
+            {project.related && (
+              <a class="inline-link m-link related-link" href={project.related.href}>
+                <span>{project.related.label}</span>
+                <ArrowRight size={17} aria-hidden="true" focusable="false" />
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -513,9 +538,18 @@ const hasGallery = gallerySlides.length > 1;
   .project-nav__next {
     margin-left: auto;
   }
-  .related-link {
+  .related-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     margin-top: 16px;
+  }
+  .related-link {
     color: var(--accent);
+  }
+  .related-link :global(svg) {
+    flex-shrink: 0;
   }
   @media (max-width: 800px) {
     .intro,
