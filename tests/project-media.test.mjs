@@ -142,6 +142,98 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
       baselineScriptSrcs,
       `Expected /projects/zenith/ to match baseline project detail scripts (zero gallery JS), found: ${scriptSrcs.join(", ")}`
     );
+
+    const figcaptions = [...zenith.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/gi)].map(
+      (m) => m[1].trim()
+    );
+    assert.deepEqual(
+      figcaptions,
+      ["52-week consistency heatmap", "Daily planner schedule", "6-digit PIN lock screen"],
+      "Expected all three Zenith gallery captions to render as <figcaption> elements"
+    );
+  });
+
+  it("aligns project media containers to 1.2 aspect ratio and defaults ProjectMedia to object-fit: contain", () => {
+    const cssDir = path.join(distDir, "_astro");
+    const externalCss = fs
+      .readdirSync(cssDir)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => fs.readFileSync(path.join(cssDir, f), "utf8"));
+    const inlineCss = ["index.html", "projects/index.html", "projects/zenith/index.html"].flatMap(
+      (rel) => [...readDist(rel).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1])
+    );
+    const builtCss = [...externalCss, ...inlineCss].join("\n");
+
+    assert.match(
+      builtCss,
+      /\.project-media__img(?:\[data-astro-cid-[^\]]+\])?\{[^}]*object-fit:contain/i,
+      "Built CSS should default .project-media__img to object-fit: contain"
+    );
+    assert.match(
+      builtCss,
+      /\.project-media(?:\[data-astro-cid-[^\]]+\])?\{[^}]*background:var\(--surface\)/i,
+      "Built CSS should set var(--surface) canvas backdrop on .project-media"
+    );
+    assert.match(
+      builtCss,
+      /\.work-list \.thumb\{[^}]*aspect-ratio:1\.2\b/i,
+      "Built CSS should set .work-list .thumb to aspect-ratio: 1.2"
+    );
+    assert.doesNotMatch(
+      builtCss,
+      /\.work-list(?:\.archive)? \.thumb\{[^}]*aspect-ratio:(?:2\.05|1\.3|1(?:\.0)?)[;}]/i,
+      "Built CSS must not override .work-list .thumb with non-1.2 aspect ratios"
+    );
+    assert.match(
+      builtCss,
+      /\.gallery-thumb__frame(?:\[data-astro-cid-[^\]]+\])?\{[^}]*aspect-ratio:1\.2\b/i,
+      "Built CSS should set .gallery-thumb__frame to aspect-ratio: 1.2"
+    );
+    assert.doesNotMatch(
+      builtCss,
+      /\.artwork(?:\[data-astro-cid-[^\]]+\])?\{[^}]*aspect-ratio:1\.7\b/i,
+      "Built CSS must not override mobile .artwork to aspect-ratio: 1.7"
+    );
+  });
+
+  it("hides inactive .gallery-slide elements with display: none rather than visibility: hidden in built CSS", () => {
+    const zenith = readDist("projects/zenith/index.html");
+    const cssHrefs = [
+      ...zenith.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi),
+    ].map((m) => m[1]);
+    assert.ok(cssHrefs.length > 0, "Expected /projects/zenith/ to link at least one stylesheet");
+
+    const combinedCss = cssHrefs.map((href) => readDist(href.replace(/^\//, ""))).join("\n");
+
+    const baseSlideRule = combinedCss.match(/\.gallery-slide(?:\[[^\]]+\])?\{([^}]*)\}/);
+    assert.ok(baseSlideRule, "Built CSS missing base .gallery-slide rule");
+    assert.match(
+      baseSlideRule[1],
+      /\bdisplay\s*:\s*none\b/i,
+      `Expected base .gallery-slide rule to set display: none, got: ${baseSlideRule[1]}`
+    );
+    assert.doesNotMatch(
+      baseSlideRule[1],
+      /\bvisibility\s*:\s*hidden\b/i,
+      `Expected base .gallery-slide rule not to use visibility: hidden, got: ${baseSlideRule[1]}`
+    );
+
+    assert.match(
+      combinedCss,
+      /\.gallery-radio(?:\[[^\]]+\])*\[data-slide=["']?0["']?\]:checked\s*~\s*\.gallery-stage(?:\[[^\]]+\])?\s+\.gallery-slide(?:\[[^\]]+\])*\[data-slide=["']?0["']?\][^{]*\{[^}]*\bdisplay\s*:\s*flex\b/i,
+      "Expected active checked .gallery-slide selector to set display: flex"
+    );
+
+    assert.match(
+      combinedCss,
+      /@keyframes\s+gallery-slide-in\b/i,
+      "Expected built CSS to preserve @keyframes gallery-slide-in"
+    );
+    assert.match(
+      combinedCss,
+      /@media\s*\(prefers-reduced-motion\s*:\s*no-preference\)\s*\{[\s\S]*?\.gallery-radio(?:\[[^\]]+\])*\[data-slide=["']?0["']?\]:checked\s*~\s*\.gallery-stage(?:\[[^\]]+\])?\s+\.gallery-slide(?:\[[^\]]+\])*\[data-slide=["']?0["']?\][^{]*\{[^}]*\banimation\s*:\s*gallery-slide-in\b/i,
+      "Expected active .gallery-slide fade-in animation inside prefers-reduced-motion: no-preference"
+    );
   });
 
   it("generates project-specific OG/Twitter JPEG and alt text for projects with images and falls back to /share.jpg otherwise", () => {

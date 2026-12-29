@@ -168,16 +168,19 @@ const hasGallery = gallerySlides.length > 1;
               checked={index === 0}
             />
           ))}
-          <div class="artwork artwork--framed artwork--gallery">
+          <div class="gallery-stage">
             {gallerySlides.map((slide, index) => (
               <figure class="gallery-slide" data-slide={index}>
-                <ProjectMedia
-                  project={project}
-                  image={slide}
-                  priority={index === 0}
-                  widths={[400, 640, 960, 1200]}
-                  sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
-                />
+                <div class="artwork artwork--framed">
+                  <ProjectMedia
+                    project={project}
+                    image={slide}
+                    priority={index === 0}
+                    widths={[400, 640, 960, 1200]}
+                    sizes="(max-width: 800px) calc(100vw - 40px), min(42vw, 520px)"
+                  />
+                </div>
+                {slide.caption && <figcaption class="gallery-caption">{slide.caption}</figcaption>}
               </figure>
             ))}
           </div>
@@ -241,53 +244,49 @@ const hasGallery = gallerySlides.length > 1;
 </Layout>
 <script>
   import { categories } from "../../data/categories";
-  import { readSelectedCategory } from "../../lib/projectFilter";
-  import { resolveActiveCategory } from "../../lib/projectNavigation";
+  import { readProjectFilters } from "../../lib/projectFilter";
+  import { resolveActiveProjectFilters } from "../../lib/projectNavigationResolver";
 
   const article = document.querySelector<HTMLElement>("[data-project-slug]");
+  const slug = article?.dataset.projectSlug;
 
-  if (article) {
-    const {
-      categoryKey,
-      categoryBackHref,
-      categoryBackLabel,
-      categoryPrevHref,
-      categoryPrevTitle,
-      categoryNextHref,
-      categoryNextTitle,
-    } = article.dataset;
+  if (article && slug) {
+    const activeFilters = resolveActiveProjectFilters({
+      search: location.search,
+      referrer: document.referrer,
+      origin: location.origin,
+      storedFilters: readProjectFilters(),
+      categories,
+    });
 
-    if (
-      categoryKey &&
-      categoryBackHref &&
-      categoryBackLabel &&
-      categoryPrevHref &&
-      categoryPrevTitle &&
-      categoryNextHref &&
-      categoryNextTitle
-    ) {
-      const activeCategory = resolveActiveCategory({
-        search: location.search,
-        referrer: document.referrer,
-        origin: location.origin,
-        storedCategory: readSelectedCategory(),
-        categories,
-      });
+    const applyNav = ([backHref, backLabel, prevHref, prevTitle, nextHref, nextTitle]: readonly [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ]) => {
+      const pairs: readonly [string, string, string][] = [
+        ["back", backHref, backLabel],
+        ["prev", prevHref, `Previous project · ${prevTitle}`],
+        ["next", nextHref, `Next project · ${nextTitle}`],
+      ];
+      for (const [key, href, label] of pairs) {
+        article.querySelector(`[data-project-${key}]`)?.setAttribute("href", href);
+        const labelEl = article.querySelector(`[data-project-${key}-label]`);
+        if (labelEl) labelEl.textContent = label;
+      }
+    };
 
-      if (activeCategory === categoryKey) {
-        const backLink = article.querySelector<HTMLAnchorElement>("[data-project-back]");
-        const backLabel = article.querySelector<HTMLElement>("[data-project-back-label]");
-        const prevLink = article.querySelector<HTMLAnchorElement>("[data-project-prev]");
-        const prevLabel = article.querySelector<HTMLElement>("[data-project-prev-label]");
-        const nextLink = article.querySelector<HTMLAnchorElement>("[data-project-next]");
-        const nextLabel = article.querySelector<HTMLElement>("[data-project-next-label]");
-
-        if (backLink) backLink.setAttribute("href", categoryBackHref);
-        if (backLabel) backLabel.textContent = categoryBackLabel;
-        if (prevLink) prevLink.setAttribute("href", categoryPrevHref);
-        if (prevLabel) prevLabel.textContent = `Previous project · ${categoryPrevTitle}`;
-        if (nextLink) nextLink.setAttribute("href", categoryNextHref);
-        if (nextLabel) nextLabel.textContent = `Next project · ${categoryNextTitle}`;
+    if (activeFilters.query || activeFilters.tech) {
+      import("../../lib/queryNav").then((m) => m.default(slug, activeFilters, applyNav));
+    } else if (activeFilters.category === article.dataset.categoryKey) {
+      const vals = (
+        ["BackHref", "BackLabel", "PrevHref", "PrevTitle", "NextHref", "NextTitle"] as const
+      ).map((k) => article.dataset[`category${k}`]);
+      if (vals.every((v): v is string => Boolean(v))) {
+        applyNav(vals as unknown as [string, string, string, string, string, string]);
       }
     }
   }
@@ -372,6 +371,7 @@ const hasGallery = gallerySlides.length > 1;
     color: var(--copy);
   }
   .artwork {
+    width: 100%;
     border-radius: 18px;
     overflow: hidden;
     aspect-ratio: 1.2;
@@ -386,18 +386,22 @@ const hasGallery = gallerySlides.length > 1;
     flex-direction: column;
     gap: 14px;
   }
-  .artwork--gallery {
+  .gallery-stage {
     display: grid;
   }
   .gallery-slide {
+    display: none;
     grid-area: 1 / 1;
     margin: 0;
     width: 100%;
-    height: 100%;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 180ms var(--m-ease, ease);
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gallery-caption {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--muted);
+    text-align: center;
   }
   .gallery-strip {
     display: grid;
@@ -414,7 +418,7 @@ const hasGallery = gallerySlides.length > 1;
   .gallery-thumb__frame {
     display: block;
     width: 100%;
-    aspect-ratio: 1.45;
+    aspect-ratio: 1.2;
     border-radius: 10px;
     overflow: hidden;
     border: 1.5px solid var(--line);
@@ -438,15 +442,31 @@ const hasGallery = gallerySlides.length > 1;
       border-color: var(--muted);
     }
   }
-  .gallery-radio[data-slide="0"]:checked ~ .artwork .gallery-slide[data-slide="0"],
-  .gallery-radio[data-slide="1"]:checked ~ .artwork .gallery-slide[data-slide="1"],
-  .gallery-radio[data-slide="2"]:checked ~ .artwork .gallery-slide[data-slide="2"],
-  .gallery-radio[data-slide="3"]:checked ~ .artwork .gallery-slide[data-slide="3"],
-  .gallery-radio[data-slide="4"]:checked ~ .artwork .gallery-slide[data-slide="4"],
-  .gallery-radio[data-slide="5"]:checked ~ .artwork .gallery-slide[data-slide="5"] {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+  .gallery-radio[data-slide="0"]:checked ~ .gallery-stage .gallery-slide[data-slide="0"],
+  .gallery-radio[data-slide="1"]:checked ~ .gallery-stage .gallery-slide[data-slide="1"],
+  .gallery-radio[data-slide="2"]:checked ~ .gallery-stage .gallery-slide[data-slide="2"],
+  .gallery-radio[data-slide="3"]:checked ~ .gallery-stage .gallery-slide[data-slide="3"],
+  .gallery-radio[data-slide="4"]:checked ~ .gallery-stage .gallery-slide[data-slide="4"],
+  .gallery-radio[data-slide="5"]:checked ~ .gallery-stage .gallery-slide[data-slide="5"] {
+    display: flex;
+  }
+  @keyframes gallery-slide-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-radio[data-slide="0"]:checked ~ .gallery-stage .gallery-slide[data-slide="0"],
+    .gallery-radio[data-slide="1"]:checked ~ .gallery-stage .gallery-slide[data-slide="1"],
+    .gallery-radio[data-slide="2"]:checked ~ .gallery-stage .gallery-slide[data-slide="2"],
+    .gallery-radio[data-slide="3"]:checked ~ .gallery-stage .gallery-slide[data-slide="3"],
+    .gallery-radio[data-slide="4"]:checked ~ .gallery-stage .gallery-slide[data-slide="4"],
+    .gallery-radio[data-slide="5"]:checked ~ .gallery-stage .gallery-slide[data-slide="5"] {
+      animation: gallery-slide-in 180ms var(--m-ease, ease);
+    }
   }
   .gallery-radio[data-slide="0"]:checked
     ~ .gallery-strip
@@ -559,9 +579,6 @@ const hasGallery = gallerySlides.length > 1;
       gap: 40px;
       padding-bottom: 40px;
       margin-bottom: 40px;
-    }
-    .artwork {
-      aspect-ratio: 1.7;
     }
     p {
       font-size: 1rem;
