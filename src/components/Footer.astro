@@ -78,6 +78,7 @@ const projectTitlesJson = JSON.stringify(
                 autocomplete="name"
                 placeholder="Your name"
               />
+              <p id="contact-name-error" class="field-error" data-field-error="name" hidden></p>
             </div>
             <div class="form-field">
               <label for="contact-email">Email</label>
@@ -89,6 +90,7 @@ const projectTitlesJson = JSON.stringify(
                 autocomplete="email"
                 placeholder="you@example.com"
               />
+              <p id="contact-email-error" class="field-error" data-field-error="email" hidden></p>
             </div>
           </div>
 
@@ -101,6 +103,7 @@ const projectTitlesJson = JSON.stringify(
               required
               placeholder="Project inquiry, role, or general question"
             />
+            <p id="contact-topic-error" class="field-error" data-field-error="topic" hidden></p>
           </div>
 
           <div class="form-field">
@@ -112,6 +115,7 @@ const projectTitlesJson = JSON.stringify(
               required
               placeholder="Tell me about your project, role, or timeline..."
             ></textarea>
+            <p id="contact-message-error" class="field-error" data-field-error="message" hidden></p>
           </div>
 
           <div class="form-actions">
@@ -387,6 +391,15 @@ const projectTitlesJson = JSON.stringify(
   .form-field input[aria-invalid="true"],
   .form-field textarea[aria-invalid="true"] {
     border-color: #f87171;
+  }
+  .field-error {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #fca5a5;
+  }
+  .field-error[hidden] {
+    display: none;
   }
   .form-actions {
     display: flex;
