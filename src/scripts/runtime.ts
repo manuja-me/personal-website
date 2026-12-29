@@ -295,6 +295,30 @@ function initLazyContactForm() {
   }
 }
 
+/* ---------------------------------------------------------------- copy email */
+function initCopyEmail() {
+  const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
+  const copyStatus = document.querySelector<HTMLElement>(".copy-status");
+  if (copy && copyStatus && navigator.clipboard) {
+    copy.hidden = false;
+    let timer: number;
+    copy.addEventListener("click", async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(copy.dataset.email!);
+        copy.classList.add("copied");
+        copyStatus.textContent = "Email address copied";
+      } catch {
+        copyStatus.textContent = "Select the email address to copy it manually.";
+      }
+      timer = window.setTimeout(() => {
+        copy.classList.remove("copied");
+        copyStatus.textContent = "";
+      }, 2500);
+    });
+  }
+}
+
 /* ---------------------------------------------------------------- start */
 function init() {
   const html = document.documentElement;
@@ -311,6 +335,7 @@ function init() {
     }
   }
   initWordHighlight();
+  initCopyEmail();
   initLazyContactForm();
 }
 
