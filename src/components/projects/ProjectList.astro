@@ -220,10 +220,10 @@ const rows = await Promise.all(
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    margin-top: 10px;
   }
   .work-list .stack {
     gap: 6px;
+    margin-top: 10px;
   }
   .work-list .action-link,
   .work-list .priv {
@@ -253,10 +253,14 @@ const rows = await Promise.all(
     position: relative;
     z-index: 1;
     gap: 16px;
+    margin-top: 6px;
     width: fit-content;
     font: 500 0.8125rem/1.4 var(--font-text);
   }
   .work-list .action-link {
+    min-height: 28px;
+    min-width: 24px;
+    padding: 4px 0;
     gap: 4px;
     color: var(--ink);
     transition: color var(--t);

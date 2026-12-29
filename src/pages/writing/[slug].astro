@@ -304,6 +304,8 @@ const relatedProject = post.data.relatedProject
     color: var(--ink);
     padding: 0.15em 0.38em;
     border-radius: 5px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .prose :global(pre) {
     font-family: var(--font-mono);
@@ -321,6 +323,8 @@ const relatedProject = post.data.relatedProject
     padding: 0;
     border-radius: 0;
     font-size: inherit;
+    overflow-wrap: normal;
+    word-break: normal;
   }
   .prose :global(.code-block) {
     margin-block: 1.6em;
