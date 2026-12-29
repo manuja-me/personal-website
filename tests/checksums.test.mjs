@@ -3,25 +3,10 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { distDir, walkFiles } from "./helpers/dist.mjs";
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
 const manifestRelPath = ".well-known/checksums.sha256";
 const manifestPath = path.join(distDir, manifestRelPath);
-
-function walkAllFiles(dir) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...walkAllFiles(full));
-    } else if (entry.isFile()) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 function compareCodePoints(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -71,7 +56,7 @@ describe("SHA-256 checksum manifest contract (dist/.well-known/checksums.sha256)
       "Checksum manifest entries must be sorted deterministically by POSIX relative path"
     );
 
-    const actualPaths = walkAllFiles(distDir)
+    const actualPaths = walkFiles(distDir)
       .map((fullPath) => path.relative(distDir, fullPath).split(path.sep).join("/"))
       .filter((relPath) => relPath !== manifestRelPath)
       .sort(compareCodePoints);
