@@ -1,6 +1,6 @@
 # Manuja Medhankara
 
-An Astro portfolio with a static project archive. Use Node 22.12 or later.
+An Astro portfolio with a static project archive. Use Node.js 22.22.3 or later (see `.nvmrc`).
 
 ```sh
 npm ci
