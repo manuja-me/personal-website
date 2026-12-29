@@ -2,19 +2,21 @@
 import { ArrowRight, ArrowUp, ArrowUpRight, Copy, Check } from "@lucide/astro";
 import Socials from "./Socials.astro";
 import { siteConfig as site } from "../data/site";
-import { projects } from "../data/projects";
+import type { Project } from "../data/projects";
 import { isValidHttpsEndpoint } from "../lib/contactForm";
 
 interface Props {
   compact: boolean;
+  project?: Project;
 }
-const { compact } = Astro.props;
+const { compact, project } = Astro.props;
 
 const rawEndpoint = String(import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT ?? "").trim();
 const contactEndpoint = isValidHttpsEndpoint(rawEndpoint) ? rawEndpoint : "";
-const projectTitlesJson = JSON.stringify(
-  Object.fromEntries(projects.map((project) => [project.slug, project.title]))
-);
+const projectTitlesJson =
+  project && !project.site && !project.source
+    ? JSON.stringify({ [project.slug]: project.title })
+    : undefined;
 ---
 
 <footer class:list={["ground-inverse", { closing: !compact, compact }]} id="contact">
@@ -78,6 +80,7 @@ const projectTitlesJson = JSON.stringify(
                 autocomplete="name"
                 placeholder="Your name"
               />
+              <p id="contact-name-error" class="field-error" data-field-error="name" hidden></p>
             </div>
             <div class="form-field">
               <label for="contact-email">Email</label>
@@ -89,6 +92,7 @@ const projectTitlesJson = JSON.stringify(
                 autocomplete="email"
                 placeholder="you@example.com"
               />
+              <p id="contact-email-error" class="field-error" data-field-error="email" hidden></p>
             </div>
           </div>
 
@@ -101,6 +105,7 @@ const projectTitlesJson = JSON.stringify(
               required
               placeholder="Project inquiry, role, or general question"
             />
+            <p id="contact-topic-error" class="field-error" data-field-error="topic" hidden></p>
           </div>
 
           <div class="form-field">
@@ -112,6 +117,7 @@ const projectTitlesJson = JSON.stringify(
               required
               placeholder="Tell me about your project, role, or timeline..."
             ></textarea>
+            <p id="contact-message-error" class="field-error" data-field-error="message" hidden></p>
           </div>
 
           <div class="form-actions">
@@ -164,8 +170,6 @@ const projectTitlesJson = JSON.stringify(
   </div>
 </footer>
 <script>
-  import { initContactForm } from "../lib/contactForm";
-
   const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
   const copyStatus = document.querySelector<HTMLElement>(".copy-status");
   if (copy && copyStatus && navigator.clipboard) {
@@ -185,11 +189,6 @@ const projectTitlesJson = JSON.stringify(
         copyStatus.textContent = "";
       }, 2500);
     });
-  }
-
-  const form = document.querySelector<HTMLFormElement>("#contact-form");
-  if (form) {
-    initContactForm(form);
   }
 </script>
 <style>
@@ -276,7 +275,7 @@ const projectTitlesJson = JSON.stringify(
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border: 1px solid #2e2e32;
+    border: 1px solid var(--control-border, #71717a);
     background: #18181b;
     color: #a1a1aa;
     border-radius: 50%;
@@ -312,7 +311,7 @@ const projectTitlesJson = JSON.stringify(
   .copy-status {
     min-height: 24px;
     padding-top: 8px;
-    font-size: 13px;
+    font-size: var(--t-label);
     color: #a1a1aa;
     opacity: 0;
     transition: opacity 150ms var(--m-ease, ease);
@@ -351,7 +350,7 @@ const projectTitlesJson = JSON.stringify(
     gap: 8px;
   }
   .form-field label {
-    font-size: 14px;
+    font-size: var(--t-small);
     font-weight: 500;
     color: #f4f4f5;
   }
@@ -359,12 +358,12 @@ const projectTitlesJson = JSON.stringify(
   .form-field textarea {
     width: 100%;
     border-radius: 8px;
-    border: 1px solid #2b2b2f;
+    border: 1px solid var(--control-border, #71717a);
     background: #161618;
     color: #ffffff;
     padding: 12px 15px;
     font: inherit;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     line-height: 1.5;
     transition:
       border-color 150ms var(--m-ease, ease),
@@ -388,6 +387,15 @@ const projectTitlesJson = JSON.stringify(
   .form-field textarea[aria-invalid="true"] {
     border-color: #f87171;
   }
+  .field-error {
+    margin: 0;
+    font-size: var(--t-label);
+    line-height: 1.4;
+    color: #fca5a5;
+  }
+  .field-error[hidden] {
+    display: none;
+  }
   .form-actions {
     display: flex;
     align-items: center;
@@ -400,12 +408,12 @@ const projectTitlesJson = JSON.stringify(
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 46px;
-    padding: 0 24px;
+    min-height: 46px;
+    padding: 0.625rem 24px;
     border-radius: 999px;
     background: #6e8eff;
     color: #0b0d14;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     font-weight: 500;
     transition:
       background-color 150ms var(--m-ease, ease),
@@ -423,7 +431,7 @@ const projectTitlesJson = JSON.stringify(
     cursor: wait;
   }
   .form-status {
-    font-size: 14px;
+    font-size: var(--t-small);
     line-height: 1.45;
     color: #a1a1aa;
     min-height: 21px;
@@ -441,7 +449,7 @@ const projectTitlesJson = JSON.stringify(
     text-underline-offset: 3px;
   }
   .noscript-note {
-    font-size: 13.5px;
+    font-size: var(--t-small);
     color: #a1a1aa;
   }
 
@@ -455,7 +463,7 @@ const projectTitlesJson = JSON.stringify(
     }
     .email-row button:hover {
       background: #222226;
-      border-color: #52525b;
+      border-color: #a1a1aa;
       color: #ffffff;
     }
     .submit-btn:hover:not(:disabled) {
