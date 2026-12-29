@@ -1,6 +1,6 @@
 # Agent Guidelines
 
-This repository is an Astro static portfolio site. Use Node.js 22 (22.12 or later).
+This repository is an Astro static portfolio site. Use Node.js 22.22.3 or later (pinned in `.nvmrc`).
 
 ## Pre-Commit Hooks
 
