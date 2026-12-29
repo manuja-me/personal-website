@@ -296,4 +296,80 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
     assert.match(portfolio, /href="https:\/\/github\.com\/manuja-me\/personal-website"/i);
     assert.doesNotMatch(portfolio, />Live\b/);
   });
+
+  it("enforces WCAG 2.5.8 minimum target size (>=24x24px) and spacing on .work-list .action-link across / and /projects/", () => {
+    const collectPageCss = (rel) => {
+      const html = readDist(rel);
+      const chunks = [];
+      for (const match of html.matchAll(
+        /<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>|<link\b[^>]*href="([^"]+)"[^>]*rel="stylesheet"[^>]*>/gi
+      )) {
+        const href = match[1] || match[2];
+        if (!href || !href.startsWith("/")) continue;
+        const cssPath = path.join(distDir, href.replace(/^\/+/, ""));
+        if (fs.existsSync(cssPath)) {
+          chunks.push(fs.readFileSync(cssPath, "utf8"));
+        }
+      }
+      for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+        chunks.push(match[1]);
+      }
+      return chunks.join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+    };
+
+    const getDeclarationsForSelector = (css, targetSelector) => {
+      const declarations = new Map();
+      const normalize = (s) => s.replace(/\s+/g, " ").trim();
+      const normalizedTarget = normalize(targetSelector);
+      for (const match of css.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
+        const selectors = match[1].split(",").map(normalize);
+        if (!selectors.includes(normalizedTarget)) continue;
+        for (const decl of match[2].split(";")) {
+          const idx = decl.indexOf(":");
+          if (idx === -1) continue;
+          const prop = decl.slice(0, idx).trim().toLowerCase();
+          const val = decl.slice(idx + 1).trim();
+          if (prop && val) declarations.set(prop, val);
+        }
+      }
+      return declarations;
+    };
+
+    const parsePx = (value, label) => {
+      assert.ok(value, `missing CSS declaration for ${label}`);
+      const m = value.match(/^(\d+(?:\.\d+)?)px$/i);
+      assert.ok(m, `expected pixel value for ${label}, got "${value}"`);
+      return Number.parseFloat(m[1]);
+    };
+
+    for (const rel of ["index.html", "projects/index.html"]) {
+      const css = collectPageCss(rel);
+      const actionLinkDecls = getDeclarationsForSelector(css, ".work-list .action-link");
+      const minHeight = parsePx(
+        actionLinkDecls.get("min-height"),
+        `dist/${rel} .work-list .action-link min-height`
+      );
+      const minWidth = parsePx(
+        actionLinkDecls.get("min-width"),
+        `dist/${rel} .work-list .action-link min-width`
+      );
+      assert.ok(
+        minHeight >= 24,
+        `dist/${rel} .work-list .action-link min-height (${minHeight}px) must be >= 24px`
+      );
+      assert.ok(
+        minWidth >= 24,
+        `dist/${rel} .work-list .action-link min-width (${minWidth}px) must be >= 24px`
+      );
+
+      const actionsDecls = getDeclarationsForSelector(css, ".work-list .actions");
+      const gap = parsePx(actionsDecls.get("gap"), `dist/${rel} .work-list .actions gap`);
+      assert.ok(gap >= 16, `dist/${rel} .work-list .actions gap (${gap}px) must be >= 16px`);
+      assert.equal(
+        actionsDecls.get("align-items"),
+        "center",
+        `dist/${rel} .work-list .actions should keep align-items: center`
+      );
+    }
+  });
 });

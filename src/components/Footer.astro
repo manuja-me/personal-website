@@ -271,7 +271,7 @@ const projectTitlesJson =
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border: 1px solid #2e2e32;
+    border: 1px solid var(--control-border, #71717a);
     background: #18181b;
     color: #a1a1aa;
     border-radius: 50%;
@@ -307,7 +307,7 @@ const projectTitlesJson =
   .copy-status {
     min-height: 24px;
     padding-top: 8px;
-    font-size: 13px;
+    font-size: var(--t-label);
     color: #a1a1aa;
     opacity: 0;
     transition: opacity 150ms var(--m-ease, ease);
@@ -346,7 +346,7 @@ const projectTitlesJson =
     gap: 8px;
   }
   .form-field label {
-    font-size: 14px;
+    font-size: var(--t-small);
     font-weight: 500;
     color: #f4f4f5;
   }
@@ -354,12 +354,12 @@ const projectTitlesJson =
   .form-field textarea {
     width: 100%;
     border-radius: 8px;
-    border: 1px solid #2b2b2f;
+    border: 1px solid var(--control-border, #71717a);
     background: #161618;
     color: #ffffff;
     padding: 12px 15px;
     font: inherit;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     line-height: 1.5;
     transition:
       border-color 150ms var(--m-ease, ease),
@@ -395,12 +395,12 @@ const projectTitlesJson =
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 46px;
-    padding: 0 24px;
+    min-height: 46px;
+    padding: 0.625rem 24px;
     border-radius: 999px;
     background: #6e8eff;
     color: #0b0d14;
-    font-size: 14.5px;
+    font-size: var(--t-control);
     font-weight: 500;
     transition:
       background-color 150ms var(--m-ease, ease),
@@ -418,7 +418,7 @@ const projectTitlesJson =
     cursor: wait;
   }
   .form-status {
-    font-size: 14px;
+    font-size: var(--t-small);
     line-height: 1.45;
     color: #a1a1aa;
     min-height: 21px;
@@ -436,7 +436,7 @@ const projectTitlesJson =
     text-underline-offset: 3px;
   }
   .noscript-note {
-    font-size: 13.5px;
+    font-size: var(--t-small);
     color: #a1a1aa;
   }
 
@@ -450,7 +450,7 @@ const projectTitlesJson =
     }
     .email-row button:hover {
       background: #222226;
-      border-color: #52525b;
+      border-color: #a1a1aa;
       color: #ffffff;
     }
     .submit-btn:hover:not(:disabled) {

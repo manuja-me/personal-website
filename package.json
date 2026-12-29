@@ -37,7 +37,6 @@
     "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "purgecss": "^9.1.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.77.0"
   }
