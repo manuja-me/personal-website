@@ -6,6 +6,7 @@ import { categories, projectPath, projects } from "../../data/projects";
 import {
   formatIsoDate,
   formatWritingDate,
+  getAdjacentWriting,
   getPublishedWriting,
   writingPath,
   type WritingEntry,
@@ -17,17 +18,18 @@ export async function getStaticPaths() {
     params: { slug: post.id },
     props: {
       post,
-      next: articles.length > 1 ? articles[(index + 1) % articles.length] : null,
+      ...getAdjacentWriting(articles, index),
     },
   }));
 }
 
 interface Props {
   post: WritingEntry;
+  prev: WritingEntry | null;
   next: WritingEntry | null;
 }
 
-const { post, next } = Astro.props;
+const { post, prev, next } = Astro.props;
 const { Content } = await render(post);
 const categoryLabel = categories[post.data.category];
 const relatedProject = post.data.relatedProject
@@ -81,20 +83,34 @@ const relatedProject = post.data.relatedProject
       <Content />
     </div>
 
-    <nav class="article-nav" aria-label="Article navigation" data-reveal>
-      {relatedProject && (
-        <a class="inline-link m-link" href={projectPath(relatedProject)}>
-          Related project · {relatedProject.title}{" "}
-          <ArrowRight size={18} aria-hidden="true" focusable="false" />
-        </a>
-      )}
-      {next && (
-        <a class="inline-link m-link" href={writingPath(next)}>
-          Next article · {next.data.title}{" "}
-          <ArrowRight size={18} aria-hidden="true" focusable="false" />
-        </a>
-      )}
-    </nav>
+    {(relatedProject || prev || next) && (
+      <nav class="article-nav" aria-label="Article navigation" data-reveal>
+        {relatedProject && (
+          <div class="article-nav__related">
+            <a class="inline-link m-link" href={projectPath(relatedProject)}>
+              <span>Related project · {relatedProject.title}</span>
+              <ArrowRight size={18} aria-hidden="true" focusable="false" />
+            </a>
+          </div>
+        )}
+        {(prev || next) && (
+          <div class="article-nav__pager">
+            {prev && (
+              <a class="inline-link inline-link--back m-link" href={writingPath(prev)}>
+                <ArrowLeft size={18} aria-hidden="true" focusable="false" />
+                <span>Previous article · {prev.data.title}</span>
+              </a>
+            )}
+            {next && (
+              <a class="inline-link m-link article-nav__next" href={writingPath(next)}>
+                <span>Next article · {next.data.title}</span>
+                <ArrowRight size={18} aria-hidden="true" focusable="false" />
+              </a>
+            )}
+          </div>
+        )}
+      </nav>
+    )}
   </article>
 </Layout>
 
@@ -219,12 +235,24 @@ const relatedProject = post.data.relatedProject
   }
   .article-nav {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 16px 32px;
+    flex-direction: column;
+    gap: 20px;
     margin-top: 56px;
     padding-top: 32px;
     border-top: 1px solid var(--line-strong);
+  }
+  .article-nav :global(svg) {
+    flex-shrink: 0;
+  }
+  .article-nav__pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 32px;
+  }
+  .article-nav__next {
+    justify-self: end;
+    text-align: right;
   }
   @media (max-width: 639px) {
     .article-header {
@@ -235,10 +263,16 @@ const relatedProject = post.data.relatedProject
       font-size: var(--t-body);
     }
     .article-nav {
-      flex-direction: column;
-      align-items: flex-start;
+      gap: 16px;
       margin-top: 40px;
       padding-top: 24px;
+    }
+    .article-nav__pager {
+      grid-template-columns: 1fr;
+    }
+    .article-nav__next {
+      justify-self: start;
+      text-align: left;
     }
   }
 </style>
