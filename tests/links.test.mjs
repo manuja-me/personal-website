@@ -2,25 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
-
-function getNavLinks(html) {
-  const links = new Map();
-  const re = /<a\b[^>]*data-section="([^"]+)"[^>]*>/gi;
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    const href = m[0].match(/\bhref="([^"]+)"/i)?.[1];
-    links.set(m[1], href);
-  }
-  return links;
-}
+import { distDir, getNavLinks, readDist, walkFiles } from "./helpers/dist.mjs";
 
 function extractBtnRow(html) {
   const match = html.match(/<div\s+class="btn-row"[^>]*>([\s\S]*?)<\/div>/i);
@@ -42,20 +24,20 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
 
   it("routes navbar Contact to local #contact on inner pages while keeping homepage links unchanged", () => {
     const homeLinks = getNavLinks(readDist("index.html"));
-    assert.equal(homeLinks.get("hero"), "#hero");
-    assert.equal(homeLinks.get("projects"), "#projects");
-    assert.equal(homeLinks.get("writing"), "/writing/");
-    assert.equal(homeLinks.get("about"), "#about");
-    assert.equal(homeLinks.get("contact"), "#contact");
+    assert.equal(homeLinks.get("hero")?.href, "#hero");
+    assert.equal(homeLinks.get("projects")?.href, "#projects");
+    assert.equal(homeLinks.get("writing")?.href, "/writing/");
+    assert.equal(homeLinks.get("about")?.href, "#about");
+    assert.equal(homeLinks.get("contact")?.href, "#contact");
 
     for (const rel of innerPages) {
       const html = readDist(rel);
       const navLinks = getNavLinks(html);
-      assert.equal(navLinks.get("hero"), "/", `${rel}: hero link`);
-      assert.equal(navLinks.get("projects"), "/projects/", `${rel}: projects link`);
-      assert.equal(navLinks.get("writing"), "/writing/", `${rel}: writing link`);
-      assert.equal(navLinks.get("about"), "/#about", `${rel}: about link`);
-      assert.equal(navLinks.get("contact"), "#contact", `${rel}: contact link`);
+      assert.equal(navLinks.get("hero")?.href, "/", `${rel}: hero link`);
+      assert.equal(navLinks.get("projects")?.href, "/projects/", `${rel}: projects link`);
+      assert.equal(navLinks.get("writing")?.href, "/writing/", `${rel}: writing link`);
+      assert.equal(navLinks.get("about")?.href, "/#about", `${rel}: about link`);
+      assert.equal(navLinks.get("contact")?.href, "#contact", `${rel}: contact link`);
       assert.match(html, /<footer\b[^>]*\bid="contact"/i, `${rel}: missing footer#contact`);
     }
   });
@@ -145,16 +127,6 @@ describe("Inner-page contact links and project detail CTAs (dist/)", () => {
   });
 
   it("includes sr-only new-tab and PDF warnings on every target=_blank link and preserves .sr-only in built CSS", () => {
-    const walkFiles = (dir, ext) => {
-      const out = [];
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) out.push(...walkFiles(full, ext));
-        else if (entry.name.endsWith(ext)) out.push(full);
-      }
-      return out;
-    };
-
     const htmlFiles = walkFiles(distDir, ".html");
     assert.ok(htmlFiles.length > 0, "expected built HTML files in dist/");
 

@@ -7,10 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import zlib from "node:zlib";
-import { fileURLToPath } from "node:url";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
+import { distDir, readDist, rootDir, walkFiles } from "./helpers/dist.mjs";
 
 const htmlTargets = [
   "index.html",
@@ -20,20 +17,6 @@ const htmlTargets = [
   "writing/reverse-engineering-asus-fan-curves-linux/index.html",
   "404.html",
 ];
-
-function walkFiles(dir, ext) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walkFiles(full, ext));
-    else if (entry.name.endsWith(ext)) out.push(full);
-  }
-  return out;
-}
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
 
 function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
