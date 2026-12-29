@@ -74,14 +74,14 @@ import { usesCategories, usesPage } from "../data/uses";
   }
   .uses-hero__lead {
     color: var(--copy);
-    font-size: clamp(17px, 1.45vw, 20px);
+    font-size: var(--t-section-lead);
     line-height: 1.55;
     max-width: 56ch;
   }
   .uses-hero__crosslink {
     color: var(--accent);
     flex-shrink: 0;
-    font-size: 15px;
+    font-size: var(--t-sub);
   }
   .uses-sections {
     display: flex;
@@ -102,7 +102,7 @@ import { usesCategories, usesPage } from "../data/uses";
     grid-column: span 4;
   }
   .uses-group h2 {
-    font-size: clamp(26px, 2.3vw, 34px);
+    font-size: var(--t-section-h2);
     line-height: 1.2;
     letter-spacing: -0.025em;
   }
@@ -124,7 +124,7 @@ import { usesCategories, usesPage } from "../data/uses";
     gap: 12px 20px;
     flex-wrap: wrap;
     font-weight: 500;
-    font-size: 18px;
+    font-size: var(--t-item);
     line-height: 1.4;
     letter-spacing: -0.015em;
     color: var(--ink);
@@ -133,7 +133,7 @@ import { usesCategories, usesPage } from "../data/uses";
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
+    font-size: var(--t-small);
     font-weight: 500;
     color: var(--accent);
     min-height: 32px;
@@ -153,7 +153,7 @@ import { usesCategories, usesPage } from "../data/uses";
   .uses-row dd {
     margin: 6px 0 0;
     color: var(--copy);
-    font-size: 16px;
+    font-size: var(--t-body);
     line-height: 1.6;
     max-width: 62ch;
   }
@@ -182,16 +182,16 @@ import { usesCategories, usesPage } from "../data/uses";
       padding-block: 28px;
     }
     .uses-group h2 {
-      font-size: 24px;
+      font-size: var(--t-subheading);
     }
     .uses-row {
       padding-block: 16px;
     }
     .uses-row dt {
-      font-size: 16px;
+      font-size: var(--t-body);
     }
     .uses-row dd {
-      font-size: 15px;
+      font-size: var(--t-sub);
       line-height: 1.55;
     }
   }

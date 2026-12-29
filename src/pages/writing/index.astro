@@ -97,10 +97,10 @@ const writingItems = articles.map((post) => ({
     margin-bottom: 56px;
   }
   .rss-pill {
-    height: 44px;
-    padding-inline: 18px;
+    min-height: 44px;
+    padding: 0.5rem 18px;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--t-small);
     font-weight: 500;
     color: var(--copy);
     flex-shrink: 0;
@@ -115,7 +115,7 @@ const writingItems = articles.map((post) => ({
   }
   .section-eyebrow {
     font-family: var(--font-text);
-    font-size: 12px;
+    font-size: var(--t-micro);
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.08em;
@@ -144,14 +144,14 @@ const writingItems = articles.map((post) => ({
     padding: 28px;
   }
   .card-meta {
-    font-size: 13px;
+    font-size: var(--t-label);
     line-height: 1.4;
     color: var(--muted);
     margin-bottom: 12px;
   }
   .featured-card h3 {
     font-family: var(--font-display);
-    font-size: clamp(22px, 2vw, 28px);
+    font-size: var(--t-card-heading);
     line-height: 1.22;
     letter-spacing: -0.025em;
     color: var(--ink);
@@ -159,7 +159,7 @@ const writingItems = articles.map((post) => ({
     transition: color var(--m-out, 120ms) var(--m-ease, ease);
   }
   .card-excerpt {
-    font-size: 15px;
+    font-size: var(--t-sub);
     line-height: 1.6;
     color: var(--copy);
   }
@@ -181,13 +181,13 @@ const writingItems = articles.map((post) => ({
     padding-block: 28px;
   }
   .article-link time {
-    font-size: 14px;
+    font-size: var(--t-small);
     line-height: 1.5;
     color: var(--muted);
   }
   .article-body h3 {
     font-family: var(--font-display);
-    font-size: clamp(22px, 2vw, 28px);
+    font-size: var(--t-card-heading);
     line-height: 1.22;
     letter-spacing: -0.025em;
     color: var(--ink);
@@ -195,7 +195,7 @@ const writingItems = articles.map((post) => ({
     transition: color var(--m-out, 120ms) var(--m-ease, ease);
   }
   .article-body p {
-    font-size: 15px;
+    font-size: var(--t-sub);
     line-height: 1.6;
     color: var(--copy);
     max-width: 60ch;
