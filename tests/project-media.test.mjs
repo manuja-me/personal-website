@@ -142,6 +142,58 @@ describe("Project screenshots, Picture optimization, SVG fallback, and OG metada
       baselineScriptSrcs,
       `Expected /projects/zenith/ to match baseline project detail scripts (zero gallery JS), found: ${scriptSrcs.join(", ")}`
     );
+
+    const figcaptions = [...zenith.matchAll(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/gi)].map(
+      (m) => m[1].trim()
+    );
+    assert.deepEqual(
+      figcaptions,
+      ["52-week consistency heatmap", "Daily planner schedule", "6-digit PIN lock screen"],
+      "Expected all three Zenith gallery captions to render as <figcaption> elements"
+    );
+  });
+
+  it("aligns project media containers to 1.2 aspect ratio and defaults ProjectMedia to object-fit: contain", () => {
+    const cssDir = path.join(distDir, "_astro");
+    const externalCss = fs
+      .readdirSync(cssDir)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => fs.readFileSync(path.join(cssDir, f), "utf8"));
+    const inlineCss = ["index.html", "projects/index.html", "projects/zenith/index.html"].flatMap(
+      (rel) => [...readDist(rel).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1])
+    );
+    const builtCss = [...externalCss, ...inlineCss].join("\n");
+
+    assert.match(
+      builtCss,
+      /\.project-media__img(?:\[data-astro-cid-[^\]]+\])?\{[^}]*object-fit:contain/i,
+      "Built CSS should default .project-media__img to object-fit: contain"
+    );
+    assert.match(
+      builtCss,
+      /\.project-media(?:\[data-astro-cid-[^\]]+\])?\{[^}]*background:var\(--surface\)/i,
+      "Built CSS should set var(--surface) canvas backdrop on .project-media"
+    );
+    assert.match(
+      builtCss,
+      /\.work-list \.thumb\{[^}]*aspect-ratio:1\.2\b/i,
+      "Built CSS should set .work-list .thumb to aspect-ratio: 1.2"
+    );
+    assert.doesNotMatch(
+      builtCss,
+      /\.work-list(?:\.archive)? \.thumb\{[^}]*aspect-ratio:(?:2\.05|1\.3|1(?:\.0)?)[;}]/i,
+      "Built CSS must not override .work-list .thumb with non-1.2 aspect ratios"
+    );
+    assert.match(
+      builtCss,
+      /\.gallery-thumb__frame(?:\[data-astro-cid-[^\]]+\])?\{[^}]*aspect-ratio:1\.2\b/i,
+      "Built CSS should set .gallery-thumb__frame to aspect-ratio: 1.2"
+    );
+    assert.doesNotMatch(
+      builtCss,
+      /\.artwork(?:\[data-astro-cid-[^\]]+\])?\{[^}]*aspect-ratio:1\.7\b/i,
+      "Built CSS must not override mobile .artwork to aspect-ratio: 1.7"
+    );
   });
 
   it("generates project-specific OG/Twitter JPEG and alt text for projects with images and falls back to /share.jpg otherwise", () => {
