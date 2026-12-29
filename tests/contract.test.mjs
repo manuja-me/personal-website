@@ -805,13 +805,38 @@ describe("Writing archive and RSS feed contract (dist/)", () => {
     const indexHtml = fs.readFileSync(writingIndexPath, "utf8");
     assert.match(indexHtml, /<h1\b[^>]*>[\s\S]*?Writing/i, "writing index missing Writing heading");
     assert.match(indexHtml, /href="\/rss\.xml"/i, "writing index missing RSS feed link");
-    assert.match(indexHtml, /Featured/i, "writing index missing Featured section");
+    assert.doesNotMatch(
+      indexHtml,
+      /id="featured-heading"/i,
+      "writing index should omit Featured section when 4 or fewer articles exist"
+    );
     assert.match(indexHtml, /All articles/i, "writing index missing All articles section");
     assert.match(
       indexHtml,
       /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
       "writing index navbar link missing aria-current='page'"
     );
+
+    const rowLinks = [...indexHtml.matchAll(/<a\b[^>]*class="[^"]*\barticle-link\b[^"]*"[^>]*>/gi)];
+    assert.equal(
+      rowLinks.length,
+      expectedSlugs.length,
+      `writing index should render ${expectedSlugs.length} article rows with no duplicates`
+    );
+    for (const slug of expectedSlugs) {
+      const slugLinks = [...indexHtml.matchAll(new RegExp(`href="/writing/${slug}/"`, "g"))];
+      assert.equal(
+        slugLinks.length,
+        1,
+        `writing index should link to /writing/${slug}/ exactly once (found ${slugLinks.length})`
+      );
+    }
+    assert.match(
+      indexHtml,
+      /Linux &amp; systems · 8 min read/,
+      "writing index missing row metadata"
+    );
+    assert.match(indexHtml, /Security · 6 min read/, "writing index missing row metadata");
 
     for (const slug of expectedSlugs) {
       const articlePath = path.join(distDir, "writing", slug, "index.html");
@@ -832,6 +857,60 @@ describe("Writing archive and RSS feed contract (dist/)", () => {
         /<a\b[^>]*data-section="writing"[^>]*aria-current="page"/i,
         `dist/writing/${slug}/index.html navbar link missing aria-current='page'`
       );
+      assert.match(
+        articleHtml,
+        /Previous article · /i,
+        `dist/writing/${slug}/index.html missing Previous article link`
+      );
+      assert.match(
+        articleHtml,
+        /Next article · /i,
+        `dist/writing/${slug}/index.html missing Next article link`
+      );
+      assert.match(
+        articleHtml,
+        /Related project · /i,
+        `dist/writing/${slug}/index.html missing Related project link`
+      );
+    }
+  });
+
+  it("renders inline related article backlinks on matching project detail pages", () => {
+    const expectations = [
+      {
+        projectSlug: "g-helper-linux",
+        articleHref: "/writing/reverse-engineering-asus-fan-curves-linux/",
+      },
+      {
+        projectSlug: "vulnradar",
+        articleHref: "/writing/auditing-tls-http-security-headers-rust/",
+      },
+      {
+        projectSlug: "linux-configs",
+        articleHref: "/writing/reproducible-nixos-flakes-hardened-workstations/",
+        extraHref: "/uses/",
+      },
+    ];
+
+    for (const { projectSlug, articleHref, extraHref } of expectations) {
+      const html = readDist(`projects/${projectSlug}/index.html`);
+      assert.match(
+        html,
+        new RegExp(`href="${articleHref.replace(/\//g, "\\/")}"`),
+        `dist/projects/${projectSlug}/index.html missing inline link to ${articleHref}`
+      );
+      assert.match(
+        html,
+        /Related article · /,
+        `dist/projects/${projectSlug}/index.html missing Related article label`
+      );
+      if (extraHref) {
+        assert.match(
+          html,
+          new RegExp(`href="${extraHref.replace(/\//g, "\\/")}"`),
+          `dist/projects/${projectSlug}/index.html missing preserved manual link to ${extraHref}`
+        );
+      }
     }
   });
 

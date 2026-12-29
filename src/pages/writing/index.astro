@@ -9,11 +9,13 @@ import {
   formatWritingDate,
   formatWritingMonthYear,
   getPublishedWriting,
+  partitionWritingArchive,
   writingPath,
 } from "../../lib/writing";
 
 const articles = await getPublishedWriting();
-const featuredArticles = articles.filter((post) => post.data.featured);
+const { showFeatured, featuredArticles, listArticles, listHeading } =
+  partitionWritingArchive(articles);
 const writingItems = articles.map((post) => ({
   title: post.data.title,
   url: site.url + writingPath(post),
@@ -40,7 +42,7 @@ const writingItems = articles.map((post) => ({
       </a>
     </header>
 
-    {featuredArticles.length > 0 && (
+    {showFeatured && (
       <section class="featured-section" aria-labelledby="featured-heading">
         <h2 id="featured-heading" class="section-eyebrow" data-reveal>
           Featured
@@ -62,33 +64,40 @@ const writingItems = articles.map((post) => ({
       </section>
     )}
 
-    <section class="archive-section" aria-labelledby="all-articles-heading">
-      <h2 id="all-articles-heading" class="section-eyebrow" data-reveal>
-        All articles
-      </h2>
-      <div class="article-list">
-        {articles.map((post) => (
-          <article class="article-row" data-reveal>
-            <a class="article-link" href={writingPath(post)}>
-              <time datetime={formatIsoDate(post.data.publishedAt)}>
-                {formatWritingDate(post.data.publishedAt)}
-              </time>
-              <div class="article-body">
-                <h3>{post.data.title}</h3>
-                <p>{post.data.description}</p>
-              </div>
-              <ArrowUpRight
-                size={20}
-                stroke-width={1.6}
-                class="row-arrow"
-                aria-hidden="true"
-                focusable="false"
-              />
-            </a>
-          </article>
-        ))}
-      </div>
-    </section>
+    {listArticles.length > 0 && (
+      <section class="archive-section" aria-labelledby="all-articles-heading">
+        <h2 id="all-articles-heading" class="section-eyebrow" data-reveal>
+          {listHeading}
+        </h2>
+        <div class="article-list">
+          {listArticles.map((post) => (
+            <article class="article-row" data-reveal>
+              <a class="article-link" href={writingPath(post)}>
+                <div class="article-meta">
+                  <time datetime={formatIsoDate(post.data.publishedAt)}>
+                    {formatWritingDate(post.data.publishedAt)}
+                  </time>
+                  <span class="article-submeta">
+                    {categories[post.data.category]} · {post.data.readingTime}
+                  </span>
+                </div>
+                <div class="article-body">
+                  <h3>{post.data.title}</h3>
+                  <p>{post.data.description}</p>
+                </div>
+                <ArrowUpRight
+                  size={20}
+                  stroke-width={1.6}
+                  class="row-arrow"
+                  aria-hidden="true"
+                  focusable="false"
+                />
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
   </div>
 </Layout>
 
@@ -129,6 +138,9 @@ const writingItems = articles.map((post) => ({
   }
   .featured-section {
     margin-bottom: 64px;
+  }
+  .featured-section:last-child {
+    margin-bottom: 0;
   }
   .featured-grid {
     display: grid;
@@ -179,14 +191,24 @@ const writingItems = articles.map((post) => ({
   }
   .article-link {
     display: grid;
-    grid-template-columns: minmax(140px, 22%) 1fr auto;
+    grid-template-columns: minmax(180px, 24%) 1fr auto;
     align-items: baseline;
     gap: 12px clamp(20px, 3vw, 48px);
     padding-block: 28px;
   }
-  .article-link time {
+  .article-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .article-meta time {
     font-size: var(--t-small);
     line-height: 1.5;
+    color: var(--copy);
+  }
+  .article-submeta {
+    font-size: var(--t-label);
+    line-height: 1.4;
     color: var(--muted);
   }
   .article-body h3 {
@@ -260,8 +282,12 @@ const writingItems = articles.map((post) => ({
       gap: 8px 16px;
       padding-block: 22px;
     }
-    .article-link time {
+    .article-meta {
       grid-column: 1 / -1;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
     }
     .article-link :global(.row-arrow) {
       grid-column: 2;
