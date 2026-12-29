@@ -244,6 +244,7 @@ describe("Navigation accessibility (initNav + built markup)", () => {
     assert.equal(fx.logo.inert, true);
     assert.equal(fx.main.inert, true);
     assert.equal(fx.footer.inert, true);
+    assert.equal(fx.doc.activeElement, fx.homeLink);
 
     // Close via toggle click returns focus to toggle
     fx.homeLink.focus();
@@ -328,5 +329,19 @@ describe("Navigation accessibility (initNav + built markup)", () => {
     assert.equal(fx.nav.classList.contains("is-open"), false);
     assert.equal(fx.toggle.getAttribute("aria-label"), "Open menu");
     assert.equal(fx.main.inert, false);
+  });
+
+  it("does not throw when opening the drawer with no visible focusable controls", () => {
+    const fx = createNavFixture();
+    fx.homeLink.visible = false;
+    fx.projectsLink.visible = false;
+    fx.contactLink.visible = false;
+    fx.themeBtn.visible = false;
+    fx.resumeLink.visible = false;
+    fx.toggle.visible = false;
+
+    assert.doesNotThrow(() => fx.toggle.dispatchEvent("click"));
+    assert.equal(fx.nav.classList.contains("is-open"), true);
+    assert.equal(fx.doc.activeElement, fx.doc.body);
   });
 });
