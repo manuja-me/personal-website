@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.repository.private == false
     permissions:
       contents: read
     runs-on: ubuntu-latest
