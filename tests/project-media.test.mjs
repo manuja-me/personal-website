@@ -2,14 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const distDir = path.join(rootDir, "dist");
-
-function readDist(rel) {
-  return fs.readFileSync(path.join(distDir, rel), "utf8");
-}
+import { distDir, readDist } from "./helpers/dist.mjs";
 
 function getMetaContent(html, attr, key) {
   const re = new RegExp(

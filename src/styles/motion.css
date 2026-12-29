@@ -19,23 +19,18 @@
   --m-out: 120ms; /* hover out */
   --m-press: 90ms; /* a press */
   --m-panel: 200ms; /* a menu or sheet opening */
-  --m-close: 120ms; /* a menu closing */
-  --m-slide: 240ms; /* an indicator travelling between two tabs or links */
   --m-image: 600ms; /* a photograph scaling inside its mask */
   --m-image-out: 400ms; /* ...and settling back */
   --m-ease: var(
     --ease,
     cubic-bezier(0.2, 0.8, 0.2, 1)
   ); /* the one UI ease-out (system.css --ease): fast start, soft landing */
-  --m-ease-io: cubic-bezier(0.65, 0, 0.35, 1); /* the indicator: leaves and lands softly */
   --m-ease-enter: cubic-bezier(
     0.22,
     1,
     0.36,
     1
   ); /* an entrance settling: long soft tail, never past its mark */
-  --m-cycle: 3.2s; /* one cycle of a card's loop (2.5-4 s) */
-  --m-lift: -2px;
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -69,35 +64,17 @@ html:not([data-motion="off"]) .btn:active {
   html:not([data-motion="off"]) .btn:hover {
     transform: translateY(-1px);
   }
-  html:not([data-motion="off"]) .btn--xl:hover {
-    transform: translateY(-2px);
-  }
   html:not([data-motion="off"]) .btn:active {
     transform: translateY(1px) scale(0.985);
   }
 }
 
-/* the arrow: the text arrow (.btn--arrow, .link) nudges 3px */
-html:not([data-motion="off"]) :is(.btn--arrow, .link)::after {
-  transition: transform var(--m-out) var(--m-ease);
-}
-html:not([data-motion="off"]) :is(.btn--arrow, .link):focus-visible::after {
-  transform: translateX(3px);
-  transition-duration: var(--m-in);
-}
-@media (hover: hover) and (pointer: fine) {
-  html:not([data-motion="off"]) :is(.btn--arrow, .link):hover::after {
-    transform: translateX(3px);
-    transition-duration: var(--m-in);
-  }
-}
-
 /* ---------------------------------------------------------------- links: an underline that draws */
-/* .link and links in running text: a rest line, and the ink line draws left to right on hover and
+/* Links in running text and .m-link: a rest line, and the ink line draws left to right on hover and
    leaves to the right. A link in a sentence rests on its own colour at 45% (about 3.3:1 on its
-   ground), so it reads as a link even when it is the same colour as the text (WCAG 1.4.1); .link
-   and .m-link carry an arrow or sit alone and rest on the faint hairline */
-html:not([data-motion="off"]) :is(.link, .m-link, p a:not([class])) {
+   ground), so it reads as a link even when it is the same colour as the text (WCAG 1.4.1); .m-link
+   sits alone and rests on the faint hairline */
+html:not([data-motion="off"]) :is(.m-link, p a:not([class])) {
   text-decoration: none;
   background-image:
     linear-gradient(currentColor, currentColor),
@@ -117,12 +94,7 @@ html:not([data-motion="off"]) :is(.link, .m-link, p a:not([class])) {
 html:not([data-motion="off"]) p a:not([class]) {
   --m-rest: color-mix(in oklab, currentColor 45%, transparent);
 }
-html:not([data-motion="off"]) .m-link--bare:not(:hover, :focus-visible) {
-  background-size:
-    0% 1px,
-    0% 1px;
-}
-html:not([data-motion="off"]) :is(.link, .m-link, p a:not([class])):is(:hover, :focus-visible) {
+html:not([data-motion="off"]) :is(.m-link, p a:not([class])):is(:hover, :focus-visible) {
   background-size:
     100% 1px,
     100% 1px;
@@ -130,23 +102,6 @@ html:not([data-motion="off"]) :is(.link, .m-link, p a:not([class])):is(:hover, :
     left 0 bottom 0,
     0 100%;
   transition-duration: var(--m-in);
-}
-/* the link's arrow is not underlined: the line runs under the words only */
-html:not([data-motion="off"]) .link {
-  background-size:
-    0% 1px,
-    calc(100% - 1em - var(--s-2)) 1px;
-}
-html:not([data-motion="off"]) .link:is(:hover, :focus-visible) {
-  background-size:
-    calc(100% - 1em - var(--s-2)) 1px,
-    calc(100% - 1em - var(--s-2)) 1px;
-}
-html:not([data-motion="off"]) .link,
-html:not([data-motion="off"]) .link:is(:hover, :focus-visible) {
-  background-position:
-    0 100%,
-    0 100%;
 }
 
 /* ---------------------------------------------------------------- navigation */
@@ -183,11 +138,10 @@ html:not([data-motion="off"]) :is(.m-zoom img, .m-zoom > video) {
 /* ---------------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="off"]) .m-zoom:hover :is(img, video),
-  html:not([data-motion="off"]) .btn:is(:hover, :active),
-  html:not([data-motion="off"]) :is(.btn--arrow, .link):hover::after {
+  html:not([data-motion="off"]) .btn:is(:hover, :active) {
     transform: none !important;
   }
-  html:not([data-motion="off"]) :is(.link, .m-link, p a:not([class])) {
+  html:not([data-motion="off"]) :is(.m-link, p a:not([class])) {
     transition-property: color, opacity, background-color, border-color;
   }
   /* a press still shows, as a deeper tone instead of a move */
