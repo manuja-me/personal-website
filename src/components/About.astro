@@ -112,7 +112,17 @@ const isYearDate = (value: string) => /^\d{4}/.test(value);
                   aria-label={`Technologies used at ${entry.organization}`}
                 >
                   {entry.tags.map((tag) => (
-                    <li>{tag}</li>
+                    <li>
+                      {hasMatchingProject(tag) ? (
+                        <a
+                          class="timeline__tag-link"
+                          href={`/projects/?q=${encodeURIComponent(tag)}`}
+                          set:text={tag}
+                        />
+                      ) : (
+                        tag
+                      )}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -274,12 +284,37 @@ const isYearDate = (value: string) => /^\d{4}/.test(value);
     gap: 8px;
   }
   .timeline__tags li {
+    display: inline-flex;
     padding: 3px 10px;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     font-size: var(--t-label);
     line-height: 1.4;
     color: var(--copy);
+  }
+  .timeline__tags li:has(.timeline__tag-link) {
+    padding: 0;
+    border: 0;
+  }
+  .timeline__tag-link {
+    display: inline-flex;
+    padding: 3px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    color: inherit;
+    transition:
+      color var(--m-out, 120ms) var(--m-ease, ease),
+      border-color var(--m-out, 120ms) var(--m-ease, ease);
+  }
+  .timeline__tag-link:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .timeline__tag-link:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
   }
   @media (max-width: 1023px) {
     .bio {
