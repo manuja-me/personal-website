@@ -14,7 +14,7 @@ const Title = archive ? "h2" : "h3";
 const widths = archive ? [160, 320, 480] : [240, 480, 720];
 const sizes = archive
   ? "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 92px"
-  : "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 270px";
+  : "(max-width: 639px) 54px, (max-width: 1023px) 23vw, 192px";
 const rows = await Promise.all(
   items.map(async (item) => ({
     item,
@@ -88,12 +88,13 @@ const rows = await Promise.all(
             {visibleStack.length > 0 && (
               <div class="stack" aria-label="Technologies">
                 {visibleStack.map((tech) => (
-                  <span
+                  <a
                     class="stack-pill"
+                    href={`/projects/?tech=${encodeURIComponent(tech)}`}
                     data-stack-item={archive ? tech.toLowerCase() : undefined}
                   >
                     {tech}
-                  </span>
+                  </a>
                 ))}
                 {overflowCount > 0 && (
                   <span
@@ -179,7 +180,7 @@ const rows = await Promise.all(
     padding: clamp(16px, 2.5svh, 24px) 0;
     width: 100%;
     display: grid;
-    grid-template-columns: 22% 1fr 34% auto;
+    grid-template-columns: clamp(148px, 15%, 192px) 1fr 34% auto;
     align-items: center;
     gap: clamp(24px, 3vw, 56px);
   }
@@ -222,8 +223,11 @@ const rows = await Promise.all(
     align-items: center;
   }
   .work-list .stack {
+    position: relative;
+    z-index: 1;
     gap: 6px;
     margin-top: 10px;
+    width: fit-content;
   }
   .work-list .action-link,
   .work-list .priv {
@@ -238,6 +242,16 @@ const rows = await Promise.all(
     background: var(--surface);
     border: 1px solid var(--line);
     white-space: nowrap;
+  }
+  .work-list a.stack-pill {
+    transition:
+      color var(--t),
+      border-color var(--t),
+      background-color var(--t);
+  }
+  .work-list a.stack-pill:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .work-list .stack-pill.is-match {
     color: var(--accent);
@@ -278,7 +292,7 @@ const rows = await Promise.all(
   .work-list .thumb {
     border-radius: 10px;
     overflow: clip;
-    aspect-ratio: 2.05;
+    aspect-ratio: 1.2;
   }
   .work-list .thumb--framed {
     border: 1px solid var(--line);
@@ -301,6 +315,10 @@ const rows = await Promise.all(
     transition-duration: var(--ti);
   }
   @media (hover: hover) and (pointer: fine) {
+    .work-list a.stack-pill:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     .work-list .action-link:hover,
     .work-list .row:has(.project-link:hover) .title {
       color: var(--accent);
@@ -317,9 +335,6 @@ const rows = await Promise.all(
     }
   }
   @media (min-width: 1024px) {
-    .work-list.archive .thumb {
-      aspect-ratio: 1.3;
-    }
     .work-list.archive .row {
       grid-template-columns: 92px 1fr 38% auto;
     }
@@ -340,7 +355,6 @@ const rows = await Promise.all(
     }
     .work-list .thumb {
       grid-row: span 2;
-      aspect-ratio: 1;
     }
     .work-list .details {
       grid-column: 2 / -1;
