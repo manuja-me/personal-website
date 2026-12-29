@@ -2,29 +2,24 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   PROJECT_CATEGORY_STORAGE_KEY,
-  PROJECT_FILTER_STORAGE_KEY,
+  PROJECT_QUERY_STORAGE_KEY,
+  PROJECT_TECH_STORAGE_KEY,
   applyProjectFilter,
-  readProjectFilterState,
+  readProjectFilters,
   readSelectedCategory,
-  saveProjectFilterState,
+  saveProjectFilters,
   saveSelectedCategory,
-  withProjectFilterQuery,
 } from "../src/lib/projectFilter.ts";
 
-function makeControl(filter, { withCount = false } = {}) {
+function makeControl(filter) {
   const attrs = new Map();
-  const countEl = withCount ? { textContent: "0" } : null;
   return {
     dataset: { filter },
-    countEl,
     setAttribute(name, value) {
       attrs.set(name, value);
     },
     getAttribute(name) {
       return attrs.get(name);
-    },
-    querySelector(selector) {
-      return selector === ".filter-count" ? countEl : null;
     },
   };
 }
@@ -543,14 +538,99 @@ test("saves, clears, and reads selected category safely even when storage throws
   assert.equal(readSelectedCategory(throwingStorage), null);
 });
 
-test("preserves category, q, and tech on project links and persists full filter state in storage", () => {
+test("updates live .filter-count badges, disables non-selected empty pills, and keeps selected zero-count pill interactive", () => {
+  const makeCountControl = (filter) => {
+    const countEl = { textContent: "0" };
+    return {
+      ...makeControl(filter),
+      disabled: false,
+      countEl,
+      querySelector(selector) {
+        return selector === ".filter-count" ? countEl : null;
+      },
+    };
+  };
+
   const controls = [
-    makeControl("all", { withCount: true }),
-    makeControl("linux", { withCount: true }),
-    makeControl("security", { withCount: true }),
-    makeControl("web", { withCount: true }),
+    makeCountControl("all"),
+    makeCountControl("linux"),
+    makeCountControl("web"),
+    makeCountControl("security"),
+    makeCountControl("ai"),
   ];
-  const makeTrackedRow = (category, initialHref, { search = "", stack = "" } = {}) => {
+  const rows = [
+    makeRichRow("linux", { search: "g-helper linux rust gtk4", stack: "rust|gtk4" }),
+    makeRichRow("web", { search: "zenith habit tracker next.js", stack: "next.js|react" }),
+    makeRichRow("security", { search: "vulnradar rust tauri", stack: "rust|tauri" }),
+    makeRichRow("security", { search: "vpn gate studio rust openvpn", stack: "rust|openvpn" }),
+    makeRichRow("ai", { search: "synapse mcq studio rust tauri", stack: "rust|tauri" }),
+    makeRichRow("ai", { search: "apex coding agent rust ratatui", stack: "rust|ratatui" }),
+  ];
+  const status = { textContent: "" };
+  const emptyState = { hidden: true };
+
+  // Active q=Rust updates counts and disables non-selected Web apps (0)
+  applyProjectFilter({
+    category: "all",
+    query: "Rust",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(
+    controls.map((c) => c.countEl.textContent),
+    ["5", "1", "0", "2", "2"]
+  );
+  assert.deepEqual(
+    controls.map((c) => c.disabled),
+    [false, false, true, false, false]
+  );
+  assert.equal(status.textContent, "5 projects");
+
+  // Selected category pill stays interactive even when search reduces its count to 0
+  applyProjectFilter({
+    category: "web",
+    query: "Rust",
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(
+    controls.map((c) => c.countEl.textContent),
+    ["5", "1", "0", "2", "2"]
+  );
+  assert.deepEqual(
+    controls.map((c) => c.disabled),
+    [false, false, false, false, false]
+  );
+  assert.equal(controls[2].getAttribute("aria-pressed"), "true");
+  assert.equal(emptyState.hidden, false);
+
+  // Clearing search restores full counts and re-enables Web apps
+  applyProjectFilter({
+    category: "all",
+    query: null,
+    controls,
+    rows,
+    status,
+    emptyState,
+  });
+  assert.deepEqual(
+    controls.map((c) => c.countEl.textContent),
+    ["6", "1", "1", "2", "2"]
+  );
+  assert.deepEqual(
+    controls.map((c) => c.disabled),
+    [false, false, false, false, false]
+  );
+  assert.equal(status.textContent, "6 projects");
+});
+
+test("propagates active category, q, and tech params on project links and strips cleared params", () => {
+  const controls = [makeControl("all"), makeControl("linux"), makeControl("security")];
+  const makeLinkRow = (category, initialHref, search, stack) => {
     let href = initialHref;
     const link = {
       getAttribute(name) {
@@ -570,20 +650,34 @@ test("preserves category, q, and tech on project links and persists full filter 
   };
 
   const rows = [
-    makeTrackedRow("linux", "/projects/g-helper-linux/", {
-      search: "g-helper linux rust gtk4",
-      stack: "rust|gtk4",
-    }),
-    makeTrackedRow("security", "/projects/vulnradar/", {
-      search: "vulnradar rust tauri svelte",
-      stack: "rust|tauri|svelte",
-    }),
-    makeTrackedRow("web", "/projects/zenith/", {
-      search: "zenith habit tracker next.js react",
-      stack: "next.js|react",
-    }),
+    makeLinkRow("linux", "/projects/g-helper-linux/", "g-helper rust", "rust|gtk4"),
+    makeLinkRow("security", "/projects/vulnradar/", "vulnradar rust", "rust|tauri"),
   ];
   const status = { textContent: "" };
+
+  applyProjectFilter({ category: "all", query: "Rust", controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/?q=Rust");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/vulnradar/?q=Rust");
+
+  applyProjectFilter({
+    category: "security",
+    query: "Rust",
+    tech: "Tauri",
+    controls,
+    rows,
+    status,
+  });
+  assert.equal(
+    rows[1].link.getAttribute("href"),
+    "/projects/vulnradar/?category=security&q=Rust&tech=Tauri"
+  );
+
+  applyProjectFilter({ category: "all", query: null, tech: null, controls, rows, status });
+  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/");
+  assert.equal(rows[1].link.getAttribute("href"), "/projects/vulnradar/");
+});
+
+test("saves, reads, and clears full project filter state safely", () => {
   const map = new Map();
   const storage = {
     getItem: (k) => map.get(k) ?? null,
@@ -591,84 +685,23 @@ test("preserves category, q, and tech on project links and persists full filter 
     removeItem: (k) => map.delete(k),
   };
 
-  // Search query updates project hrefs, storage, and per-category pill counts
-  applyProjectFilter({
+  saveProjectFilters({ category: "security", query: " Rust ", tech: "Tauri" }, storage);
+  assert.equal(map.get(PROJECT_CATEGORY_STORAGE_KEY), "security");
+  assert.equal(map.get(PROJECT_QUERY_STORAGE_KEY), "Rust");
+  assert.equal(map.get(PROJECT_TECH_STORAGE_KEY), "Tauri");
+  assert.deepEqual(readProjectFilters(storage), {
     category: "security",
     query: "Rust",
-    controls,
-    rows,
-    status,
-    storage,
-  });
-  assert.equal(rows[1].link.getAttribute("href"), "/projects/vulnradar/?category=security&q=Rust");
-  assert.deepEqual(
-    controls.map((c) => c.countEl.textContent),
-    ["2", "1", "1", "0"]
-  );
-  assert.deepEqual(readProjectFilterState(storage), {
-    category: "security",
-    query: "Rust",
-    tech: null,
+    tech: "Tauri",
   });
 
-  // Tech filter replaces q on project hrefs and updates counts
-  applyProjectFilter({
-    category: "all",
-    query: null,
-    tech: "Next.js",
-    controls,
-    rows,
-    status,
-    storage,
-  });
-  assert.equal(rows[2].link.getAttribute("href"), "/projects/zenith/?tech=Next.js");
-  assert.deepEqual(
-    controls.map((c) => c.countEl.textContent),
-    ["1", "0", "0", "1"]
-  );
-  assert.deepEqual(readProjectFilterState(storage), {
-    category: null,
-    query: null,
-    tech: "Next.js",
-  });
-
-  // Reset restores full counts, strips query params, and clears storage
-  applyProjectFilter({
-    category: "all",
-    query: null,
-    tech: null,
-    controls,
-    rows,
-    status,
-    storage,
-  });
-  assert.equal(rows[0].link.getAttribute("href"), "/projects/g-helper-linux/");
-  assert.deepEqual(
-    controls.map((c) => c.countEl.textContent),
-    ["3", "1", "1", "1"]
-  );
-  assert.equal(map.has(PROJECT_FILTER_STORAGE_KEY), false);
-  assert.deepEqual(readProjectFilterState(storage), {
+  saveProjectFilters({ category: "all", query: "", tech: null }, storage);
+  assert.deepEqual(readProjectFilters(storage), {
     category: null,
     query: null,
     tech: null,
   });
 
-  // Helper and malformed/throwing storage edge cases
-  assert.equal(
-    withProjectFilterQuery("/projects/zenith/?category=web&q=old#top", {
-      category: "all",
-      query: null,
-      tech: "React",
-    }),
-    "/projects/zenith/?tech=React#top"
-  );
-  map.set(PROJECT_FILTER_STORAGE_KEY, "{not-json");
-  assert.deepEqual(readProjectFilterState(storage), {
-    category: null,
-    query: null,
-    tech: null,
-  });
   const throwingStorage = {
     getItem() {
       throw new Error("SecurityError");
@@ -681,9 +714,9 @@ test("preserves category, q, and tech on project links and persists full filter 
     },
   };
   assert.doesNotThrow(() =>
-    saveProjectFilterState({ category: "web", query: "react", tech: null }, throwingStorage)
+    saveProjectFilters({ category: "linux", query: "Rust", tech: "GTK4" }, throwingStorage)
   );
-  assert.deepEqual(readProjectFilterState(throwingStorage), {
+  assert.deepEqual(readProjectFilters(throwingStorage), {
     category: null,
     query: null,
     tech: null,

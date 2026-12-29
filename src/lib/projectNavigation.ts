@@ -3,8 +3,6 @@ import {
   buildProjectStackValue,
   matchesProjectQuery,
   matchesProjectTech,
-  withProjectFilterQuery,
-  type ProjectFilterState,
 } from "./projectFilter.ts";
 
 export interface NavProject {
@@ -30,6 +28,12 @@ export interface ProjectNavigationState {
   next: ProjectNavTarget;
 }
 
+export interface ActiveProjectFilters {
+  category: string | null;
+  query: string | null;
+  tech: string | null;
+}
+
 export interface ResolveActiveCategoryOptions {
   search: string;
   referrer: string;
@@ -38,11 +42,11 @@ export interface ResolveActiveCategoryOptions {
   categories: Record<string, string>;
 }
 
-export interface ResolveActiveFiltersOptions {
+export interface ResolveActiveProjectFiltersOptions {
   search: string;
   referrer: string;
   origin: string;
-  storedFilter: Partial<ProjectFilterState> | null;
+  storedFilters: Partial<ActiveProjectFilters> | null;
   categories: Record<string, string>;
 }
 
@@ -66,42 +70,6 @@ export function isProjectsArchiveReferrer(referrer: string, origin: string): boo
   }
 }
 
-function normalizeFilterText(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
-}
-
-export function resolveActiveFilters({
-  search,
-  referrer,
-  origin,
-  storedFilter,
-  categories,
-}: ResolveActiveFiltersOptions): ProjectFilterState {
-  const params = new URLSearchParams(search);
-  const hasExplicitFilter = params.has("category") || params.has("q") || params.has("tech");
-
-  if (hasExplicitFilter) {
-    const queryCategory = params.get("category");
-    return {
-      category: isValidCategory(queryCategory, categories) ? queryCategory : null,
-      query: normalizeFilterText(params.get("q")),
-      tech: normalizeFilterText(params.get("tech")),
-    };
-  }
-
-  if (isProjectsArchiveReferrer(referrer, origin) && storedFilter) {
-    return {
-      category: isValidCategory(storedFilter.category, categories) ? storedFilter.category : null,
-      query: normalizeFilterText(storedFilter.query),
-      tech: normalizeFilterText(storedFilter.tech),
-    };
-  }
-
-  return { category: null, query: null, tech: null };
-}
-
 export function resolveActiveCategory({
   search,
   referrer,
@@ -109,32 +77,92 @@ export function resolveActiveCategory({
   storedCategory,
   categories,
 }: ResolveActiveCategoryOptions): string | null {
-  return resolveActiveFilters({
-    search,
-    referrer,
-    origin,
-    storedFilter: { category: storedCategory },
-    categories,
-  }).category;
+  const params = new URLSearchParams(search);
+  if (params.has("category")) {
+    const queryCategory = params.get("category");
+    return isValidCategory(queryCategory, categories) ? queryCategory : null;
+  }
+
+  if (isProjectsArchiveReferrer(referrer, origin) && isValidCategory(storedCategory, categories)) {
+    return storedCategory;
+  }
+
+  return null;
+}
+
+export function resolveActiveProjectFilters({
+  search,
+  referrer,
+  origin,
+  storedFilters,
+  categories,
+}: ResolveActiveProjectFiltersOptions): ActiveProjectFilters {
+  const params = new URLSearchParams(search);
+  if (params.has("category") || params.has("q") || params.has("tech")) {
+    const queryCategory = params.get("category");
+    const category = isValidCategory(queryCategory, categories) ? queryCategory : null;
+    const query = (params.get("q") ?? "").trim() || null;
+    const tech = (params.get("tech") ?? "").trim() || null;
+    return { category, query, tech };
+  }
+
+  if (isProjectsArchiveReferrer(referrer, origin) && storedFilters) {
+    const category = isValidCategory(storedFilters.category, categories)
+      ? storedFilters.category
+      : null;
+    const query = (storedFilters.query ?? "").trim() || null;
+    const tech = (storedFilters.tech ?? "").trim() || null;
+    return { category, query, tech };
+  }
+
+  return { category: null, query: null, tech: null };
+}
+
+function formatBackLabel(
+  activeCategory: string | null,
+  activeQuery: string | null,
+  activeTech: string | null,
+  categories: Record<string, string>
+): string {
+  if (!activeCategory && !activeQuery && !activeTech) {
+    return "All projects";
+  }
+  if (activeCategory && !activeQuery && !activeTech) {
+    return `Back to ${categories[activeCategory]}`;
+  }
+  if (!activeCategory && activeQuery && !activeTech) {
+    return `Back to "${activeQuery}" results`;
+  }
+  if (!activeCategory && !activeQuery && activeTech) {
+    return `Back to ${activeTech} projects`;
+  }
+
+  const parts: string[] = [];
+  if (activeCategory) parts.push(categories[activeCategory]);
+  if (activeQuery) parts.push(`"${activeQuery}"`);
+  if (activeTech) parts.push(activeTech);
+  return `Back to ${parts.join(" · ")}`;
 }
 
 export function getProjectNavigationState(
   currentSlug: string,
-  filter: string | Partial<ProjectFilterState> | null,
+  filter: string | null | Partial<ActiveProjectFilters>,
   projects: readonly NavProject[],
   categories: Record<string, string>
 ): ProjectNavigationState | null {
-  const rawCategory = typeof filter === "string" ? filter : (filter?.category ?? null);
-  const rawQuery = typeof filter === "object" && filter ? normalizeFilterText(filter.query) : null;
-  const rawTech = typeof filter === "object" && filter ? normalizeFilterText(filter.tech) : null;
+  const rawCategory = typeof filter === "string" || filter === null ? filter : filter.category;
+  const rawQuery = typeof filter === "object" && filter !== null ? filter.query : null;
+  const rawTech = typeof filter === "object" && filter !== null ? filter.tech : null;
 
   const validCategory = isValidCategory(rawCategory, categories) ? rawCategory : null;
-  const hasActiveFilter = Boolean(validCategory || rawQuery || rawTech);
+  const validQuery = (rawQuery ?? "").trim() || null;
+  const validTech = (rawTech ?? "").trim() || null;
+  const hasFilter = Boolean(validCategory || validQuery || validTech);
 
-  const scoped = hasActiveFilter
+  const scoped = hasFilter
     ? projects.filter((project) => {
         if (validCategory && project.category !== validCategory) return false;
-        if (rawQuery) {
+        if (validQuery) {
           const searchText = buildProjectSearchText({
             title: project.title,
             description: project.description ?? "",
@@ -142,55 +170,51 @@ export function getProjectNavigationState(
             platform: project.platform,
             stack: project.stack ?? [],
           });
-          if (!matchesProjectQuery(searchText, rawQuery)) return false;
+          if (!matchesProjectQuery(searchText, validQuery)) return false;
         }
-        if (rawTech) {
+        if (validTech) {
           const stackValue = buildProjectStackValue(project.stack ?? []);
-          if (!matchesProjectTech(stackValue, rawTech)) return false;
+          if (!matchesProjectTech(stackValue, validTech)) return false;
         }
         return true;
       })
     : projects;
   const scopedIndex = scoped.findIndex((project) => project.slug === currentSlug);
 
-  const useFilterScope = Boolean(hasActiveFilter && scopedIndex !== -1 && scoped.length > 0);
-  const list = useFilterScope ? scoped : projects;
-  const currentIndex = useFilterScope
+  const useScoped = Boolean(hasFilter && scopedIndex !== -1 && scoped.length > 0);
+  const list = useScoped ? scoped : projects;
+  const currentIndex = useScoped
     ? scopedIndex
     : projects.findIndex((project) => project.slug === currentSlug);
 
   if (currentIndex === -1 || list.length === 0) return null;
 
-  const activeCategory = useFilterScope ? validCategory : null;
-  const activeQuery = useFilterScope ? rawQuery : null;
-  const activeTech = useFilterScope ? rawTech : null;
-  const activeFilters: ProjectFilterState = {
-    category: activeCategory,
-    query: activeQuery,
-    tech: activeTech,
-  };
+  const activeCategory = useScoped ? validCategory : null;
+  const activeQuery = useScoped ? validQuery : null;
+  const activeTech = useScoped ? validTech : null;
   const prevProject = list[(currentIndex - 1 + list.length) % list.length];
   const nextProject = list[(currentIndex + 1) % list.length];
-  const backLabel =
-    activeQuery || activeTech
-      ? "Back to filtered projects"
-      : activeCategory
-        ? `Back to ${categories[activeCategory]}`
-        : "All projects";
+
+  const params = new URLSearchParams();
+  if (activeCategory) params.set("category", activeCategory);
+  if (activeQuery) params.set("q", activeQuery);
+  if (activeTech) params.set("tech", activeTech);
+  const queryString = params.toString();
+  const querySuffix = queryString ? `?${queryString}` : "";
 
   return {
     activeCategory,
-    backHref: withProjectFilterQuery("/projects/", activeFilters),
-    backLabel,
+    backHref: `/projects/${querySuffix}`,
+    backLabel: formatBackLabel(activeCategory, activeQuery, activeTech, categories),
     prev: {
       slug: prevProject.slug,
       title: prevProject.title,
-      href: withProjectFilterQuery(`/projects/${prevProject.slug}/`, activeFilters),
+      href: `/projects/${prevProject.slug}/${querySuffix}`,
     },
     next: {
       slug: nextProject.slug,
       title: nextProject.title,
-      href: withProjectFilterQuery(`/projects/${nextProject.slug}/`, activeFilters),
+      href: `/projects/${nextProject.slug}/${querySuffix}`,
     },
   };
 }
