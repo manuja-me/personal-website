@@ -3,6 +3,7 @@ import { ArrowUpRight, Rss } from "@lucide/astro";
 import Layout from "../../layouts/Layout.astro";
 import { categories } from "../../data/projects";
 import { siteConfig as site } from "../../data/site";
+import { OG_HEIGHT, OG_WIDTH, sectionOgPath } from "../../lib/og";
 import {
   formatIsoDate,
   formatWritingDate,
@@ -23,6 +24,10 @@ const writingItems = articles.map((post) => ({
   title="Writing | Manuja Medhankara"
   description="Technical articles on Linux systems, Rust utilities, security auditing, and reproducible infrastructure."
   writingItems={writingItems}
+  ogImage={sectionOgPath("writing")}
+  ogImageAlt="Technical writing by Manuja Medhankara"
+  ogImageWidth={OG_WIDTH}
+  ogImageHeight={OG_HEIGHT}
 >
   <div class="inner-page wrap">
     <header class="writing-head" data-reveal>
