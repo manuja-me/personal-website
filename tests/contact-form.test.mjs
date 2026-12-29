@@ -379,4 +379,123 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
     assert.match(headers, /connect-src[^;]*\bhttps:\/\/formspree\.io\b/);
     assert.match(headers, /form-action\s+'self'\s+https:\/\/formspree\.io(?:\s*;|$)/);
   });
+
+  it("uses --control-border or >= 3:1 contrast borders on footer inputs, textarea, and copy button", () => {
+    function parseHex(hex) {
+      const clean = hex.replace(/^#/, "");
+      const full =
+        clean.length === 3
+          ? clean
+              .split("")
+              .map((c) => c + c)
+              .join("")
+          : clean;
+      assert.match(full, /^[0-9a-f]{6}$/i, `unexpected hex color: ${hex}`);
+      return [
+        parseInt(full.slice(0, 2), 16),
+        parseInt(full.slice(2, 4), 16),
+        parseInt(full.slice(4, 6), 16),
+      ];
+    }
+
+    function relativeLuminance(hex) {
+      const [r, g, b] = parseHex(hex).map((c) => {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function contrastRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    const astroAssetsDir = path.join(distDir, "_astro");
+    const cssFiles = fs
+      .readdirSync(astroAssetsDir)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => fs.readFileSync(path.join(astroAssetsDir, name), "utf8"));
+    const allCss = cssFiles.join("\n");
+
+    assert.match(
+      allCss,
+      /\.ground-inverse[^{]*\{[^}]*--control-border\s*:/,
+      "built CSS must define --control-border on .ground-inverse"
+    );
+
+    function findRuleBodies(selectorPattern) {
+      const bodies = [];
+      const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+      let match;
+      while ((match = ruleRe.exec(allCss)) !== null) {
+        const selectors = match[1].split(",").map((s) => s.trim());
+        if (selectors.some((sel) => selectorPattern.test(sel))) {
+          bodies.push(match[2]);
+        }
+      }
+      return bodies;
+    }
+
+    function assertHighContrastBorder(label, selectorPattern, adjacentBackgrounds) {
+      const bodies = findRuleBodies(selectorPattern);
+      assert.ok(bodies.length > 0, `missing built CSS rule for ${label}`);
+
+      const borderDecls = bodies.flatMap((body) =>
+        [...body.matchAll(/(?:^|;)\s*border(?:-color)?\s*:\s*([^;]+)/gi)].map((m) => m[1].trim())
+      );
+      assert.ok(borderDecls.length > 0, `missing border declaration for ${label}`);
+
+      const value = borderDecls[borderDecls.length - 1];
+      const varMatch = value.match(/var\(\s*--control-border(?:\s*,\s*(#[0-9a-f]{3,6}))?\s*\)/i);
+      if (varMatch) {
+        if (varMatch[1]) {
+          for (const bg of adjacentBackgrounds) {
+            const ratio = contrastRatio(varMatch[1], bg);
+            assert.ok(
+              ratio >= 3,
+              `${label} fallback ${varMatch[1]} vs ${bg} contrast ${ratio.toFixed(2)}:1 is below 3:1`
+            );
+          }
+        }
+        return;
+      }
+
+      const hexMatch = value.match(/#[0-9a-f]{3,6}\b/i);
+      assert.ok(
+        hexMatch,
+        `${label} border (${value}) must use var(--control-border) or an explicit hex color`
+      );
+      for (const bg of adjacentBackgrounds) {
+        const ratio = contrastRatio(hexMatch[0], bg);
+        assert.ok(
+          ratio >= 3,
+          `${label} border ${hexMatch[0]} vs ${bg} contrast ${ratio.toFixed(2)}:1 is below 3:1`
+        );
+      }
+    }
+
+    const footerGrounds = ["#111111", "#090a0c"];
+    assertHighContrastBorder(
+      ".form-field input",
+      /^\.form-field(?:\[[^\]]+\])?\s+input(?:\[[^\]]+\])?$/,
+      [...footerGrounds, "#161618"]
+    );
+    assertHighContrastBorder(
+      ".form-field textarea",
+      /^\.form-field(?:\[[^\]]+\])?\s+textarea(?:\[[^\]]+\])?$/,
+      [...footerGrounds, "#161618"]
+    );
+    assertHighContrastBorder(
+      ".email-row button",
+      /^\.email-row(?:\[[^\]]+\])?\s+button(?:\[[^\]]+\])?$/,
+      [...footerGrounds, "#18181b"]
+    );
+    assertHighContrastBorder(
+      ".email-row button:hover",
+      /^\.email-row(?:\[[^\]]+\])?\s+button(?:\[[^\]]+\])?:hover$/,
+      [...footerGrounds, "#222226"]
+    );
+  });
 });
