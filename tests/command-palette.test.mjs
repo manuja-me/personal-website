@@ -375,13 +375,13 @@ describe("Command palette built assets and HTML contract (dist/)", () => {
     const projectsHtml = fs.readFileSync(path.join(distDir, "projects/index.html"), "utf8");
     assert.match(
       projectsHtml,
-      /<kbd\b[^>]*class="search-hint"[^>]*aria-hidden="true"[^>]*>\s*\/\s*<\/kbd>/i,
-      "dist/projects/index.html missing / search hint inside .search-field"
+      /<kbd\b[^>]*class="search-hint"[^>]*aria-hidden="true"[^>]*>\s*⌘\/\s*<\/kbd>/i,
+      "dist/projects/index.html missing ⌘/ search hint inside .search-field"
     );
     assert.match(
       projectsHtml,
-      /<input\b[^>]*id="project-search"[^>]*aria-keyshortcuts="\/"/i,
-      "dist/projects/index.html #project-search missing aria-keyshortcuts='/'"
+      /<input\b[^>]*id="project-search"[^>]*aria-keyshortcuts="Meta\+\/ Control\+\/"/i,
+      "dist/projects/index.html #project-search missing aria-keyshortcuts='Meta+/ Control+/'"
     );
   });
 });
@@ -496,8 +496,8 @@ describe("Command palette runtime trigger and dialog behavior", () => {
   });
 });
 
-describe("Projects archive search shortcuts (/ and Escape)", () => {
-  it("focuses #project-search on / outside editable inputs, ignores editable inputs, and clears or blurs on Escape", () => {
+describe("Projects archive search shortcuts (Cmd/Ctrl+/ and Escape)", () => {
+  it("focuses #project-search on Cmd+/ and Ctrl+/, ignores unmodified / and editable inputs, swaps hint by platform, and clears or blurs on Escape", () => {
     const docListeners = new Map();
     const inputListeners = new Map();
     let openDialog = false;
@@ -540,15 +540,35 @@ describe("Projects archive search shortcuts (/ and Escape)", () => {
       },
     };
 
+    const linuxHint = { textContent: "⌘/" };
     const cleanup = initProjectSearchShortcuts({
       doc,
+      win: { navigator: { userAgent: "Mozilla/5.0 (X11; Linux x86_64)" } },
       searchInput,
+      searchHint: linuxHint,
       isEditable: isEditableElement,
       onClear: () => {
         clearCount += 1;
         searchInput.value = "";
       },
     });
+    assert.equal(linuxHint.textContent, "Ctrl /", "non-Apple userAgent should show Ctrl / hint");
+
+    const macHint = { textContent: "⌘/" };
+    const cleanupMac = initProjectSearchShortcuts({
+      doc: { addEventListener() {}, removeEventListener() {}, querySelector: () => null },
+      win: { navigator: { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" } },
+      searchInput: {
+        value: "",
+        focus() {},
+        blur() {},
+        addEventListener() {},
+      },
+      searchHint: macHint,
+      onClear() {},
+    });
+    assert.equal(macHint.textContent, "⌘/", "Apple userAgent should keep ⌘/ hint");
+    cleanupMac();
 
     const fireDocKey = (key, extra = {}) => {
       const evt = {
@@ -557,6 +577,7 @@ describe("Projects archive search shortcuts (/ and Escape)", () => {
         metaKey: false,
         ctrlKey: false,
         altKey: false,
+        shiftKey: false,
         defaultPrevented: false,
         preventDefault() {
           this.defaultPrevented = true;
@@ -579,26 +600,43 @@ describe("Projects archive search shortcuts (/ and Escape)", () => {
       return evt;
     };
 
-    // Pressing / outside inputs focuses #project-search
-    const slashEvt = fireDocKey("/");
-    assert.equal(slashEvt.defaultPrevented, true);
+    // Unmodified / is ignored (WCAG 2.2 SC 2.1.4)
+    const bareSlashEvt = fireDocKey("/");
+    assert.equal(bareSlashEvt.defaultPrevented, false);
+    assert.equal(searchInput.focusCount, 0);
+    assert.equal(searchInput.selectCount, 0);
+
+    // Pressing Ctrl+/ outside inputs focuses #project-search
+    const ctrlSlashEvt = fireDocKey("/", { ctrlKey: true });
+    assert.equal(ctrlSlashEvt.defaultPrevented, true);
     assert.equal(searchInput.focusCount, 1);
     assert.equal(searchInput.selectCount, 1);
 
-    // Pressing / inside an input or textarea is ignored
-    const inInput = fireDocKey("/", { target: { tagName: "INPUT" } });
+    // Pressing Meta+/ (including with Shift for non-US layouts) focuses #project-search
+    const metaSlashEvt = fireDocKey("/", { metaKey: true, shiftKey: true });
+    assert.equal(metaSlashEvt.defaultPrevented, true);
+    assert.equal(searchInput.focusCount, 2);
+    assert.equal(searchInput.selectCount, 2);
+
+    // Pressing Alt+/ or Meta+Alt+/ is ignored
+    const altSlashEvt = fireDocKey("/", { metaKey: true, altKey: true });
+    assert.equal(altSlashEvt.defaultPrevented, false);
+    assert.equal(searchInput.focusCount, 2);
+
+    // Pressing Ctrl+/ or Meta+/ inside an input or textarea is ignored
+    const inInput = fireDocKey("/", { ctrlKey: true, target: { tagName: "INPUT" } });
     assert.equal(inInput.defaultPrevented, false);
-    assert.equal(searchInput.focusCount, 1);
+    assert.equal(searchInput.focusCount, 2);
 
-    const inTextarea = fireDocKey("/", { target: { tagName: "TEXTAREA" } });
+    const inTextarea = fireDocKey("/", { metaKey: true, target: { tagName: "TEXTAREA" } });
     assert.equal(inTextarea.defaultPrevented, false);
-    assert.equal(searchInput.focusCount, 1);
+    assert.equal(searchInput.focusCount, 2);
 
-    // Pressing / while a dialog is open is ignored
+    // Pressing Ctrl+/ while a dialog is open is ignored
     openDialog = true;
-    const withDialog = fireDocKey("/");
+    const withDialog = fireDocKey("/", { ctrlKey: true });
     assert.equal(withDialog.defaultPrevented, false);
-    assert.equal(searchInput.focusCount, 1);
+    assert.equal(searchInput.focusCount, 2);
     openDialog = false;
 
     // Escape with non-empty query clears first without blurring
