@@ -41,6 +41,16 @@ npm run build
 npm test
 ```
 
+### Dependency Security Audit
+
+When adding or updating npm dependencies, run a local audit to check for high and critical advisories:
+
+```sh
+npm audit --audit-level=high
+```
+
+`npm audit --audit-level=high` reports all known high or critical vulnerabilities across the full dependency tree in `package-lock.json`. This complements the pull-request-only `dependency-review` job in `.github/workflows/ci.yml`, which is diff-scoped and fails CI when a pull request introduces any new high or critical advisory while allowing unrelated changes to pass.
+
 ### Verification Order
 
 1. `npm ci` — installs dependencies from `package-lock.json` and activates local Git hooks outside CI.
