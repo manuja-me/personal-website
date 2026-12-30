@@ -225,9 +225,29 @@ function decodeEntities(str) {
 }
 
 function extractProjectRows(html) {
-  return [...html.matchAll(/<li\b[^>]*\bdata-category="[^"]+"[^>]*>([\s\S]*?)<\/li>/gi)].map(
-    (m) => m[1]
-  );
+  const rows = [];
+  const startRe = /<li\b[^>]*\bdata-category="[^"]+"[^>]*>/gi;
+  const tagRe = /<\/?li(?:\s[^>]*)?>/gi;
+  let startMatch;
+  while ((startMatch = startRe.exec(html)) !== null) {
+    let depth = 1;
+    const contentStart = startMatch.index + startMatch[0].length;
+    tagRe.lastIndex = contentStart;
+    let tagMatch;
+    while ((tagMatch = tagRe.exec(html)) !== null) {
+      if (tagMatch[0].startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          rows.push(html.slice(contentStart, tagMatch.index));
+          startRe.lastIndex = tagRe.lastIndex;
+          break;
+        }
+      } else {
+        depth += 1;
+      }
+    }
+  }
+  return rows;
 }
 
 function assertNoNestedAnchors(html, label) {
@@ -267,16 +287,27 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
         assert.ok(titleMatch, `dist/${rel} row missing .project-link`);
         const title = decodeEntities(titleMatch[1].replace(/<[^>]+>/g, "").trim());
 
+        assert.match(
+          row,
+          /<ul\b[^>]*class="[^"]*\bstack\b[^"]*"[^>]*aria-label="Technologies"[^>]*>/i,
+          `dist/${rel} row "${title}" should render .stack as a semantic <ul aria-label="Technologies">`
+        );
+        assert.doesNotMatch(
+          row,
+          /<(?:div|span)\b[^>]*\b(?:aria-label|aria-labelledby)=/i,
+          `dist/${rel} row "${title}" must not place aria-label or aria-labelledby on generic <div> or <span>`
+        );
+
         const techPills = [
           ...row.matchAll(
-            /<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>/gi
+            /<li\b[^>]*>\s*<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>\s*<\/li>/gi
           ),
         ].map((m) => m[1].trim());
         const overflowPills = [
           ...row.matchAll(
-            /<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi
+            /<li\b[^>]*>\s*<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>/gi
           ),
-        ].map((m) => m[1].trim());
+        ];
         assert.ok(techPills.length >= 1, `dist/${rel} row "${title}" missing stack pill links`);
         assert.ok(
           techPills.length <= 4,
@@ -330,14 +361,16 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
     // 5-item stack: +1 overflow pill, both Live and GitHub links
     const zenith = bySlug.get("zenith");
     assert.ok(zenith, "missing zenith row");
-    assert.match(zenith, />\s*\+1\s*</);
+    assert.match(zenith, /<span\b[^>]*aria-hidden="true"[^>]*>\s*\+1\s*<\/span>/i);
+    assert.match(zenith, /<span\b[^>]*class="sr-only"[^>]*>\s*1 more technology\s*<\/span>/i);
     assert.match(zenith, /href="https:\/\/habits\.manuja\.dev"/i);
     assert.match(zenith, /href="https:\/\/github\.com\/manuja-me\/habit-tracker"/i);
 
     // 6-item stack: +2 overflow pill
     const kumana = bySlug.get("kumana-guest");
     assert.ok(kumana, "missing kumana-guest row");
-    assert.match(kumana, />\s*\+2\s*</);
+    assert.match(kumana, /<span\b[^>]*aria-hidden="true"[^>]*>\s*\+2\s*<\/span>/i);
+    assert.match(kumana, /<span\b[^>]*class="sr-only"[^>]*>\s*2 more technologies\s*<\/span>/i);
     assert.match(kumana, /href="https:\/\/kumanaguest\.com"/i);
 
     // Private repo + Live site: renders both Live link and Private repo label
