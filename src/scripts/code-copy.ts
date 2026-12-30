@@ -1,8 +1,10 @@
+import { createCopyResetTimer, getClipboard, writeClipboardText } from "../lib/clipboard.ts";
+
 const IGNORED_LANGUAGES = new Set(["", "text", "plaintext", "txt"]);
 
 export function initCodeCopy(root: ParentNode = document): number {
-  const clipboard = globalThis.navigator?.clipboard;
-  if (!clipboard || typeof clipboard.writeText !== "function") {
+  const clipboard = getClipboard();
+  if (!clipboard) {
     return 0;
   }
 
@@ -54,30 +56,28 @@ export function initCodeCopy(root: ParentNode = document): number {
     wrapper.appendChild(header);
     wrapper.appendChild(pre);
 
-    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    const resetTimer = createCopyResetTimer(() => {
+      button.classList.remove("copied");
+      label.textContent = "Copy";
+      status.textContent = "";
+    });
 
     button.addEventListener("click", async () => {
-      if (resetTimer !== undefined) {
-        clearTimeout(resetTimer);
-      }
+      resetTimer.cancel();
 
       const source = code.textContent ?? "";
-      try {
-        await clipboard.writeText(source);
+      const result = await writeClipboardText(source, clipboard);
+      if (result === "copied") {
         button.classList.add("copied");
         label.textContent = "Copied";
         status.textContent = lang ? `Copied ${lang} code to clipboard` : "Code copied to clipboard";
-      } catch {
+      } else {
         button.classList.remove("copied");
         label.textContent = "Copy";
         status.textContent = "Unable to copy automatically. Select the code to copy it manually.";
       }
 
-      resetTimer = setTimeout(() => {
-        button.classList.remove("copied");
-        label.textContent = "Copy";
-        status.textContent = "";
-      }, 2500);
+      resetTimer.schedule();
     });
 
     enhancedCount += 1;

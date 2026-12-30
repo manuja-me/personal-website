@@ -1,3 +1,13 @@
+import {
+  createCopyResetTimer,
+  getClipboard,
+  writeClipboardText,
+  type ClipboardLike,
+  type CopyResetTimer,
+} from "./clipboard.ts";
+
+export type { ClipboardLike } from "./clipboard.ts";
+
 export interface ContactFormValues {
   name: string;
   email: string;
@@ -143,10 +153,6 @@ export function buildMailtoHref(
   return params.length > 0 ? `mailto:${recipient}?${params.join("&")}` : `mailto:${recipient}`;
 }
 
-export interface ClipboardLike {
-  writeText(text: string): Promise<void>;
-}
-
 export interface InitContactFormOptions {
   search?: string;
   fetchImpl?: typeof fetch;
@@ -154,15 +160,12 @@ export interface InitContactFormOptions {
   clipboard?: ClipboardLike | null;
 }
 
-const copyTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const copyTimers = new WeakMap<HTMLElement, CopyResetTimer>();
 
 function clearCopyTimer(recoveryEl: HTMLElement | null) {
   if (!recoveryEl) return;
-  const timer = copyTimers.get(recoveryEl);
-  if (timer !== undefined) {
-    clearTimeout(timer);
-    copyTimers.delete(recoveryEl);
-  }
+  copyTimers.get(recoveryEl)?.cancel();
+  copyTimers.delete(recoveryEl);
 }
 
 function clearRecovery(recoveryEl: HTMLElement | null) {
@@ -257,30 +260,31 @@ function setStatusWithEmailFallback(
   feedbackEl.setAttribute("role", "status");
   feedbackEl.setAttribute("aria-live", "polite");
 
+  const resetTimer = createCopyResetTimer(() => {
+    copyLabel.textContent = "Copy message";
+    copyBtn.removeAttribute("data-copied");
+    feedbackEl.textContent = "";
+  });
+  copyTimers.set(recoveryEl, resetTimer);
+
   const formattedMessage = formatContactMessage(values);
   copyBtn.addEventListener("click", async () => {
-    clearCopyTimer(recoveryEl);
-    if (!clipboard || typeof clipboard.writeText !== "function") {
+    resetTimer.cancel();
+    const result = await writeClipboardText(formattedMessage, clipboard);
+    if (result === "unavailable") {
       feedbackEl.textContent = "Clipboard unavailable — select your message above to copy.";
       return;
     }
-    try {
-      await clipboard.writeText(formattedMessage);
+    if (result === "copied") {
       copyLabel.textContent = "Copied message";
       copyBtn.setAttribute("data-copied", "true");
       feedbackEl.textContent = "Message copied to clipboard.";
-      const timer = setTimeout(() => {
-        copyTimers.delete(recoveryEl);
-        copyLabel.textContent = "Copy message";
-        copyBtn.removeAttribute("data-copied");
-        feedbackEl.textContent = "";
-      }, 2500);
-      copyTimers.set(recoveryEl, timer);
-    } catch {
-      copyLabel.textContent = "Copy message";
-      copyBtn.removeAttribute("data-copied");
-      feedbackEl.textContent = "Could not copy automatically — select your message above.";
+      resetTimer.schedule();
+      return;
     }
+    copyLabel.textContent = "Copy message";
+    copyBtn.removeAttribute("data-copied");
+    feedbackEl.textContent = "Could not copy automatically — select your message above.";
   });
 
   actionsEl.append(link, copyBtn, feedbackEl);
@@ -297,12 +301,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
 
   const doc = options.documentRef ?? form.ownerDocument ?? document;
   const fetchFn = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
-  const clipboard =
-    options.clipboard !== undefined
-      ? options.clipboard
-      : typeof navigator !== "undefined" && navigator.clipboard
-        ? navigator.clipboard
-        : null;
+  const clipboard = options.clipboard !== undefined ? options.clipboard : getClipboard();
   const fieldMap = {} as Record<ContactFieldName, HTMLInputElement | HTMLTextAreaElement>;
   const errorMap: Partial<Record<ContactFieldName, HTMLElement | null>> = {};
 

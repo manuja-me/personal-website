@@ -1,3 +1,4 @@
+import { writeClipboardText } from "../lib/clipboard.ts";
 import {
   filterCommands,
   getNextActiveIndex,
@@ -200,6 +201,15 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
     dialog.close();
   };
 
+  const copyAndAnnounce = async (text: string, successMessage: string, errorMessage: string) => {
+    const result = await writeClipboardText(text, win.navigator?.clipboard ?? null);
+    if (result === "copied") {
+      announceStatus(successMessage, "success");
+    } else {
+      announceStatus(errorMessage, "error");
+    }
+  };
+
   const executeItem = async (item: CommandItem) => {
     if (item.action === "toggle-theme") {
       const nextTheme = toggleSiteTheme(doc, win);
@@ -209,31 +219,21 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
 
     if (item.action === "copy-email") {
       const email = item.value ?? "contact@manuja.dev";
-      try {
-        const clipboard = win.navigator?.clipboard;
-        if (!clipboard || typeof clipboard.writeText !== "function") {
-          throw new Error("Clipboard unavailable");
-        }
-        await clipboard.writeText(email);
-        announceStatus(`Copied ${email} to clipboard`, "success");
-      } catch {
-        announceStatus(`Could not copy automatically. Email: ${email}`, "error");
-      }
+      await copyAndAnnounce(
+        email,
+        `Copied ${email} to clipboard`,
+        `Could not copy automatically. Email: ${email}`
+      );
       return;
     }
 
     if (item.action === "copy-url") {
       const url = win.location?.href ?? "";
-      try {
-        const clipboard = win.navigator?.clipboard;
-        if (!clipboard || typeof clipboard.writeText !== "function") {
-          throw new Error("Clipboard unavailable");
-        }
-        await clipboard.writeText(url);
-        announceStatus("Copied current page URL to clipboard", "success");
-      } catch {
-        announceStatus("Could not copy automatically. Copy the URL from the address bar.", "error");
-      }
+      await copyAndAnnounce(
+        url,
+        "Copied current page URL to clipboard",
+        "Could not copy automatically. Copy the URL from the address bar."
+      );
       return;
     }
 

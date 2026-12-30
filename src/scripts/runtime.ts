@@ -1,3 +1,4 @@
+import { createCopyResetTimer, getClipboard, writeClipboardText } from "../lib/clipboard.ts";
 import { isMotionOff } from "./motion.ts";
 import { initReveals } from "./reveal.ts";
 
@@ -299,22 +300,23 @@ function initLazyContactForm() {
 function initCopyEmail() {
   const copy = document.querySelector<HTMLButtonElement>("button[data-email]");
   const copyStatus = document.querySelector<HTMLElement>(".copy-status");
-  if (copy && copyStatus && navigator.clipboard) {
+  const clipboard = getClipboard();
+  if (copy && copyStatus && clipboard) {
     copy.hidden = false;
-    let timer: number;
+    const resetTimer = createCopyResetTimer(() => {
+      copy.classList.remove("copied");
+      copyStatus.textContent = "";
+    });
     copy.addEventListener("click", async () => {
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(copy.dataset.email!);
+      resetTimer.cancel();
+      const result = await writeClipboardText(copy.dataset.email!, clipboard);
+      if (result === "copied") {
         copy.classList.add("copied");
         copyStatus.textContent = "Email address copied";
-      } catch {
+      } else {
         copyStatus.textContent = "Select the email address to copy it manually.";
       }
-      timer = window.setTimeout(() => {
-        copy.classList.remove("copied");
-        copyStatus.textContent = "";
-      }, 2500);
+      resetTimer.schedule();
     });
   }
 }
