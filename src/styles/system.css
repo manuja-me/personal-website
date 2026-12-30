@@ -7,13 +7,12 @@
 
 /* ---------------------------------------------------------------- tokens */
 :root {
-  /* palette (hex only; fx.js reads --bg --surface --ink --muted --accent --accent-ink) */
+  /* palette (hex only) */
   --p-bg: #ffffff;
   --p-surface: #f4f4f4;
   --p-ink: #111111;
   --p-muted: #6b6b6b;
   --p-accent: #1a4be0;
-  --p-accent-ink: #ffffff;
   --p-action: #1a4be0; /* buttons, links, focus: the accent, or the ink when the accent is too pale */
   --p-action-ink: #ffffff;
   --p-inv-bg: #111111;
@@ -21,7 +20,6 @@
   --p-inv-ink: #f4f4f4;
   --p-inv-muted: #a3a3a3;
   --p-inv-accent: #ffffff;
-  --p-inv-accent-ink: #111111;
   --p-inv-action: #ffffff;
   --p-inv-action-ink: #111111;
 
@@ -33,15 +31,14 @@
   --display-tracking: -0.025em;
 
   /* the page rhythm (references/layout-v4.md): one section per screen. The header is fixed and
-     --nav tall; every section is padded --padt above and --padb (plus the phone action bar, --bar)
-     below, and is exactly one or two screens tall (--h: 1 or 2; --hm on a phone). The hero's words
-     start --hgap under the header and its content ends --hpadb above the fold. */
+     --nav tall; every section is padded --padt above and --padb below, and is exactly one or two
+     screens tall (--h: 1 or 2; --hm on a phone). The hero's words start --hgap under the header
+     and its content ends --hpadb above the fold. */
   --nav: 72px;
   --padt: 120px;
   --padb: 72px;
   --hgap: 48px;
   --hpadb: 64px;
-  --bar: 0px;
   /* grid: one .wrap for the header, every section and the footer, the same
      --gut on both sides: 1280 wide at x 80-1360 at 1440, 342 at x 24-366 at 390 */
   --container: 1280px;
@@ -142,7 +139,6 @@
   --ink: var(--p-ink);
   --muted: var(--p-muted);
   --accent: var(--p-accent);
-  --accent-ink: var(--p-accent-ink);
   --action: var(--p-action);
   --action-ink: var(--p-action-ink);
 }
@@ -152,7 +148,6 @@
   --ink: var(--p-ink);
   --muted: var(--p-muted);
   --accent: var(--p-accent);
-  --accent-ink: var(--p-accent-ink);
   --action: var(--p-action);
   --action-ink: var(--p-action-ink);
 }
@@ -162,7 +157,6 @@
   --ink: var(--p-inv-ink);
   --muted: var(--p-inv-muted);
   --accent: var(--p-inv-accent);
-  --accent-ink: var(--p-inv-accent-ink);
   --action: var(--p-inv-action);
   --action-ink: var(--p-inv-action-ink);
 }
@@ -325,7 +319,7 @@ footer.closing {
   box-sizing: border-box;
   height: calc(var(--h, 1) * 100vh);
   height: calc(var(--h, 1) * 100svh);
-  padding: var(--padt) 0 calc(var(--padb) + var(--bar));
+  padding: var(--padt) 0 var(--padb);
 }
 main > :is(section, .section) > .wrap,
 footer.closing > .wrap {
@@ -388,7 +382,7 @@ main > :is(.hero) {
   height: auto;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--nav) + var(--photo, 0px) + var(--hgap)) 0 calc(var(--hpadb) + var(--bar));
+  padding: calc(var(--nav) + var(--hgap)) 0 var(--hpadb);
 }
 main > :is(.hero) > .wrap {
   height: auto;
@@ -498,14 +492,6 @@ main > :is(.hero) > .wrap {
 .btn--secondary:hover {
   background: color-mix(in oklab, var(--bg) 94%, var(--ink));
   border-color: color-mix(in oklab, var(--ink) 35%, transparent);
-}
-html[data-buttons="tonal"] .btn--secondary {
-  background: color-mix(in oklab, var(--ink) 8%, var(--bg));
-  border-color: transparent;
-}
-html[data-buttons="tonal"] .btn--secondary:hover {
-  background: color-mix(in oklab, var(--ink) 14%, var(--bg));
-  border-color: transparent;
 }
 .btn:active {
   transform: translateY(1px) scale(0.985);

@@ -291,7 +291,7 @@ describe("Seam 3 motion contract (dist/)", () => {
       /data-tone\b/i,
       /data-radius\s*=\s*["']?(?:sharp|round)\b/i,
       /data-ground\b/i,
-      /data-buttons\s*=\s*["']?(?:arrow|block)\b/i,
+      /data-buttons\s*=\s*["']?(?:arrow|block|tonal)\b/i,
       /\.photo-band\b/,
       /\.nav--split\b/,
       /(?:^|[,}\s])\.link(?:\b|:)/,
@@ -302,6 +302,10 @@ describe("Seam 3 motion contract (dist/)", () => {
       /\bactionbar\b/,
       /\.closing__cta\b/,
       /\.close__media\b/,
+      /\.hero__media\s*>\s*img\b/,
+      /\.hero__media\s*>\s*video\b/,
+      /\.hero--split\s+\.hero__text\s*>\s*h1:first-child\b/,
+      /html:not\(\[data-motion=["']?off["']?\]\)\s*\.btn--secondary:hover\b/,
     ];
     for (const pattern of deadSelectors) {
       assert.doesNotMatch(
@@ -313,7 +317,7 @@ describe("Seam 3 motion contract (dist/)", () => {
 
     const activeSelectors = [
       /\[data-theme=["']?dark["']?\]/,
-      /\[data-buttons=["']?tonal["']?\]/,
+      /html\[data-buttons\]\s*\.btn\.btn--secondary\b/,
       /\[aria-current=["']?page["']?\]/,
       /\[aria-pressed=["']?true["']?\]/,
       /\.is-open\b/,
