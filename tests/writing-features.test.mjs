@@ -411,4 +411,24 @@ describe("Writing article navigation, reading time, and code copy contract (dist
     });
     assert.ok(hasCodeCopy, "Article page should load bundled code-copy script");
   });
+
+  it("defines --control-border-inverse and uses it on .code-block__copy in built CSS", () => {
+    const astroAssetsDir = path.join(distDir, "_astro");
+    const allCss = fs
+      .readdirSync(astroAssetsDir)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => fs.readFileSync(path.join(astroAssetsDir, name), "utf8"))
+      .join("\n");
+
+    assert.match(
+      allCss,
+      /--control-border-inverse\s*:\s*color-mix\(\s*in oklab\s*,\s*var\(\s*--p-inv-ink\s*\)\s+50%\s*,\s*var\(\s*--p-inv-bg\s*\)\s*\)/i,
+      "built CSS must define --control-border-inverse from --p-inv-ink and --p-inv-bg"
+    );
+    assert.match(
+      allCss,
+      /\.code-block__copy\s*\{[^}]*border\s*:[^;]*var\(\s*--control-border-inverse\s*\)/i,
+      ".code-block__copy must use var(--control-border-inverse) for its border"
+    );
+  });
 });
