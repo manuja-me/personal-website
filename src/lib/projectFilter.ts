@@ -38,40 +38,19 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export function saveSelectedCategory(
-  category: string,
-  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
-): void {
-  if (!storage) return;
-  try {
-    if (category === "all") {
-      storage.removeItem(PROJECT_CATEGORY_STORAGE_KEY);
-    } else {
-      storage.setItem(PROJECT_CATEGORY_STORAGE_KEY, category);
-    }
-  } catch {
-    // Ignore storage access errors in restricted/private contexts
-  }
-}
-
-export function readSelectedCategory(
-  storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
-): string | null {
-  if (!storage) return null;
-  try {
-    return storage.getItem(PROJECT_CATEGORY_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export function saveProjectFilters(
   { category, query = null, tech = null }: Partial<ProjectFilterState>,
   storage: StorageLike | null = typeof sessionStorage !== "undefined" ? sessionStorage : null
 ): void {
-  saveSelectedCategory(category ?? "all", storage);
   if (!storage) return;
   try {
+    const selectedCategory = category ?? "all";
+    if (selectedCategory === "all") {
+      storage.removeItem(PROJECT_CATEGORY_STORAGE_KEY);
+    } else {
+      storage.setItem(PROJECT_CATEGORY_STORAGE_KEY, selectedCategory);
+    }
+
     const trimmedQuery = (query ?? "").trim();
     if (trimmedQuery) {
       storage.setItem(PROJECT_QUERY_STORAGE_KEY, trimmedQuery);
@@ -128,10 +107,6 @@ export function withProjectFilterQuery(
   }
 
   return `${url.pathname}${url.search}${url.hash}`;
-}
-
-export function withCategoryQuery(href: string, category: string): string {
-  return withProjectFilterQuery(href, { category });
 }
 
 export interface ProjectSearchFields {
