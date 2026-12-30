@@ -75,7 +75,9 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
   let dialog: HTMLDialogElement | null = null;
   let input: HTMLInputElement | null = null;
   let list: HTMLDivElement | null = null;
+  let emptyEl: HTMLDivElement | null = null;
   let statusEl: HTMLDivElement | null = null;
+  let resultsStatusEl: HTMLDivElement | null = null;
 
   let cachedItems: CommandItem[] | null = null;
   let visibleItems: CommandItem[] = [];
@@ -83,6 +85,51 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
   let activeIndex = -1;
   let returnFocusEl: HTMLElement | null = null;
   let statusTimer: ReturnType<typeof setTimeout> | null = null;
+  let resultsStatusTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearResultsStatus = () => {
+    if (resultsStatusTimer !== null) {
+      clearTimeout(resultsStatusTimer);
+      resultsStatusTimer = null;
+    }
+    if (resultsStatusEl) {
+      resultsStatusEl.textContent = "";
+    }
+  };
+
+  const announceResultsStatus = (message: string, immediate = false) => {
+    if (!resultsStatusEl) return;
+    if (resultsStatusTimer !== null) {
+      clearTimeout(resultsStatusTimer);
+      resultsStatusTimer = null;
+    }
+    if (immediate) {
+      resultsStatusEl.textContent = message;
+      return;
+    }
+    resultsStatusTimer = setTimeout(() => {
+      resultsStatusTimer = null;
+      if (resultsStatusEl) {
+        resultsStatusEl.textContent = message;
+      }
+    }, 200);
+  };
+
+  const setEmptyState = (message: string | null) => {
+    if (!list || !emptyEl || !input) return;
+    if (message !== null) {
+      list.replaceChildren();
+      list.hidden = true;
+      emptyEl.textContent = message;
+      emptyEl.hidden = false;
+      input.setAttribute("aria-expanded", "false");
+    } else {
+      emptyEl.textContent = "";
+      emptyEl.hidden = true;
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    }
+  };
 
   const clearStatus = () => {
     if (statusTimer !== null) {
@@ -214,7 +261,8 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
 
   const renderList = (query: string) => {
     if (!list) return;
-    list.replaceChildren();
+    const listEl = list;
+    listEl.replaceChildren();
     optionEls = [];
 
     const source = cachedItems ?? [];
@@ -223,23 +271,31 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
     visibleItems = [];
 
     if (groups.length === 0) {
-      const empty = doc.createElement("div");
-      empty.className = "cmd-empty";
-      empty.textContent = query.trim()
+      const emptyMessage = query.trim()
         ? `No commands match "${query.trim()}".`
         : "No commands available.";
-      list.append(empty);
+      setEmptyState(emptyMessage);
       setActiveIndex(-1);
+      announceResultsStatus(emptyMessage);
       return;
     }
 
+    setEmptyState(null);
+
     let flatIdx = 0;
-    for (const group of groups) {
+    groups.forEach((group, groupIdx) => {
+      const groupEl = doc.createElement("div");
+      groupEl.className = "cmd-group";
+      groupEl.setAttribute("role", "group");
+      const labelId = `cmd-group-${groupIdx}`;
+      groupEl.setAttribute("aria-labelledby", labelId);
+
       const heading = doc.createElement("div");
+      heading.id = labelId;
       heading.className = "cmd-group-label";
-      heading.setAttribute("aria-hidden", "true");
+      heading.setAttribute("role", "presentation");
       heading.textContent = group.category;
-      list.append(heading);
+      groupEl.append(heading);
 
       for (const item of group.items) {
         const idx = flatIdx++;
@@ -284,11 +340,15 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
         });
 
         optionEls.push(option);
-        list.append(option);
+        groupEl.append(option);
       }
-    }
+
+      listEl.append(groupEl);
+    });
 
     setActiveIndex(0, false);
+    const count = visibleItems.length;
+    announceResultsStatus(`${count} ${count === 1 ? "command" : "commands"} available`);
   };
 
   const ensureDialog = (): HTMLDialogElement => {
@@ -314,7 +374,7 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
     input.type = "search";
     input.className = "cmd-input";
     input.setAttribute("role", "combobox");
-    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-expanded", "false");
     input.setAttribute("aria-controls", "cmd-listbox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("placeholder", "Jump to page, project, article, or action...");
@@ -324,17 +384,27 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
     const closeBtn = doc.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "cmd-close";
-    closeBtn.setAttribute("aria-label", "Close command palette");
+    closeBtn.setAttribute("aria-label", "Esc, close command palette");
     closeBtn.textContent = "Esc";
     closeBtn.addEventListener("click", () => close());
 
     header.append(label, input, closeBtn);
+
+    const body = doc.createElement("div");
+    body.className = "cmd-body";
 
     list = doc.createElement("div");
     list.id = "cmd-listbox";
     list.className = "cmd-list";
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", "Commands");
+    list.hidden = true;
+
+    emptyEl = doc.createElement("div");
+    emptyEl.className = "cmd-empty";
+    emptyEl.hidden = true;
+
+    body.append(list, emptyEl);
 
     const footer = doc.createElement("div");
     footer.className = "cmd-footer";
@@ -350,12 +420,18 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
     hints.textContent = "↑↓ Navigate · ↵ Select · Esc Close";
 
     footer.append(statusEl, hints);
-    panel.append(header, list, footer);
+
+    resultsStatusEl = doc.createElement("div");
+    resultsStatusEl.className = "cmd-results-status sr-only";
+    resultsStatusEl.setAttribute("role", "status");
+    resultsStatusEl.setAttribute("aria-live", "polite");
+    resultsStatusEl.setAttribute("aria-atomic", "true");
+
+    panel.append(header, body, footer, resultsStatusEl);
     dialog.append(panel);
     doc.body.append(dialog);
 
     input.addEventListener("input", () => {
-      clearStatus();
       renderList(input?.value ?? "");
     });
 
@@ -387,6 +463,7 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
 
     dialog.addEventListener("close", () => {
       clearStatus();
+      clearResultsStatus();
       restoreFocus();
     });
 
@@ -399,19 +476,18 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
 
     returnFocusEl = openOpts.trigger ?? (doc.activeElement as HTMLElement | null);
     clearStatus();
+    clearResultsStatus();
 
     if (input) {
       input.value = "";
     }
 
     if (cachedItems === null) {
-      if (list) {
-        list.replaceChildren();
-        const loading = doc.createElement("div");
-        loading.className = "cmd-empty";
-        loading.textContent = "Loading commands...";
-        list.append(loading);
-      }
+      visibleItems = [];
+      optionEls = [];
+      setEmptyState("Loading commands...");
+      setActiveIndex(-1);
+      announceResultsStatus("Loading commands...", true);
       dlg.showModal();
       input?.focus();
 

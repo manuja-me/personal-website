@@ -384,6 +384,40 @@ describe("Command palette built assets and HTML contract (dist/)", () => {
       "dist/projects/index.html #project-search missing aria-keyshortcuts='Meta+/ Control+/'"
     );
   });
+
+  it("exposes visible shortcut text in .cmd-trigger accessible name across built pages", () => {
+    for (const rel of [
+      "index.html",
+      "projects/index.html",
+      "writing/index.html",
+      "uses/index.html",
+    ]) {
+      const html = fs.readFileSync(path.join(distDir, rel), "utf8");
+      const triggerMatch = html.match(/<button\b[^>]*class="cmd-trigger"[^>]*>[\s\S]*?<\/button>/i);
+      assert.ok(triggerMatch, `dist/${rel} missing .cmd-trigger markup`);
+      const triggerHtml = triggerMatch[0];
+      assert.doesNotMatch(
+        triggerHtml,
+        /\baria-label=/i,
+        `dist/${rel} .cmd-trigger must not override visible text with static aria-label`
+      );
+      assert.match(
+        triggerHtml,
+        /<span\b[^>]*class="sr-only"[^>]*>Open command palette <\/span>/i,
+        `dist/${rel} .cmd-trigger missing sr-only label prefix`
+      );
+      assert.match(
+        triggerHtml,
+        /<kbd\b[^>]*class="cmd-trigger__kbd"[^>]*>⌘K<\/kbd>/i,
+        `dist/${rel} .cmd-trigger__kbd missing visible shortcut text`
+      );
+      assert.doesNotMatch(
+        triggerHtml,
+        /<kbd\b[^>]*class="cmd-trigger__kbd"[^>]*aria-hidden=/i,
+        `dist/${rel} .cmd-trigger__kbd must not have aria-hidden`
+      );
+    }
+  });
 });
 
 describe("Command palette runtime trigger and dialog behavior", () => {
@@ -493,6 +527,128 @@ describe("Command palette runtime trigger and dialog behavior", () => {
     palette.close();
     assert.equal(dialog.open, false);
     assert.equal(fx.doc.activeElement, fx.triggerBtn);
+  });
+
+  it("enforces ARIA listbox grouping, Esc close label, sibling empty/loading state, aria-expanded, and debounced results live region", async () => {
+    const fx = createFakeDom();
+    const items = [
+      { id: "page-uses", title: "Uses", category: "Pages", subtitle: "/uses/", href: "/uses/" },
+      {
+        id: "action-toggle-theme",
+        title: "Toggle theme",
+        category: "Actions",
+        action: "toggle-theme",
+      },
+      {
+        id: "action-copy-email",
+        title: "Copy email",
+        category: "Actions",
+        action: "copy-email",
+        value: "contact@manuja.dev",
+      },
+    ];
+
+    let resolveIndex;
+    const indexPromise = new Promise((resolve) => {
+      resolveIndex = resolve;
+    });
+
+    const palette = createCommandPalette({
+      doc: fx.doc,
+      win: fx.win,
+      loadIndex: () => indexPromise,
+    });
+
+    const openPromise = palette.open({ trigger: fx.triggerBtn });
+    const dialog = palette.getDialog();
+    const panel = dialog.children[0];
+    const header = panel.children[0];
+    const body = panel.children[1];
+    const footer = panel.children[2];
+    const resultsStatusEl = panel.children[3];
+    const closeBtn = header.children[2];
+    const input = fx.doc.getElementById("cmd-search");
+    const listbox = fx.doc.getElementById("cmd-listbox");
+    const emptyEl = body.children[1];
+    const statusEl = footer.children[0];
+
+    // Close button accessible name includes visible "Esc" text
+    assert.equal(closeBtn.textContent, "Esc");
+    assert.equal(closeBtn.getAttribute("aria-label"), "Esc, close command palette");
+
+    // Live region attributes
+    assert.equal(resultsStatusEl.getAttribute("role"), "status");
+    assert.equal(resultsStatusEl.getAttribute("aria-live"), "polite");
+    assert.equal(resultsStatusEl.getAttribute("aria-atomic"), "true");
+    assert.match(resultsStatusEl.className, /\bsr-only\b/);
+
+    // Loading state hides listbox, shows sibling .cmd-empty, sets aria-expanded="false", and announces loading
+    assert.equal(listbox.hidden, true);
+    assert.equal(listbox.children.length, 0);
+    assert.equal(emptyEl.hidden, false);
+    assert.equal(emptyEl.textContent, "Loading commands...");
+    assert.equal(input.getAttribute("aria-expanded"), "false");
+    assert.equal(resultsStatusEl.textContent, "Loading commands...");
+
+    // Resolve index and check role="group" + aria-labelledby structure
+    resolveIndex(items);
+    await openPromise;
+
+    assert.equal(listbox.hidden, false);
+    assert.equal(emptyEl.hidden, true);
+    assert.equal(input.getAttribute("aria-expanded"), "true");
+    assert.equal(listbox.children.length, 2, "Expected Pages and Actions groups");
+
+    listbox.children.forEach((groupEl, idx) => {
+      assert.equal(groupEl.getAttribute("role"), "group");
+      const labelId = groupEl.getAttribute("aria-labelledby");
+      assert.equal(labelId, `cmd-group-${idx}`);
+      const heading = groupEl.children[0];
+      assert.equal(heading.id, labelId);
+      assert.equal(heading.getAttribute("role"), "presentation");
+      assert.equal(heading.getAttribute("aria-hidden"), null);
+      for (let i = 1; i < groupEl.children.length; i += 1) {
+        assert.equal(groupEl.children[i].getAttribute("role"), "option");
+      }
+    });
+
+    await new Promise((r) => setTimeout(r, 230));
+    assert.equal(resultsStatusEl.textContent, "3 commands available");
+
+    // Execute action to populate visible .cmd-status, then filter to 0 matches without wiping .cmd-status
+    input.dispatchEvent("keydown", { key: "ArrowDown" });
+    input.dispatchEvent("keydown", { key: "Enter" });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(statusEl.textContent, "Switched to dark mode");
+
+    input.value = "nonexistent-xyz";
+    input.dispatchEvent("input");
+    assert.equal(
+      statusEl.textContent,
+      "Switched to dark mode",
+      "Typing a filter query must not prematurely clear explicit action status"
+    );
+    assert.equal(listbox.hidden, true);
+    assert.equal(listbox.children.length, 0);
+    assert.equal(emptyEl.hidden, false);
+    assert.equal(emptyEl.textContent, 'No commands match "nonexistent-xyz".');
+    assert.equal(input.getAttribute("aria-expanded"), "false");
+    assert.equal(input.getAttribute("aria-activedescendant"), null);
+
+    await new Promise((r) => setTimeout(r, 230));
+    assert.equal(resultsStatusEl.textContent, 'No commands match "nonexistent-xyz".');
+
+    // Filter to a single command announces singular count and re-expands listbox
+    input.value = "uses";
+    input.dispatchEvent("input");
+    assert.equal(listbox.hidden, false);
+    assert.equal(emptyEl.hidden, true);
+    assert.equal(input.getAttribute("aria-expanded"), "true");
+
+    await new Promise((r) => setTimeout(r, 230));
+    assert.equal(resultsStatusEl.textContent, "1 command available");
+
+    palette.close();
   });
 });
 
