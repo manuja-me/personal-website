@@ -5,6 +5,7 @@ import {
   type CommandIndex,
   type CommandItem,
 } from "../lib/commandPalette.ts";
+import { toggleTheme } from "../lib/theme.ts";
 
 export interface CommandPaletteOptions {
   doc?: Document;
@@ -35,29 +36,6 @@ async function fetchCommandIndex(win: Window): Promise<CommandItem[]> {
   }
   const data = (await res.json()) as CommandIndex;
   return Array.isArray(data.items) ? data.items : [];
-}
-
-function toggleSiteTheme(doc: Document, win: Window): "dark" | "light" {
-  const root = doc.documentElement;
-  const nextTheme: "dark" | "light" = root.dataset.theme === "dark" ? "light" : "dark";
-  root.dataset.theme = nextTheme;
-  try {
-    win.localStorage?.setItem("theme", nextTheme);
-  } catch {
-    // Ignore storage access errors in restricted contexts
-  }
-
-  const dark = nextTheme === "dark";
-  const themeBtn = doc.querySelector<HTMLButtonElement>(".theme");
-  if (themeBtn) {
-    themeBtn.setAttribute("aria-pressed", String(dark));
-    themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  }
-  doc
-    .querySelector("meta[name=theme-color]")
-    ?.setAttribute("content", dark ? "#141518" : "#ffffff");
-
-  return nextTheme;
 }
 
 function isFocusableVisible(el: HTMLElement | null): el is HTMLElement {
@@ -202,7 +180,7 @@ export function createCommandPalette(opts: CommandPaletteOptions = {}): CommandP
 
   const executeItem = async (item: CommandItem) => {
     if (item.action === "toggle-theme") {
-      const nextTheme = toggleSiteTheme(doc, win);
+      const nextTheme = toggleTheme(doc, win);
       announceStatus(`Switched to ${nextTheme} mode`, "success");
       return;
     }

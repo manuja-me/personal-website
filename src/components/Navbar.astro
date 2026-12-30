@@ -93,32 +93,20 @@ const links = [
 </header>
 
 <script>
+  import { THEME_STORAGE_KEY, syncTheme, toggleTheme } from "../lib/theme.ts";
+
   const root = document.documentElement;
   const theme = document.querySelector<HTMLButtonElement>(".theme")!;
   const header = document.querySelector("header")!;
-  function syncTheme() {
-    const dark = root.dataset.theme === "dark";
-    theme.setAttribute("aria-pressed", String(dark));
-    theme.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-    document
-      .querySelector("meta[name=theme-color]")
-      ?.setAttribute("content", dark ? "#141518" : "#ffffff");
-  }
   syncTheme();
   theme.addEventListener("click", () => {
-    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-    try {
-      localStorage.setItem("theme", root.dataset.theme);
-    } catch {
-      // Ignore storage access errors in restricted contexts
-    }
-    syncTheme();
+    toggleTheme();
   });
 
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
     let stored: string | null = null;
     try {
-      stored = localStorage.getItem("theme");
+      stored = localStorage.getItem(THEME_STORAGE_KEY);
     } catch {
       // Ignore storage access errors in restricted contexts
     }
