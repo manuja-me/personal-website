@@ -1,4 +1,4 @@
-export const READING_TIME_WPM = 200;
+const READING_TIME_WPM = 200;
 
 export function countWords(markdown: string): number {
   const trimmed = markdown.trim();
