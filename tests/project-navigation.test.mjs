@@ -3,80 +3,8 @@ import assert from "node:assert/strict";
 import { categories, projects } from "../src/data/projects.ts";
 import {
   getProjectNavigationState,
-  resolveActiveCategory,
   resolveActiveProjectFilters,
 } from "../src/lib/projectNavigation.ts";
-
-describe("resolveActiveCategory", () => {
-  const origin = "https://manuja.dev";
-
-  it("returns valid ?category= query parameter", () => {
-    const result = resolveActiveCategory({
-      search: "?category=linux",
-      referrer: "",
-      origin,
-      storedCategory: null,
-      categories,
-    });
-    assert.equal(result, "linux");
-  });
-
-  it("ignores invalid ?category= query even when sessionStorage has a valid category", () => {
-    const result = resolveActiveCategory({
-      search: "?category=invalid",
-      referrer: "https://manuja.dev/projects/",
-      origin,
-      storedCategory: "linux",
-      categories,
-    });
-    assert.equal(result, null);
-  });
-
-  it("falls back to sessionStorage when referrer is /projects/ on same origin", () => {
-    const result = resolveActiveCategory({
-      search: "",
-      referrer: "https://manuja.dev/projects/",
-      origin,
-      storedCategory: "security",
-      categories,
-    });
-    assert.equal(result, "security");
-  });
-
-  it("does not use sessionStorage when referrer is homepage or another origin", () => {
-    assert.equal(
-      resolveActiveCategory({
-        search: "",
-        referrer: "https://manuja.dev/",
-        origin,
-        storedCategory: "linux",
-        categories,
-      }),
-      null
-    );
-    assert.equal(
-      resolveActiveCategory({
-        search: "",
-        referrer: "https://example.com/projects/",
-        origin,
-        storedCategory: "linux",
-        categories,
-      }),
-      null
-    );
-  });
-
-  it("ignores invalid storedCategory values", () => {
-    const result = resolveActiveCategory({
-      search: "",
-      referrer: "https://manuja.dev/projects/",
-      origin,
-      storedCategory: "nonexistent",
-      categories,
-    });
-    assert.equal(result, null);
-  });
-});
 
 describe("getProjectNavigationState", () => {
   it("scopes back, previous, and next links to the active category", () => {
@@ -240,11 +168,43 @@ describe("resolveActiveProjectFilters", () => {
     assert.deepEqual(result, { category: "security", query: "Rust", tech: null });
   });
 
+  it("ignores invalid ?category= query even when sessionStorage has valid filters", () => {
+    const result = resolveActiveProjectFilters({
+      search: "?category=invalid",
+      referrer: "https://manuja.dev/projects/",
+      origin,
+      storedFilters: { category: "linux", query: "Rust", tech: "GTK4" },
+      categories,
+    });
+    assert.deepEqual(result, { category: null, query: null, tech: null });
+  });
+
+  it("ignores invalid stored category values", () => {
+    const result = resolveActiveProjectFilters({
+      search: "",
+      referrer: "https://manuja.dev/projects/",
+      origin,
+      storedFilters: { category: "nonexistent", query: "Rust", tech: null },
+      categories,
+    });
+    assert.deepEqual(result, { category: null, query: "Rust", tech: null });
+  });
+
   it("ignores stored filters when referrer is homepage or another origin", () => {
     assert.deepEqual(
       resolveActiveProjectFilters({
         search: "",
         referrer: "https://manuja.dev/",
+        origin,
+        storedFilters: { category: "security", query: "Rust", tech: null },
+        categories,
+      }),
+      { category: null, query: null, tech: null }
+    );
+    assert.deepEqual(
+      resolveActiveProjectFilters({
+        search: "",
+        referrer: "https://example.com/projects/",
         origin,
         storedFilters: { category: "security", query: "Rust", tech: null },
         categories,

@@ -6,9 +6,7 @@ import {
   PROJECT_TECH_STORAGE_KEY,
   applyProjectFilter,
   readProjectFilters,
-  readSelectedCategory,
   saveProjectFilters,
-  saveSelectedCategory,
 } from "../src/lib/projectFilter.ts";
 
 function makeControl(filter) {
@@ -506,38 +504,6 @@ test("appends ?category=<key> to project links when filtered and strips it on al
   assert.equal(rows[1].link.getAttribute("href"), "/projects/zenith/");
 });
 
-test("saves, clears, and reads selected category safely even when storage throws", () => {
-  const map = new Map();
-  const storage = {
-    getItem: (k) => map.get(k) ?? null,
-    setItem: (k, v) => map.set(k, v),
-    removeItem: (k) => map.delete(k),
-  };
-
-  saveSelectedCategory("linux", storage);
-  assert.equal(map.get(PROJECT_CATEGORY_STORAGE_KEY), "linux");
-  assert.equal(readSelectedCategory(storage), "linux");
-
-  saveSelectedCategory("all", storage);
-  assert.equal(map.has(PROJECT_CATEGORY_STORAGE_KEY), false);
-  assert.equal(readSelectedCategory(storage), null);
-
-  const throwingStorage = {
-    getItem() {
-      throw new Error("SecurityError");
-    },
-    setItem() {
-      throw new Error("SecurityError");
-    },
-    removeItem() {
-      throw new Error("SecurityError");
-    },
-  };
-  assert.doesNotThrow(() => saveSelectedCategory("linux", throwingStorage));
-  assert.doesNotThrow(() => saveSelectedCategory("all", throwingStorage));
-  assert.equal(readSelectedCategory(throwingStorage), null);
-});
-
 test("updates live .filter-count badges, disables non-selected empty pills, and keeps selected zero-count pill interactive", () => {
   const makeCountControl = (filter) => {
     const countEl = { textContent: "0" };
@@ -696,11 +662,17 @@ test("saves, reads, and clears full project filter state safely", () => {
   });
 
   saveProjectFilters({ category: "all", query: "", tech: null }, storage);
+  assert.equal(map.has(PROJECT_CATEGORY_STORAGE_KEY), false);
   assert.deepEqual(readProjectFilters(storage), {
     category: null,
     query: null,
     tech: null,
   });
+
+  saveProjectFilters({ category: "linux" }, storage);
+  assert.equal(map.get(PROJECT_CATEGORY_STORAGE_KEY), "linux");
+  saveProjectFilters({ category: null }, storage);
+  assert.equal(map.has(PROJECT_CATEGORY_STORAGE_KEY), false);
 
   const throwingStorage = {
     getItem() {

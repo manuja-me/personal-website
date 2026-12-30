@@ -7,20 +7,16 @@ import {
 import {
   isValidCategory,
   type ActiveProjectFilters,
-  type ResolveActiveCategoryOptions,
   type ResolveActiveProjectFiltersOptions,
   isProjectsArchiveReferrer,
-  resolveActiveCategory,
   resolveActiveProjectFilters,
 } from "./projectNavigationResolver.ts";
 
 export {
   isProjectsArchiveReferrer,
   isValidCategory,
-  resolveActiveCategory,
   resolveActiveProjectFilters,
   type ActiveProjectFilters,
-  type ResolveActiveCategoryOptions,
   type ResolveActiveProjectFiltersOptions,
 };
 

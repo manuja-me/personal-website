@@ -4,14 +4,6 @@ export interface ActiveProjectFilters {
   tech: string | null;
 }
 
-export interface ResolveActiveCategoryOptions {
-  search: string;
-  referrer: string;
-  origin: string;
-  storedCategory: string | null;
-  categories: Record<string, string>;
-}
-
 export interface ResolveActiveProjectFiltersOptions {
   search: string;
   referrer: string;
@@ -35,26 +27,6 @@ export function isProjectsArchiveReferrer(referrer: string, origin: string): boo
   } catch {
     return false;
   }
-}
-
-export function resolveActiveCategory({
-  search,
-  referrer,
-  origin,
-  storedCategory,
-  categories,
-}: ResolveActiveCategoryOptions): string | null {
-  const params = new URLSearchParams(search);
-  if (params.has("category")) {
-    const queryCategory = params.get("category");
-    return isValidCategory(queryCategory, categories) ? queryCategory : null;
-  }
-
-  if (isProjectsArchiveReferrer(referrer, origin) && isValidCategory(storedCategory, categories)) {
-    return storedCategory;
-  }
-
-  return null;
 }
 
 const trimOrNull = (value: string | null | undefined): string | null =>
