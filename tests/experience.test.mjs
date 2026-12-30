@@ -4,8 +4,24 @@ import { education, timeline, workExperience } from "../src/data/experience.ts";
 import { readDist } from "./helpers/dist.mjs";
 
 function extractAboutSection(html) {
-  const match = html.match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/i);
-  return match ? match[1] : null;
+  const startMatch = html.match(/<section\b[^>]*\bid="about"[^>]*>/i);
+  if (!startMatch || startMatch.index === undefined) return null;
+  const contentStart = startMatch.index + startMatch[0].length;
+  const tagRe = /<\/?section(?:\s[^>]*)?>/gi;
+  tagRe.lastIndex = contentStart;
+  let depth = 1;
+  let tagMatch;
+  while ((tagMatch = tagRe.exec(html)) !== null) {
+    if (tagMatch[0].startsWith("</")) {
+      depth -= 1;
+      if (depth === 0) {
+        return html.slice(contentStart, tagMatch.index);
+      }
+    } else {
+      depth += 1;
+    }
+  }
+  return null;
 }
 
 describe("About Experience & Education timeline", () => {
@@ -44,6 +60,16 @@ describe("About Experience & Education timeline", () => {
     assert.match(about, /<a\b[^>]*href="\/resume\.pdf"[^>]*>[\s\S]*?View résumé/i);
     assert.match(about, /<dl\b[^>]*id="skills"/i);
 
+    assert.match(
+      about,
+      /<section\b[^>]*class="timeline[^"]*"[^>]*aria-labelledby="experience-h"[^>]*>/i,
+      "#about should wrap the timeline in a semantic <section> labeled by experience-h"
+    );
+    assert.doesNotMatch(
+      about,
+      /<(?:div|span)\b[^>]*\b(?:aria-label|aria-labelledby)=/i,
+      "#about must not place aria-label or aria-labelledby on generic <div> or <span>"
+    );
     assert.match(about, /<h3\b[^>]*id="experience-h"[^>]*>\s*Experience &amp; Education\s*<\/h3>/);
     assert.match(about, /<ol\b[^>]*class="timeline__list[^"]*"/);
     assert.match(about, /<time\b[^>]*datetime="2024"[^>]*>2024<\/time>/);

@@ -64,12 +64,10 @@ const rows = await Promise.all(
               {showStars && stats && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span
-                    class="meta-stars"
-                    aria-label={`${stats.stars.toLocaleString("en-US")} ${stats.stars === 1 ? "star" : "stars"}`}
-                  >
+                  <span class="meta-stars">
                     <Star size={12} stroke-width={1.9} aria-hidden="true" focusable="false" />
                     {stats.stars.toLocaleString("en-US")}
+                    <span class="sr-only">{stats.stars === 1 ? " star" : " stars"}</span>
                   </span>
                 </>
               )}
@@ -86,25 +84,29 @@ const rows = await Promise.all(
               </a>
             </Title>
             {visibleStack.length > 0 && (
-              <div class="stack" aria-label="Technologies">
+              <ul class="stack" aria-label="Technologies">
                 {visibleStack.map((tech) => (
-                  <a
-                    class="stack-pill"
-                    href={`/projects/?tech=${encodeURIComponent(tech)}`}
-                    data-stack-item={archive ? tech.toLowerCase() : undefined}
-                  >
-                    {tech}
-                  </a>
+                  <li>
+                    <a
+                      class="stack-pill"
+                      href={`/projects/?tech=${encodeURIComponent(tech)}`}
+                      data-stack-item={archive ? tech.toLowerCase() : undefined}
+                    >
+                      {tech}
+                    </a>
+                  </li>
                 ))}
                 {overflowCount > 0 && (
-                  <span
-                    class="stack-pill stack-pill--more"
-                    aria-label={`${overflowCount} more technologies`}
-                  >
-                    +{overflowCount}
-                  </span>
+                  <li>
+                    <span class="stack-pill stack-pill--more">
+                      <span aria-hidden="true">+{overflowCount}</span>
+                      <span class="sr-only">
+                        {`${overflowCount} more ${overflowCount === 1 ? "technology" : "technologies"}`}
+                      </span>
+                    </span>
+                  </li>
                 )}
-              </div>
+              </ul>
             )}
           </div>
           <div class="details">
@@ -170,7 +172,7 @@ const rows = await Promise.all(
     flex: 1;
     border-bottom: 1px solid var(--line-strong);
   }
-  .work-list li {
+  .work-list > li {
     display: flex;
     flex: 1;
     border-top: 1px solid var(--line-strong);
@@ -226,7 +228,9 @@ const rows = await Promise.all(
     position: relative;
     z-index: 1;
     gap: 6px;
-    margin-top: 10px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
     width: fit-content;
   }
   .work-list .action-link,
