@@ -79,7 +79,6 @@ for (const project of projects) {
     saveProjectFilters,
     type FilterAnimationHandle,
   } from "../../lib/projectFilter";
-  import { isEditableElement } from "../../lib/commandPalette";
   import { isMotionOff, prefersReducedMotion } from "../../scripts/motion";
 
   const filters = document.querySelector<HTMLElement>(".filters")!;
@@ -182,7 +181,6 @@ for (const project of projects) {
   initProjectSearchShortcuts({
     searchInput,
     searchHint,
-    isEditable: isEditableElement,
     onClear: clearSearch,
   });
 
