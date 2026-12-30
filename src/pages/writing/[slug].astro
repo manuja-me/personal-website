@@ -279,13 +279,9 @@ const usesGeneratedOg = !post.data.ogImage;
     font-weight: 400;
     color: var(--muted);
     text-decoration: none;
-    opacity: 0.45;
-    transition:
-      opacity 150ms var(--m-ease, ease),
-      color 150ms var(--m-ease, ease);
+    transition: color 150ms var(--m-ease, ease);
   }
   .prose :global(.heading-anchor:focus-visible) {
-    opacity: 1;
     color: var(--accent);
   }
   .prose :global(p) {
@@ -374,7 +370,7 @@ const usesGeneratedOg = !post.data.ogImage;
     min-height: 32px;
     padding: 4px 12px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid var(--control-border-inverse);
     background: rgba(255, 255, 255, 0.06);
     color: #e5e7eb;
     font-family: var(--font-text);
@@ -442,7 +438,6 @@ const usesGeneratedOg = !post.data.ogImage;
     .prose :global(h3:hover .heading-anchor),
     .prose :global(h4:hover .heading-anchor),
     .prose :global(.heading-anchor:hover) {
-      opacity: 1;
       color: var(--accent);
     }
     .prose :global(.code-block__copy:hover) {

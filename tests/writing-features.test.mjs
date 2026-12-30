@@ -6,7 +6,7 @@ import { countWords, estimateReadingTime, resolveReadingTime } from "../src/lib/
 import rehypeHeadingLinks from "../src/lib/rehypeHeadingLinks.mjs";
 import { initCodeCopy } from "../src/scripts/code-copy.ts";
 import { createClassList } from "./helpers/dom.mjs";
-import { distDir, readDist } from "./helpers/dist.mjs";
+import { distDir, readDist, rootDir } from "./helpers/dist.mjs";
 
 function makeFakeElement(tagName) {
   const attrs = new Map();
@@ -135,6 +135,52 @@ describe("rehypeHeadingLinks plugin", () => {
     assert.equal(h3.children[2].properties.ariaLabel, "Link to section: Using hwmon");
 
     assert.equal(h2NoId.children.length, 1);
+  });
+
+  it("keeps .heading-anchor at full resting opacity with muted rest color and accent focus/hover colors", () => {
+    const slugSource = fs.readFileSync(
+      path.join(rootDir, "src", "pages", "writing", "[slug].astro"),
+      "utf8"
+    );
+
+    const restMatch = slugSource.match(/\.prose\s+:global\(\.heading-anchor\)\s*\{([^}]*)\}/);
+    assert.ok(restMatch, "Expected .prose :global(.heading-anchor) rule in [slug].astro");
+    const restBlock = restMatch[1];
+    assert.match(
+      restBlock,
+      /color:\s*var\(--muted\)\s*;/,
+      "Expected resting .heading-anchor to use color: var(--muted)"
+    );
+    const opacityMatch = restBlock.match(/opacity:\s*([0-9.]+)\s*;/);
+    if (opacityMatch) {
+      assert.ok(
+        Number(opacityMatch[1]) >= 1,
+        `Expected resting .heading-anchor opacity >= 1, got ${opacityMatch[1]}`
+      );
+    }
+
+    const focusMatch = slugSource.match(
+      /\.prose\s+:global\(\.heading-anchor:focus-visible\)\s*\{([^}]*)\}/
+    );
+    assert.ok(
+      focusMatch,
+      "Expected .prose :global(.heading-anchor:focus-visible) rule in [slug].astro"
+    );
+    assert.match(
+      focusMatch[1],
+      /color:\s*var\(--accent\)\s*;/,
+      "Expected :focus-visible .heading-anchor to use color: var(--accent)"
+    );
+
+    const hoverMatch = slugSource.match(
+      /\.prose\s+:global\(\.heading-anchor:hover\)\s*\{([^}]*)\}/
+    );
+    assert.ok(hoverMatch, "Expected .prose :global(.heading-anchor:hover) rule in [slug].astro");
+    assert.match(
+      hoverMatch[1],
+      /color:\s*var\(--accent\)\s*;/,
+      "Expected :hover .heading-anchor to use color: var(--accent)"
+    );
   });
 });
 
@@ -364,5 +410,25 @@ describe("Writing article navigation, reading time, and code copy contract (dist
       return chunkCode.includes("code-block__copy");
     });
     assert.ok(hasCodeCopy, "Article page should load bundled code-copy script");
+  });
+
+  it("defines --control-border-inverse and uses it on .code-block__copy in built CSS", () => {
+    const astroAssetsDir = path.join(distDir, "_astro");
+    const allCss = fs
+      .readdirSync(astroAssetsDir)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => fs.readFileSync(path.join(astroAssetsDir, name), "utf8"))
+      .join("\n");
+
+    assert.match(
+      allCss,
+      /--control-border-inverse\s*:\s*color-mix\(\s*in oklab\s*,\s*var\(\s*--p-inv-ink\s*\)\s+50%\s*,\s*var\(\s*--p-inv-bg\s*\)\s*\)/i,
+      "built CSS must define --control-border-inverse from --p-inv-ink and --p-inv-bg"
+    );
+    assert.match(
+      allCss,
+      /\.code-block__copy\s*\{[^}]*border\s*:[^;]*var\(\s*--control-border-inverse\s*\)/i,
+      ".code-block__copy must use var(--control-border-inverse) for its border"
+    );
   });
 });

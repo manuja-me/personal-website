@@ -134,6 +134,7 @@ function makeFakeForm({
   email = "contact@manuja.dev",
   projects = { "g-helper-linux": "G-Helper Linux", apex: "Apex Coding Agent" },
   includeErrorElements = true,
+  includeRecoveryElement = true,
 } = {}) {
   const name = makeField();
   const emailField = makeField();
@@ -162,6 +163,25 @@ function makeFakeForm({
       this.nodes.push(...items);
     },
   };
+  const recoveryEl = includeRecoveryElement
+    ? {
+        hidden: true,
+        nodes: [],
+        _text: "",
+        get textContent() {
+          return this.nodes.length > 0
+            ? this.nodes.map((n) => (n.type === "text" ? n.text : n.textContent)).join("")
+            : this._text;
+        },
+        set textContent(v) {
+          this._text = String(v);
+          this.nodes = [];
+        },
+        append(...items) {
+          this.nodes.push(...items);
+        },
+      }
+    : null;
 
   const attrs = new Map();
   if (endpoint) attrs.set("action", endpoint);
@@ -201,6 +221,7 @@ function makeFakeForm({
       if (sel === 'input[name="_gotcha"]') return gotcha;
       if (sel === 'button[type="submit"]') return submitBtn;
       if (sel === "[data-form-status]") return statusEl;
+      if (sel === "[data-form-recovery]") return recoveryEl;
       return null;
     },
     addEventListener(type, fn) {
@@ -248,6 +269,7 @@ function makeFakeForm({
     gotcha,
     submitBtn,
     statusEl,
+    recoveryEl,
   };
 }
 
@@ -539,8 +561,9 @@ describe("contactForm.ts unit tests", () => {
       assert.equal(submitBtn.disabled, false);
       assert.equal(topic.value, "Apex Coding Agent");
 
-      // Network failure case: preserves fields, builds pre-filled mailto, and supports Copy message
+      // Network failure case: preserves fields, keeps statusEl text-only, and renders fallback actions in recoveryEl
       const copiedTexts = [];
+      let shouldFail = true;
       const failing = makeFakeForm();
       initContactForm(failing.form, {
         search: "",
@@ -551,7 +574,8 @@ describe("contactForm.ts unit tests", () => {
           },
         },
         fetchImpl: async () => {
-          throw new Error("offline");
+          if (shouldFail) throw new Error("offline");
+          return { ok: true };
         },
       });
       failing.name.value = "Jane Recruiter";
@@ -561,15 +585,25 @@ describe("contactForm.ts unit tests", () => {
 
       await failing.form.submit();
       assert.equal(failing.statusEl.dataset.state, "error");
-      assert.equal(failing.statusEl.dataset.recovery, "true");
+      assert.equal(failing.statusEl.dataset.recovery, undefined);
+      assert.equal(
+        failing.statusEl.nodes.length,
+        0,
+        "statusEl live region must remain plain text without interactive controls"
+      );
+      assert.match(
+        failing.statusEl.textContent,
+        /Network error while sending your message\. Your message is still intact above\./
+      );
+      assert.equal(failing.recoveryEl.hidden, false);
       assert.equal(failing.form.resetCount, 0);
       assert.equal(failing.name.value, "Jane Recruiter");
       assert.equal(failing.emailField.value, "jane@example.com");
       assert.equal(failing.topic.value, "Apex Coding Agent");
       assert.equal(failing.message.value, "Hello & interested in Linux work!");
 
-      const mailtoLink = findNode(failing.statusEl, (n) => n.tag === "a");
-      assert.ok(mailtoLink, "expected pre-filled fallback mailto anchor");
+      const mailtoLink = findNode(failing.recoveryEl, (n) => n.tag === "a");
+      assert.ok(mailtoLink, "expected pre-filled fallback mailto anchor in recoveryEl");
       assert.match(
         mailtoLink.href,
         /^mailto:contact@manuja\.dev\?subject=Apex%20Coding%20Agent&body=/
@@ -577,11 +611,20 @@ describe("contactForm.ts unit tests", () => {
       assert.match(mailtoLink.href, /Jane%20Recruiter/);
       assert.match(mailtoLink.href, /Hello%20%26%20interested%20in%20Linux%20work!/);
 
-      const copyBtn = findNode(failing.statusEl, (n) => n.tag === "button");
-      assert.ok(copyBtn, "expected Copy message button in recovery panel");
+      const copyBtn = findNode(failing.recoveryEl, (n) => n.tag === "button");
+      assert.ok(copyBtn, "expected Copy message button in recoveryEl");
       const copySvg = findNode(copyBtn, (n) => n.tag === "svg");
       assert.ok(copySvg, "expected decorative copy icon SVG");
       assert.equal(copySvg.getAttribute("aria-hidden"), "true");
+
+      const feedbackEl = findNode(
+        failing.recoveryEl,
+        (n) => n.tag === "span" && n.className === "form-copy-feedback"
+      );
+      assert.ok(feedbackEl, "expected pre-mounted .form-copy-feedback span in recoveryEl");
+      assert.equal(feedbackEl.getAttribute("role"), "status");
+      assert.equal(feedbackEl.getAttribute("aria-live"), "polite");
+      assert.equal(feedbackEl.textContent, "");
 
       await copyBtn.click();
       assert.equal(copiedTexts.length, 1);
@@ -596,6 +639,19 @@ describe("contactForm.ts unit tests", () => {
       );
       assert.equal(copyBtn.getAttribute("data-copied"), "true");
       assert.match(copyBtn.textContent, /Copied message/);
+      assert.match(feedbackEl.textContent, /Message copied to clipboard/i);
+      assert.equal(
+        failing.statusEl.nodes.length,
+        0,
+        "copy action must not inject nodes into statusEl"
+      );
+
+      // Successful retry clears and hides recoveryEl
+      shouldFail = false;
+      await failing.form.submit();
+      assert.equal(failing.statusEl.dataset.state, "success");
+      assert.equal(failing.recoveryEl.hidden, true);
+      assert.equal(failing.recoveryEl.textContent, "");
     } finally {
       globalThis.FormData = origFormData;
     }
@@ -652,15 +708,43 @@ describe("contactForm.ts unit tests", () => {
 
     await unconfigured.form.submit();
     assert.equal(unconfigured.statusEl.dataset.state, "error");
-    assert.equal(unconfigured.statusEl.dataset.recovery, "true");
+    assert.equal(unconfigured.statusEl.dataset.recovery, undefined);
+    assert.equal(unconfigured.statusEl.nodes.length, 0);
+    assert.match(
+      unconfigured.statusEl.textContent,
+      /Direct form delivery is temporarily unavailable\. Your message is still intact above\./
+    );
+    assert.equal(unconfigured.recoveryEl.hidden, false);
     assert.equal(unconfigured.name.value, "Alex");
     assert.equal(unconfigured.message.value, "Checking Linux support.");
 
-    const copyBtn = findNode(unconfigured.statusEl, (n) => n.tag === "button");
+    const copyBtn = findNode(unconfigured.recoveryEl, (n) => n.tag === "button");
     assert.ok(copyBtn);
     await copyBtn.click();
     assert.equal(copyBtn.getAttribute("data-copied"), null);
-    assert.match(unconfigured.statusEl.textContent, /Could not copy automatically/i);
+    assert.match(unconfigured.recoveryEl.textContent, /Could not copy automatically/i);
+  });
+
+  it("keeps statusEl text-only when [data-form-recovery] is missing from the form", async () => {
+    const noRecovery = makeFakeForm({ endpoint: "", includeRecoveryElement: false });
+    initContactForm(noRecovery.form, {
+      search: "",
+      documentRef: noRecovery.form.ownerDocument,
+      fetchImpl: async () => ({ ok: true }),
+    });
+
+    noRecovery.name.value = "Alex";
+    noRecovery.emailField.value = "alex@example.com";
+    noRecovery.topic.value = "Inquiry";
+    noRecovery.message.value = "Hello!";
+
+    await noRecovery.form.submit();
+    assert.equal(noRecovery.statusEl.dataset.state, "error");
+    assert.equal(noRecovery.statusEl.nodes.length, 0);
+    assert.match(
+      noRecovery.statusEl.textContent,
+      /Direct form delivery is temporarily unavailable/
+    );
   });
 
   it("verifies production contact form data-endpoint presence and HTTPS scheme", () => {
@@ -767,7 +851,23 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
         `${rel}: missing Message inline error element`
       );
       assert.match(html, /name="_gotcha"/i, `${rel}: missing honeypot input`);
-      assert.match(html, /aria-live="polite"/i, `${rel}: missing aria-live="polite" status region`);
+      assert.match(
+        html,
+        /<div\b[^>]*data-form-status[^>]*role="status"[^>]*aria-live="polite"[^>]*aria-atomic="true"[^>]*><\/div>/i,
+        `${rel}: missing accessible plain-text status region`
+      );
+      const recoveryTagMatch = html.match(/<div\b[^>]*data-form-recovery[^>]*>/i);
+      assert.ok(recoveryTagMatch, `${rel}: missing sibling data-form-recovery container`);
+      assert.match(
+        recoveryTagMatch[0],
+        /\bhidden\b/i,
+        `${rel}: recovery container must start hidden`
+      );
+      assert.doesNotMatch(
+        recoveryTagMatch[0],
+        /\b(role="status"|aria-live=)/i,
+        `${rel}: recovery container must not be a status live region`
+      );
       assert.match(
         html,
         /href="mailto:contact@manuja\.dev"/i,
@@ -1018,5 +1118,38 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
       /^\.email-row(?:\[[^\]]+\])?\s+button(?:\[[^\]]+\])?:hover$/,
       [...footerGrounds, "#222226"]
     );
+    assertHighContrastBorder(
+      ".form-copy-btn",
+      /^\.form-recovery(?:\[[^\]]+\])?\s+\.form-copy-btn$/,
+      ["#171516", "#1c1c1f"]
+    );
+
+    const placeholderInputs = [
+      {
+        label: ".form-field input::placeholder",
+        pattern: /^\.form-field(?:\[[^\]]+\])?\s+input(?:\[[^\]]+\])?::placeholder$/,
+      },
+      {
+        label: ".form-field textarea::placeholder",
+        pattern: /^\.form-field(?:\[[^\]]+\])?\s+textarea(?:\[[^\]]+\])?::placeholder$/,
+      },
+    ];
+    for (const { label, pattern } of placeholderInputs) {
+      const bodies = findRuleBodies(pattern);
+      assert.ok(bodies.length > 0, `missing built CSS rule for ${label}`);
+      const merged = bodies.join(";");
+      const colorMatch = merged.match(/(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,6})\b/i);
+      assert.ok(colorMatch, `missing explicit hex color for ${label}`);
+      const ratio = contrastRatio(colorMatch[1], "#161618");
+      assert.ok(
+        ratio >= 4.5,
+        `${label} color ${colorMatch[1]} vs #161618 contrast ${ratio.toFixed(2)}:1 is below 4.5:1`
+      );
+      assert.match(
+        merged,
+        /(?:^|;)\s*opacity\s*:\s*1\b/i,
+        `${label} must set opacity: 1 to preserve contrast in Firefox`
+      );
+    }
   });
 });

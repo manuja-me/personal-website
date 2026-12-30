@@ -125,7 +125,14 @@ const projectTitlesJson =
               <span>Send message</span>
               <ArrowRight size={17} aria-hidden="true" focusable="false" />
             </button>
-            <div class="form-status" data-form-status role="status" aria-live="polite"></div>
+            <div
+              class="form-status"
+              data-form-status
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            ></div>
+            <div class="form-recovery" data-form-recovery hidden></div>
           </div>
 
           {!contactEndpoint && (
@@ -349,7 +356,8 @@ const projectTitlesJson =
   }
   .form-field input::placeholder,
   .form-field textarea::placeholder {
-    color: #71717a;
+    color: #a1a1aa;
+    opacity: 1;
   }
   .form-field textarea {
     resize: vertical;
@@ -420,7 +428,7 @@ const projectTitlesJson =
   .form-status[data-state="error"] {
     color: #fca5a5;
   }
-  .form-status[data-recovery="true"] {
+  .form-recovery {
     flex-basis: 100%;
     width: 100%;
     display: flex;
@@ -431,19 +439,16 @@ const projectTitlesJson =
     background: #171516;
     border: 1px solid rgba(248, 113, 113, 0.32);
   }
-  .form-status :global(.form-recovery-msg) {
-    margin: 0;
-    font-size: var(--t-small);
-    line-height: 1.5;
-    color: #fca5a5;
+  .form-recovery[hidden] {
+    display: none;
   }
-  .form-status :global(.form-recovery-actions) {
+  .form-recovery :global(.form-recovery-actions) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 16px;
   }
-  .form-status :global(.form-status-link),
+  .form-recovery :global(.form-status-link),
   .noscript-note .form-status-link {
     display: inline-flex;
     align-items: center;
@@ -455,17 +460,17 @@ const projectTitlesJson =
     text-underline-offset: 4px;
     transition: text-decoration-color 150ms var(--m-ease, ease);
   }
-  .form-status :global(.form-status-arrow) {
+  .form-recovery :global(.form-status-arrow) {
     font-size: 0.85em;
     line-height: 1;
   }
-  .form-status :global(.form-copy-btn) {
+  .form-recovery :global(.form-copy-btn) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid #3f3f46;
+    border: 1px solid var(--control-border, #71717a);
     background: #1c1c1f;
     color: #e4e4e7;
     font: inherit;
@@ -479,22 +484,22 @@ const projectTitlesJson =
       color 150ms var(--m-ease, ease),
       transform var(--m-press, 90ms) var(--m-ease, ease);
   }
-  .form-status :global(.form-copy-btn:active) {
+  .form-recovery :global(.form-copy-btn:active) {
     transform: scale(0.97);
   }
-  .form-status :global(.form-copy-btn[data-copied="true"]) {
+  .form-recovery :global(.form-copy-btn[data-copied="true"]) {
     border-color: #83a3ff;
     color: #ffffff;
   }
-  .form-status :global(.form-copy-btn svg) {
+  .form-recovery :global(.form-copy-btn svg) {
     flex-shrink: 0;
     color: #a1a1aa;
   }
-  .form-status :global(.form-copy-feedback) {
+  .form-recovery :global(.form-copy-feedback) {
     font-size: var(--t-label);
     color: #a1a1aa;
   }
-  .form-status :global(.form-copy-feedback:empty) {
+  .form-recovery :global(.form-copy-feedback:empty) {
     display: none;
   }
   .noscript-note {
@@ -521,10 +526,10 @@ const projectTitlesJson =
     .submit-btn:hover:not(:disabled) :global(svg) {
       transform: translateX(3px);
     }
-    .form-status :global(.form-status-link:hover) {
+    .form-recovery :global(.form-status-link:hover) {
       text-decoration-color: #ffffff;
     }
-    .form-status :global(.form-copy-btn:hover) {
+    .form-recovery :global(.form-copy-btn:hover) {
       background: #242428;
       border-color: #a1a1aa;
       color: #ffffff;
