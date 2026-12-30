@@ -2,12 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { initNav } from "../src/scripts/runtime.ts";
 import { readDist } from "./helpers/dist.mjs";
-import { createClassList } from "./helpers/dom.mjs";
+import { createClassList, createElementBase } from "./helpers/dom.mjs";
 
 function createFakeElement(tag, { id = "", classes = [], attrs = {}, visible = true } = {}, doc) {
-  const attributes = new Map(Object.entries(attrs));
-  const listeners = new Map();
   const el = {
+    ...createElementBase({ attrs }),
     tagName: tag.toUpperCase(),
     id,
     classList: createClassList(classes),
@@ -17,39 +16,11 @@ function createFakeElement(tag, { id = "", classes = [], attrs = {}, visible = t
     focusCount: 0,
     blurCount: 0,
     visible,
-    setAttribute(name, value) {
-      attributes.set(name, String(value));
-    },
-    getAttribute(name) {
-      return attributes.has(name) ? attributes.get(name) : null;
-    },
-    hasAttribute(name) {
-      return attributes.has(name);
-    },
-    removeAttribute(name) {
-      attributes.delete(name);
-    },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
-    dispatchEvent(type, event = {}) {
-      const evt = {
-        target: el,
-        defaultPrevented: false,
-        preventDefault() {
-          this.defaultPrevented = true;
-        },
-        ...event,
-      };
-      for (const fn of listeners.get(type) ?? []) fn(evt);
-      return evt;
-    },
     closest(selector) {
       if (selector === "[inert], [hidden]") {
         return el.inert || el.hidden ? el : null;
       }
-      if (selector === "a[href]" && el.tagName === "A" && attributes.has("href")) {
+      if (selector === "a[href]" && el.tagName === "A" && el.hasAttribute("href")) {
         return el;
       }
       return null;

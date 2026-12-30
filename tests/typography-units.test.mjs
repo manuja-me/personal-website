@@ -2,23 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { rootDir, walkFiles } from "./helpers/dist.mjs";
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const srcDir = path.join(rootDir, "src");
-
-function walkFiles(dir, extensions) {
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkFiles(fullPath, extensions));
-    } else if (extensions.some((ext) => entry.name.endsWith(ext))) {
-      results.push(fullPath);
-    }
-  }
-  return results.sort();
-}
 
 function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -117,7 +103,7 @@ function findFontSizeViolations(css, fileLabel) {
 
 describe("Typography unit guardrail (src/)", () => {
   it("contains zero px or vw-only clamp() font-size declarations across src/**/*.astro and src/**/*.css", () => {
-    const files = walkFiles(srcDir, [".astro", ".css"]);
+    const files = walkFiles(srcDir, [".astro", ".css"]).sort();
     assert.ok(files.length > 0, "expected source .astro and .css files in src/");
 
     const violations = [];
