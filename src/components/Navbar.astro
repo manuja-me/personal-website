@@ -63,14 +63,12 @@ const links = [
         type="button"
         class="cmd-trigger"
         data-command-trigger
-        aria-label="Open command palette"
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
       >
         <Search size={16} stroke-width={1.9} aria-hidden="true" focusable="false" />
-        <kbd class="cmd-trigger__kbd" aria-hidden="true">
-          ⌘K
-        </kbd>
+        <span class="sr-only">Open command palette </span>
+        <kbd class="cmd-trigger__kbd">⌘K</kbd>
       </button>
       <button type="button" class="theme" aria-label="Switch to dark mode" aria-pressed="false">
         <Moon size={20} class="moon" aria-hidden="true" focusable="false" />
