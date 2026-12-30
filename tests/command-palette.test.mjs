@@ -811,6 +811,111 @@ describe("Projects archive search shortcuts (Cmd/Ctrl+/ and Escape)", () => {
     cleanup();
   });
 
+  it("defaults isEditable to isEditableElement (including nested contenteditable ancestors) while allowing custom overrides", () => {
+    const docListeners = new Map();
+    const doc = {
+      addEventListener(type, fn) {
+        if (!docListeners.has(type)) docListeners.set(type, []);
+        docListeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        docListeners.set(
+          type,
+          (docListeners.get(type) ?? []).filter((f) => f !== fn)
+        );
+      },
+      querySelector: () => null,
+    };
+
+    const searchInput = {
+      value: "",
+      focusCount: 0,
+      selectCount: 0,
+      focus() {
+        this.focusCount += 1;
+      },
+      select() {
+        this.selectCount += 1;
+      },
+      blur() {},
+      addEventListener() {},
+      removeEventListener() {},
+    };
+
+    const fireSlash = (target, modifier = { ctrlKey: true }) => {
+      const evt = {
+        key: "/",
+        target,
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        defaultPrevented: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        ...modifier,
+      };
+      for (const fn of docListeners.get("keydown") ?? []) fn(evt);
+      return evt;
+    };
+
+    const cleanupDefault = initProjectSearchShortcuts({
+      doc,
+      searchInput,
+      onClear() {},
+    });
+
+    // Descendant inside a contenteditable ancestor is ignored by the default guard
+    const nestedEditableTarget = {
+      tagName: "SPAN",
+      isContentEditable: false,
+      getAttribute: () => null,
+      closest(selector) {
+        return selector.includes("contenteditable") ? {} : null;
+      },
+    };
+    const inNestedEditable = fireSlash(nestedEditableTarget, { ctrlKey: true });
+    assert.equal(inNestedEditable.defaultPrevented, false);
+    assert.equal(searchInput.focusCount, 0);
+
+    const inNestedEditableMeta = fireSlash(nestedEditableTarget, { metaKey: true });
+    assert.equal(inNestedEditableMeta.defaultPrevented, false);
+    assert.equal(searchInput.focusCount, 0);
+
+    // Non-editable target still focuses the search input
+    const onBody = fireSlash({ tagName: "BODY", closest: () => null }, { ctrlKey: true });
+    assert.equal(onBody.defaultPrevented, true);
+    assert.equal(searchInput.focusCount, 1);
+    assert.equal(searchInput.selectCount, 1);
+
+    cleanupDefault();
+
+    // Custom isEditable callback overrides the default guard
+    const seenTargets = [];
+    const cleanupCustom = initProjectSearchShortcuts({
+      doc,
+      searchInput,
+      isEditable(target) {
+        seenTargets.push(target);
+        return target?.tagName === "CUSTOM-EDITOR";
+      },
+      onClear() {},
+    });
+
+    const customEditorTarget = { tagName: "CUSTOM-EDITOR" };
+    const inCustomEditor = fireSlash(customEditorTarget, { ctrlKey: true });
+    assert.equal(inCustomEditor.defaultPrevented, false);
+    assert.equal(searchInput.focusCount, 1);
+    assert.deepEqual(seenTargets, [customEditorTarget]);
+
+    const onDiv = fireSlash({ tagName: "DIV" }, { ctrlKey: true });
+    assert.equal(onDiv.defaultPrevented, true);
+    assert.equal(searchInput.focusCount, 2);
+
+    cleanupCustom();
+  });
+
   it("uses var(--control-border) for .cmd-trigger and .cmd-close borders in built CSS", () => {
     const astroAssetsDir = path.join(distDir, "_astro");
     const allCss = fs
