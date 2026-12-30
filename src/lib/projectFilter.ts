@@ -306,6 +306,7 @@ export function applyProjectFilter({
 
 export interface ProjectSearchShortcutsOptions {
   doc?: Pick<Document, "addEventListener" | "removeEventListener" | "querySelector">;
+  win?: { navigator?: { userAgent?: string } };
   searchInput: {
     value: string;
     focus: () => void;
@@ -314,16 +315,27 @@ export interface ProjectSearchShortcutsOptions {
     addEventListener: (type: string, listener: (e: KeyboardEvent) => void) => void;
     removeEventListener?: (type: string, listener: (e: KeyboardEvent) => void) => void;
   };
+  searchHint?: { textContent: string | null } | null;
   isEditable?: (target: EventTarget | null) => boolean;
   onClear: () => void;
 }
 
 export function initProjectSearchShortcuts({
   doc = document,
+  win = typeof window !== "undefined" ? window : undefined,
   searchInput,
+  searchHint,
   isEditable,
   onClear,
 }: ProjectSearchShortcutsOptions): () => void {
+  const isApple =
+    typeof win?.navigator?.userAgent === "string" &&
+    /\b(?:mac|iphone|ipad|ipod)\b/i.test(win.navigator.userAgent);
+
+  if (!isApple && searchHint) {
+    searchHint.textContent = "Ctrl /";
+  }
+
   const checkEditable =
     isEditable ??
     ((target: EventTarget | null) => {
@@ -344,7 +356,7 @@ export function initProjectSearchShortcuts({
     });
 
   const handleGlobalKeydown = (e: KeyboardEvent) => {
-    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== "/" || !(e.metaKey || e.ctrlKey) || e.altKey) return;
     if (checkEditable(e.target)) return;
     if (typeof doc.querySelector === "function" && doc.querySelector("dialog[open]")) return;
     e.preventDefault();

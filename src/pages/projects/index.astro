@@ -49,10 +49,10 @@ for (const project of projects) {
             type="search"
             placeholder="Search projects..."
             autocomplete="off"
-            aria-keyshortcuts="/"
+            aria-keyshortcuts="Meta+/ Control+/"
           />
           <kbd class="search-hint" aria-hidden="true">
-            /
+            ⌘/
           </kbd>
           <button type="button" class="search-clear" aria-label="Clear search" hidden>
             <X size={15} stroke-width={2} aria-hidden="true" focusable="false" />
@@ -181,6 +181,7 @@ for (const project of projects) {
 
   initProjectSearchShortcuts({
     searchInput,
+    searchHint,
     isEditable: isEditableElement,
     onClear: clearSearch,
   });
@@ -317,9 +318,9 @@ for (const project of projects) {
     pointer-events: none;
   }
   #project-search {
-    width: 230px;
+    width: 260px;
     height: 44px;
-    padding: 0 46px 0 38px;
+    padding: 0 78px 0 38px;
     border-radius: 100px;
     border: 1px solid var(--control-border);
     background: var(--bg);
@@ -357,6 +358,7 @@ for (const project of projects) {
     font-family: var(--font-mono);
     font-size: 0.75rem;
     line-height: 1;
+    white-space: nowrap;
     pointer-events: none;
   }
   #project-search:focus + .search-hint {

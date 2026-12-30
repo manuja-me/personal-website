@@ -225,9 +225,29 @@ function decodeEntities(str) {
 }
 
 function extractProjectRows(html) {
-  return [...html.matchAll(/<li\b[^>]*\bdata-category="[^"]+"[^>]*>([\s\S]*?)<\/li>/gi)].map(
-    (m) => m[1]
-  );
+  const rows = [];
+  const startRe = /<li\b[^>]*\bdata-category="[^"]+"[^>]*>/gi;
+  const tagRe = /<\/?li(?:\s[^>]*)?>/gi;
+  let startMatch;
+  while ((startMatch = startRe.exec(html)) !== null) {
+    let depth = 1;
+    const contentStart = startMatch.index + startMatch[0].length;
+    tagRe.lastIndex = contentStart;
+    let tagMatch;
+    while ((tagMatch = tagRe.exec(html)) !== null) {
+      if (tagMatch[0].startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          rows.push(html.slice(contentStart, tagMatch.index));
+          startRe.lastIndex = tagRe.lastIndex;
+          break;
+        }
+      } else {
+        depth += 1;
+      }
+    }
+  }
+  return rows;
 }
 
 function assertNoNestedAnchors(html, label) {
@@ -267,16 +287,27 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
         assert.ok(titleMatch, `dist/${rel} row missing .project-link`);
         const title = decodeEntities(titleMatch[1].replace(/<[^>]+>/g, "").trim());
 
+        assert.match(
+          row,
+          /<ul\b[^>]*class="[^"]*\bstack\b[^"]*"[^>]*aria-label="Technologies"[^>]*>/i,
+          `dist/${rel} row "${title}" should render .stack as a semantic <ul aria-label="Technologies">`
+        );
+        assert.doesNotMatch(
+          row,
+          /<(?:div|span)\b[^>]*\b(?:aria-label|aria-labelledby)=/i,
+          `dist/${rel} row "${title}" must not place aria-label or aria-labelledby on generic <div> or <span>`
+        );
+
         const techPills = [
           ...row.matchAll(
-            /<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>/gi
+            /<li\b[^>]*>\s*<a\b[^>]*class="[^"]*\bstack-pill\b[^"]*"[^>]*href="\/projects\/\?tech=[^"]+"[^>]*>([\s\S]*?)<\/a>\s*<\/li>/gi
           ),
         ].map((m) => m[1].trim());
         const overflowPills = [
           ...row.matchAll(
-            /<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi
+            /<li\b[^>]*>\s*<span\b[^>]*class="[^"]*\bstack-pill\b[^"]*\bstack-pill--more\b[^"]*"[^>]*>/gi
           ),
-        ].map((m) => m[1].trim());
+        ];
         assert.ok(techPills.length >= 1, `dist/${rel} row "${title}" missing stack pill links`);
         assert.ok(
           techPills.length <= 4,
@@ -330,14 +361,16 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
     // 5-item stack: +1 overflow pill, both Live and GitHub links
     const zenith = bySlug.get("zenith");
     assert.ok(zenith, "missing zenith row");
-    assert.match(zenith, />\s*\+1\s*</);
+    assert.match(zenith, /<span\b[^>]*aria-hidden="true"[^>]*>\s*\+1\s*<\/span>/i);
+    assert.match(zenith, /<span\b[^>]*class="sr-only"[^>]*>\s*1 more technology\s*<\/span>/i);
     assert.match(zenith, /href="https:\/\/habits\.manuja\.dev"/i);
     assert.match(zenith, /href="https:\/\/github\.com\/manuja-me\/habit-tracker"/i);
 
     // 6-item stack: +2 overflow pill
     const kumana = bySlug.get("kumana-guest");
     assert.ok(kumana, "missing kumana-guest row");
-    assert.match(kumana, />\s*\+2\s*</);
+    assert.match(kumana, /<span\b[^>]*aria-hidden="true"[^>]*>\s*\+2\s*<\/span>/i);
+    assert.match(kumana, /<span\b[^>]*class="sr-only"[^>]*>\s*2 more technologies\s*<\/span>/i);
     assert.match(kumana, /href="https:\/\/kumanaguest\.com"/i);
 
     // Private repo + Live site: renders both Live link and Private repo label
@@ -353,7 +386,7 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
     assert.doesNotMatch(portfolio, />Live\b/);
   });
 
-  it("enforces WCAG 2.5.8 minimum target size (>=24x24px) and spacing on .work-list .action-link across / and /projects/", () => {
+  it("enforces WCAG 2.5.8 minimum target size (>=24x24px) on .work-list .action-link and .stack-pill across / and /projects/", () => {
     const collectPageCss = (rel) => {
       const html = readDist(rel);
       const chunks = [];
@@ -398,6 +431,26 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
       return Number.parseFloat(m[1]);
     };
 
+    const getMediaBlocksCss = (css, conditionRegex) => {
+      const blocks = [];
+      const mediaRegex = /@media\s*([^{]+)\{/gi;
+      let match;
+      while ((match = mediaRegex.exec(css)) !== null) {
+        const condition = match[1].replace(/\s+/g, " ").trim();
+        let depth = 1;
+        let i = mediaRegex.lastIndex;
+        while (i < css.length && depth > 0) {
+          if (css[i] === "{") depth += 1;
+          else if (css[i] === "}") depth -= 1;
+          i += 1;
+        }
+        if (conditionRegex.test(condition)) {
+          blocks.push(css.slice(mediaRegex.lastIndex, i - 1));
+        }
+      }
+      return blocks.join("\n");
+    };
+
     for (const rel of ["index.html", "projects/index.html"]) {
       const css = collectPageCss(rel);
       const actionLinkDecls = getDeclarationsForSelector(css, ".work-list .action-link");
@@ -426,6 +479,62 @@ describe("ProjectList stack pills and direct action links (dist/)", () => {
         "center",
         `dist/${rel} .work-list .actions should keep align-items: center`
       );
+
+      const stackPillDecls = getDeclarationsForSelector(css, ".work-list .stack-pill");
+      const pillMinHeight = parsePx(
+        stackPillDecls.get("min-height"),
+        `dist/${rel} .work-list .stack-pill min-height`
+      );
+      const pillMinWidth = parsePx(
+        stackPillDecls.get("min-width"),
+        `dist/${rel} .work-list .stack-pill min-width`
+      );
+      assert.ok(
+        pillMinHeight >= 24,
+        `dist/${rel} .work-list .stack-pill min-height (${pillMinHeight}px) must be >= 24px`
+      );
+      assert.ok(
+        pillMinWidth >= 24,
+        `dist/${rel} .work-list .stack-pill min-width (${pillMinWidth}px) must be >= 24px`
+      );
+      assert.equal(
+        stackPillDecls.get("display"),
+        "inline-flex",
+        `dist/${rel} .work-list .stack-pill should use display: inline-flex`
+      );
+      assert.equal(
+        stackPillDecls.get("align-items"),
+        "center",
+        `dist/${rel} .work-list .stack-pill should use align-items: center`
+      );
+      assert.equal(
+        stackPillDecls.get("justify-content"),
+        "center",
+        `dist/${rel} .work-list .stack-pill should use justify-content: center`
+      );
+
+      const mobileCss = getMediaBlocksCss(css, /max-width\s*:\s*639px/i);
+      const mobileStackPillDecls = getDeclarationsForSelector(mobileCss, ".work-list .stack-pill");
+      if (mobileStackPillDecls.has("min-height")) {
+        const mobileMinHeight = parsePx(
+          mobileStackPillDecls.get("min-height"),
+          `dist/${rel} @media (max-width: 639px) .work-list .stack-pill min-height`
+        );
+        assert.ok(
+          mobileMinHeight >= 24,
+          `dist/${rel} @media (max-width: 639px) .work-list .stack-pill min-height (${mobileMinHeight}px) must be >= 24px`
+        );
+      }
+      if (mobileStackPillDecls.has("min-width")) {
+        const mobileMinWidth = parsePx(
+          mobileStackPillDecls.get("min-width"),
+          `dist/${rel} @media (max-width: 639px) .work-list .stack-pill min-width`
+        );
+        assert.ok(
+          mobileMinWidth >= 24,
+          `dist/${rel} @media (max-width: 639px) .work-list .stack-pill min-width (${mobileMinWidth}px) must be >= 24px`
+        );
+      }
     }
   });
 });

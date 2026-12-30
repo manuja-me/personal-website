@@ -172,6 +172,7 @@
   --line: color-mix(in oklab, var(--ink) 11%, transparent);
   --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
   --control-border: color-mix(in oklab, var(--ink) 50%, var(--bg));
+  --control-border-inverse: color-mix(in oklab, var(--p-inv-ink) 50%, var(--p-inv-bg));
 }
 .ground-surface,
 .ground-inverse {

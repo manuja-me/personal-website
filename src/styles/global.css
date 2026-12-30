@@ -168,7 +168,7 @@ html .nav__logo svg {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 100px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   background: var(--bg);
   color: var(--copy);
   font-size: 0.8125rem;
@@ -500,7 +500,7 @@ dialog.cmd-dialog::backdrop {
   min-height: 28px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-border);
   background: var(--bg);
   color: var(--muted);
   font-family: var(--font-mono);

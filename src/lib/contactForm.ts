@@ -154,7 +154,31 @@ export interface InitContactFormOptions {
   clipboard?: ClipboardLike | null;
 }
 
-function setStatusText(statusEl: HTMLElement, state: ContactFormState, message: string) {
+const copyTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+function clearCopyTimer(recoveryEl: HTMLElement | null) {
+  if (!recoveryEl) return;
+  const timer = copyTimers.get(recoveryEl);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    copyTimers.delete(recoveryEl);
+  }
+}
+
+function clearRecovery(recoveryEl: HTMLElement | null) {
+  clearCopyTimer(recoveryEl);
+  if (!recoveryEl) return;
+  recoveryEl.textContent = "";
+  recoveryEl.hidden = true;
+}
+
+function setStatusText(
+  statusEl: HTMLElement,
+  recoveryEl: HTMLElement | null,
+  state: ContactFormState,
+  message: string
+) {
+  clearRecovery(recoveryEl);
   statusEl.dataset.state = state;
   delete statusEl.dataset.recovery;
   statusEl.textContent = message;
@@ -191,19 +215,19 @@ function createCopyIcon(doc: Document): SVGSVGElement | null {
 
 function setStatusWithEmailFallback(
   statusEl: HTMLElement,
+  recoveryEl: HTMLElement | null,
   prefix: string,
   email: string,
   values: ContactFormValues,
   doc: Document,
   clipboard: ClipboardLike | null
 ) {
+  clearRecovery(recoveryEl);
   statusEl.dataset.state = "error";
-  statusEl.dataset.recovery = "true";
-  statusEl.textContent = "";
+  delete statusEl.dataset.recovery;
+  statusEl.textContent = `${prefix} Your message is still intact above.`;
 
-  const messageEl = doc.createElement("p");
-  messageEl.className = "form-recovery-msg";
-  messageEl.append(doc.createTextNode(`${prefix} Your message is still intact above.`));
+  if (!recoveryEl) return;
 
   const actionsEl = doc.createElement("div");
   actionsEl.className = "form-recovery-actions";
@@ -230,12 +254,12 @@ function setStatusWithEmailFallback(
 
   const feedbackEl = doc.createElement("span");
   feedbackEl.className = "form-copy-feedback";
+  feedbackEl.setAttribute("role", "status");
   feedbackEl.setAttribute("aria-live", "polite");
 
   const formattedMessage = formatContactMessage(values);
-  let copyTimer: ReturnType<typeof setTimeout> | undefined;
   copyBtn.addEventListener("click", async () => {
-    if (copyTimer !== undefined) clearTimeout(copyTimer);
+    clearCopyTimer(recoveryEl);
     if (!clipboard || typeof clipboard.writeText !== "function") {
       feedbackEl.textContent = "Clipboard unavailable — select your message above to copy.";
       return;
@@ -245,11 +269,13 @@ function setStatusWithEmailFallback(
       copyLabel.textContent = "Copied message";
       copyBtn.setAttribute("data-copied", "true");
       feedbackEl.textContent = "Message copied to clipboard.";
-      copyTimer = setTimeout(() => {
+      const timer = setTimeout(() => {
+        copyTimers.delete(recoveryEl);
         copyLabel.textContent = "Copy message";
         copyBtn.removeAttribute("data-copied");
         feedbackEl.textContent = "";
       }, 2500);
+      copyTimers.set(recoveryEl, timer);
     } catch {
       copyLabel.textContent = "Copy message";
       copyBtn.removeAttribute("data-copied");
@@ -258,7 +284,8 @@ function setStatusWithEmailFallback(
   });
 
   actionsEl.append(link, copyBtn, feedbackEl);
-  statusEl.append(messageEl, actionsEl);
+  recoveryEl.append(actionsEl);
+  recoveryEl.hidden = false;
 }
 
 const initializedForms = new WeakSet<HTMLFormElement>();
@@ -290,6 +317,21 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const statusEl = form.querySelector<HTMLElement>("[data-form-status]");
   if (!submitButton || !statusEl) return;
+
+  let recoveryEl = form.querySelector<HTMLElement>("[data-form-recovery]");
+  if (
+    !recoveryEl &&
+    statusEl.parentNode &&
+    typeof statusEl.parentNode.insertBefore === "function" &&
+    typeof doc.createElement === "function"
+  ) {
+    const sibling = doc.createElement("div");
+    sibling.className = "form-recovery";
+    sibling.setAttribute("data-form-recovery", "");
+    sibling.hidden = true;
+    statusEl.parentNode.insertBefore(sibling, statusEl.nextSibling ?? null);
+    recoveryEl = sibling;
+  }
 
   initializedForms.add(form);
 
@@ -342,7 +384,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
     clearAllFieldErrors();
     form.reset();
     if (prefilledTopic) fieldMap.topic.value = prefilledTopic;
-    setStatusText(statusEl, "success", "Message sent. Thank you!");
+    setStatusText(statusEl, recoveryEl, "success", "Message sent. Thank you!");
   };
 
   for (const fieldName of FIELD_NAMES) {
@@ -380,7 +422,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
         }
       }
       fieldMap[validation.invalidFields[0]].focus();
-      setStatusText(statusEl, "error", validation.message);
+      setStatusText(statusEl, recoveryEl, "error", validation.message);
       return;
     }
 
@@ -393,6 +435,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
     if (!isValidHttpsEndpoint(endpoint) || !fetchFn) {
       setStatusWithEmailFallback(
         statusEl,
+        recoveryEl,
         "Direct form delivery is temporarily unavailable.",
         fallbackEmail,
         values,
@@ -404,7 +447,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
 
     submitButton.disabled = true;
     form.setAttribute("aria-busy", "true");
-    setStatusText(statusEl, "submitting", "Sending message...");
+    setStatusText(statusEl, recoveryEl, "submitting", "Sending message...");
 
     try {
       const response = await fetchFn(endpoint, {
@@ -416,6 +459,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
       if (!response.ok) {
         setStatusWithEmailFallback(
           statusEl,
+          recoveryEl,
           "Could not send your message right now.",
           fallbackEmail,
           values,
@@ -429,6 +473,7 @@ export function initContactForm(form: HTMLFormElement, options: InitContactFormO
     } catch {
       setStatusWithEmailFallback(
         statusEl,
+        recoveryEl,
         "Network error while sending your message.",
         fallbackEmail,
         values,
