@@ -5,26 +5,19 @@ import path from "node:path";
 import { countWords, estimateReadingTime, resolveReadingTime } from "../src/lib/readingTime.ts";
 import rehypeHeadingLinks from "../src/lib/rehypeHeadingLinks.mjs";
 import { initCodeCopy } from "../src/scripts/code-copy.ts";
-import { createClassList } from "./helpers/dom.mjs";
+import { createClassList, createElementBase } from "./helpers/dom.mjs";
 import { distDir, readDist, rootDir } from "./helpers/dist.mjs";
 
 function makeFakeElement(tagName) {
-  const attrs = new Map();
-  const listeners = new Map();
   const children = [];
   const el = {
+    ...createElementBase(),
     tagName: tagName.toUpperCase(),
     className: "",
     textContent: "",
     parentNode: null,
     children,
     classList: createClassList(),
-    setAttribute(name, value) {
-      attrs.set(name, String(value));
-    },
-    getAttribute(name) {
-      return attrs.has(name) ? attrs.get(name) : null;
-    },
     appendChild(child) {
       if (child.parentNode && child.parentNode.children) {
         const idx = child.parentNode.children.indexOf(child);
@@ -53,14 +46,8 @@ function makeFakeElement(tagName) {
       }
       return null;
     },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
     async trigger(type) {
-      for (const fn of listeners.get(type) ?? []) {
-        await fn();
-      }
+      await el.dispatchEventAsync(type);
     },
   };
   return el;

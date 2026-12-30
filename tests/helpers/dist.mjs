@@ -9,13 +9,21 @@ export function readDist(rel) {
   return fs.readFileSync(path.join(distDir, rel), "utf8");
 }
 
+function matchesExt(name, ext) {
+  if (!ext) return true;
+  if (Array.isArray(ext)) {
+    return ext.length === 0 || ext.some((suffix) => name.endsWith(suffix));
+  }
+  return name.endsWith(ext);
+}
+
 export function walkFiles(dir, ext = "") {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walkFiles(full, ext));
-    } else if (entry.isFile() && (!ext || entry.name.endsWith(ext))) {
+    } else if (entry.isFile() && matchesExt(entry.name, ext)) {
       out.push(full);
     }
   }

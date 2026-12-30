@@ -12,34 +12,20 @@ import {
 import { initProjectSearchShortcuts } from "../src/lib/projectFilter.ts";
 import { initCommandPaletteTrigger } from "../src/scripts/runtime.ts";
 import { createCommandPalette } from "../src/scripts/command-palette.ts";
+import { createClassList, createElementBase } from "./helpers/dom.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(rootDir, "dist");
-
-function createClassList(initial = []) {
-  const set = new Set(initial);
-  return {
-    contains: (cls) => set.has(cls),
-    add: (cls) => set.add(cls),
-    remove: (cls) => set.delete(cls),
-    toggle: (cls, force) => {
-      const next = force === undefined ? !set.has(cls) : Boolean(force);
-      if (next) set.add(cls);
-      else set.delete(cls);
-      return next;
-    },
-  };
-}
 
 function createFakeDom() {
   const docListeners = new Map();
   const elementsById = new Map();
 
   const createNode = (tag) => {
-    const attrs = new Map();
-    const listeners = new Map();
+    const base = createElementBase();
     const children = [];
     const node = {
+      ...base,
       tagName: tag.toUpperCase(),
       id: "",
       className: "",
@@ -55,20 +41,11 @@ function createFakeDom() {
       focusCount: 0,
       blurCount: 0,
       setAttribute(name, value) {
-        attrs.set(name, String(value));
+        base.setAttribute(name, value);
         if (name === "id") {
           node.id = String(value);
           elementsById.set(node.id, node);
         }
-      },
-      getAttribute(name) {
-        return attrs.has(name) ? attrs.get(name) : null;
-      },
-      hasAttribute(name) {
-        return attrs.has(name);
-      },
-      removeAttribute(name) {
-        attrs.delete(name);
       },
       append(...nodes) {
         for (const child of nodes) {
@@ -79,22 +56,6 @@ function createFakeDom() {
       replaceChildren(...nodes) {
         children.length = 0;
         node.append(...nodes);
-      },
-      addEventListener(type, fn) {
-        if (!listeners.has(type)) listeners.set(type, []);
-        listeners.get(type).push(fn);
-      },
-      dispatchEvent(type, extra = {}) {
-        const evt = {
-          target: node,
-          defaultPrevented: false,
-          preventDefault() {
-            this.defaultPrevented = true;
-          },
-          ...extra,
-        };
-        for (const fn of listeners.get(type) ?? []) fn(evt);
-        return evt;
       },
       focus() {
         node.focusCount += 1;

@@ -13,30 +13,16 @@ import {
 } from "../src/lib/contactForm.ts";
 import { verifyContactEndpointHtml } from "../scripts/verify-contact-endpoint.js";
 import { distDir, readDist } from "./helpers/dist.mjs";
+import { createElementBase, withFakeFormData } from "./helpers/dom.mjs";
 
 function makeField(initialValue = "") {
-  const attrs = new Map();
-  const listeners = new Map();
   let focused = 0;
   let lastFocusArgs = null;
-  return {
+  const field = {
+    ...createElementBase(),
     value: initialValue,
-    attrs,
-    setAttribute(name, value) {
-      attrs.set(name, String(value));
-    },
-    getAttribute(name) {
-      return attrs.get(name) ?? null;
-    },
-    removeAttribute(name) {
-      attrs.delete(name);
-    },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
     dispatch(type) {
-      for (const fn of listeners.get(type) ?? []) fn();
+      field.dispatchEvent(type);
     },
     focus(opts) {
       focused += 1;
@@ -49,18 +35,17 @@ function makeField(initialValue = "") {
       return lastFocusArgs;
     },
   };
+  return field;
 }
 
 function makeFakeElement(tag) {
-  const attrs = new Map();
-  const listeners = new Map();
   const el = {
+    ...createElementBase(),
     type: "element",
     tag,
     href: "",
     className: "",
     nodes: [],
-    attrs,
     _text: "",
     get textContent() {
       return this.nodes.length > 0
@@ -71,26 +56,11 @@ function makeFakeElement(tag) {
       this._text = String(v);
       this.nodes = [];
     },
-    setAttribute(name, value) {
-      attrs.set(name, String(value));
-    },
-    getAttribute(name) {
-      return attrs.get(name) ?? null;
-    },
-    removeAttribute(name) {
-      attrs.delete(name);
-    },
     append(...items) {
       this.nodes.push(...items);
     },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
     async click() {
-      for (const fn of listeners.get("click") ?? []) {
-        await fn();
-      }
+      await el.dispatchEventAsync("click");
     },
   };
   return el;
@@ -183,9 +153,6 @@ function makeFakeForm({
       }
     : null;
 
-  const attrs = new Map();
-  if (endpoint) attrs.set("action", endpoint);
-  const listeners = new Map();
   let resetCount = 0;
 
   const dataset = {
@@ -197,18 +164,10 @@ function makeFakeForm({
   }
 
   const form = {
+    ...createElementBase({ attrs: endpoint ? { action: endpoint } : {} }),
     noValidate: false,
     dataset,
     ownerDocument: makeFakeDoc(),
-    getAttribute(attr) {
-      return attrs.get(attr) ?? null;
-    },
-    setAttribute(attr, val) {
-      attrs.set(attr, String(val));
-    },
-    removeAttribute(attr) {
-      attrs.delete(attr);
-    },
     querySelector(sel) {
       if (sel === "#contact-name") return name;
       if (sel === "#contact-email") return emailField;
@@ -224,10 +183,6 @@ function makeFakeForm({
       if (sel === "[data-form-recovery]") return recoveryEl;
       return null;
     },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
     reset() {
       resetCount += 1;
       name.value = "";
@@ -235,21 +190,11 @@ function makeFakeForm({
       topic.value = "";
       message.value = "";
       gotcha.value = "";
-      for (const fn of listeners.get("reset") ?? []) {
-        fn();
-      }
+      form.dispatchEvent("reset");
     },
     async submit() {
-      let prevented = false;
-      const event = {
-        preventDefault() {
-          prevented = true;
-        },
-      };
-      for (const fn of listeners.get("submit") ?? []) {
-        await fn(event);
-      }
-      return { prevented };
+      const event = await form.dispatchEventAsync("submit");
+      return { prevented: event.defaultPrevented };
     },
     get resetCount() {
       return resetCount;
@@ -467,13 +412,7 @@ describe("contactForm.ts unit tests", () => {
     assert.equal(emailError.textContent, "");
 
     // Valid submit after fixing email clears all error states and submits
-    const origFormData = globalThis.FormData;
-    globalThis.FormData = class FakeFormData {
-      constructor(f) {
-        this.form = f;
-      }
-    };
-    try {
+    await withFakeFormData(async () => {
       emailField.value = "jane@example.com";
       await form.submit();
       assert.equal(fetchCalls, 1);
@@ -481,9 +420,7 @@ describe("contactForm.ts unit tests", () => {
       assert.equal(emailField.getAttribute("aria-describedby"), null);
       assert.equal(emailError.hidden, true);
       assert.equal(statusEl.dataset.state, "success");
-    } finally {
-      globalThis.FormData = origFormData;
-    }
+    });
   });
 
   it("handles missing inline error elements gracefully without throwing", async () => {
@@ -527,14 +464,7 @@ describe("contactForm.ts unit tests", () => {
   });
 
   it("submits valid form data and displays fallback email link on network failure", async () => {
-    const origFormData = globalThis.FormData;
-    globalThis.FormData = class FakeFormData {
-      constructor(f) {
-        this.form = f;
-      }
-    };
-
-    try {
+    await withFakeFormData(async () => {
       let capturedUrl = "";
       let capturedInit = null;
       const { form, name, emailField, topic, message, submitBtn, statusEl } = makeFakeForm();
@@ -652,9 +582,7 @@ describe("contactForm.ts unit tests", () => {
       assert.equal(failing.statusEl.dataset.state, "success");
       assert.equal(failing.recoveryEl.hidden, true);
       assert.equal(failing.recoveryEl.textContent, "");
-    } finally {
-      globalThis.FormData = origFormData;
-    }
+    });
   });
 
   it("builds encoded mailto links and caps encoded body length safely", () => {
@@ -768,14 +696,7 @@ describe("contactForm.ts unit tests", () => {
   });
 
   it("works when data-projects is absent and ignores duplicate initContactForm calls", async () => {
-    const origFormData = globalThis.FormData;
-    globalThis.FormData = class FakeFormData {
-      constructor(f) {
-        this.form = f;
-      }
-    };
-
-    try {
+    await withFakeFormData(async () => {
       let fetchCalls = 0;
       const { form, name, emailField, topic, message, statusEl } = makeFakeForm({
         projects: null,
@@ -811,9 +732,7 @@ describe("contactForm.ts unit tests", () => {
         "duplicate initContactForm calls must not bind duplicate submit listeners"
       );
       assert.equal(statusEl.dataset.state, "success");
-    } finally {
-      globalThis.FormData = origFormData;
-    }
+    });
   });
 });
 
