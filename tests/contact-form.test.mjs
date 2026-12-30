@@ -1018,5 +1018,9 @@ describe("Contact form & hero availability built HTML/CSP contract (dist/)", () 
       /^\.email-row(?:\[[^\]]+\])?\s+button(?:\[[^\]]+\])?:hover$/,
       [...footerGrounds, "#222226"]
     );
+    assertHighContrastBorder(".form-copy-btn", /^\.form-status(?:\[[^\]]+\])?\s+\.form-copy-btn$/, [
+      "#171516",
+      "#1c1c1f",
+    ]);
   });
 });

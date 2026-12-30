@@ -616,4 +616,24 @@ describe("Projects archive search shortcuts (/ and Escape)", () => {
 
     cleanup();
   });
+
+  it("uses var(--control-border) for .cmd-trigger and .cmd-close borders in built CSS", () => {
+    const astroAssetsDir = path.join(distDir, "_astro");
+    const allCss = fs
+      .readdirSync(astroAssetsDir)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => fs.readFileSync(path.join(astroAssetsDir, name), "utf8"))
+      .join("\n");
+
+    for (const cls of [".cmd-trigger", ".cmd-close"]) {
+      const escaped = cls.replace(".", "\\.");
+      const re = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, "g");
+      const bodies = [...allCss.matchAll(re)].map((m) => m[1]);
+      assert.ok(bodies.length > 0, `missing built CSS rule for ${cls}`);
+      assert.ok(
+        bodies.some((body) => /border\s*:[^;]*var\(\s*--control-border\s*\)/i.test(body)),
+        `${cls} must use var(--control-border) for its border`
+      );
+    }
+  });
 });
