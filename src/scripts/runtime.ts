@@ -186,11 +186,6 @@ function initWordHighlight() {
       });
   };
 
-  if (!("IntersectionObserver" in window)) {
-    targets.forEach(load);
-    return;
-  }
-
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -275,7 +270,7 @@ function initLazyContactForm() {
   form.addEventListener("submit", onEarlySubmit);
 
   const hasProjectParam = new URLSearchParams(location.search).has("project");
-  if (location.hash === "#contact" || hasProjectParam || !("IntersectionObserver" in window)) {
+  if (location.hash === "#contact" || hasProjectParam) {
     triggerLoad();
   } else {
     window.addEventListener("hashchange", onHashChange);

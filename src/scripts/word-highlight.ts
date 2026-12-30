@@ -20,11 +20,7 @@ export function split(el: HTMLElement): HTMLElement[] {
           words.push(outer);
           frag.append(outer);
         });
-        if (typeof (n as ChildNode).replaceWith === "function") {
-          (n as ChildNode).replaceWith(frag);
-        } else {
-          n.parentNode?.replaceChild(frag, n);
-        }
+        (n as ChildNode).replaceWith(frag);
       } else if (n.nodeType === 1 && !(n as HTMLElement).classList.contains("mo-w")) {
         walk(n);
       }
